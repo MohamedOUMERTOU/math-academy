@@ -1,0 +1,16 @@
+flowchart TB
+    subgraph UP["Teacher uploads a file (PDF, PNG, video...)"]
+        direction LR
+        U1["React SPA<br/>Lesson editor"] -->|"1. POST /api/resources/lessons/{id}<br/>(Bearer JWT, multipart)"| U2["Spring Boot API<br/>checks role, owner,<br/>file type and size"]
+        U2 -->|"2. putObject"| U3[("MinIO<br/>bucket: math-academy")]
+        U2 -->|"3. save key only"| U4[("PostgreSQL<br/>resource.storage_key")]
+    end
+
+    subgraph DOWN["Student opens a file"]
+        direction LR
+        D1["React SPA<br/>Lesson page"] -->|"1. GET /api/resources/{id}/access-url"| D2["Spring Boot API"]
+        D2 -->|"2. check subscription"| D4[("PostgreSQL")]
+        D2 -->|"3. pre-signed URL (10 min)"| D1
+        D1 -->|"4. video / iframe / img<br/>loads it directly"| D5[("MinIO<br/>localhost:9000")]
+    end
+    UP ~~~ DOWN

@@ -1,0 +1,126 @@
+@startuml use-cases
+title Math Academy — Use cases
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #F5F3FF
+  BorderColor #6D28D9
+}
+
+actor "Visitor" as V
+actor "Student" as S
+actor "Teacher" as T
+actor "Administrator" as A
+actor "Keycloak" as KC <<system>>
+
+V <|-- S
+
+rectangle "Math Academy" {
+  package "M1 Authentication (Keycloak)" {
+    usecase "Register" as UC_REG
+    usecase "Log in / log out" as UC_LOGIN
+    usecase "Reset password" as UC_PWD
+    usecase "Edit own profile" as UC_PROFILE
+  }
+
+  package "M3 Curriculum management" {
+    usecase "Manage curricula" as UC_CUR
+    usecase "Manage categories" as UC_CAT
+    usecase "Manage chapters" as UC_CHAP
+    usecase "Manage lessons" as UC_LES
+    usecase "Reorder elements" as UC_ORDER
+    usecase "Activate / deactivate element" as UC_ACT
+  }
+
+  package "M2 Administration" {
+    usecase "View platform statistics" as UC_STATS
+    usecase "Manage users and roles" as UC_USERS
+    usecase "Assign teacher to lesson" as UC_ASSIGN
+    usecase "Review submitted content" as UC_REVIEW
+    usecase "Approve / reject enrollment" as UC_ENR_DECIDE
+    usecase "Configure platform settings" as UC_SETTINGS
+    usecase "Consult audit log" as UC_AUDIT
+  }
+
+  package "M4 Teacher workspace" {
+    usecase "View assigned lessons" as UC_MY_LES
+    usecase "Edit lesson content (Markdown + KaTeX)" as UC_CONTENT
+    usecase "Upload resource (PDF, image, video)" as UC_UPLOAD
+    usecase "Manage exercises" as UC_EX
+    usecase "Manage quizzes" as UC_QZ
+    usecase "Submit for publication" as UC_SUBMIT
+    usecase "Publish directly" as UC_PUBLISH
+    usecase "Correct open answers" as UC_CORRECT
+  }
+
+  package "M5–M9 Learning" {
+    usecase "Browse curricula" as UC_BROWSE
+    usecase "Request enrollment" as UC_ENROLL
+    usecase "Study lesson" as UC_STUDY
+    usecase "Download resource" as UC_DL
+    usecase "Solve exercise" as UC_SOLVE
+    usecase "Take quiz" as UC_QUIZ
+    usecase "View results and corrections" as UC_RESULTS
+    usecase "Track progress" as UC_PROGRESS
+  }
+}
+
+V --> UC_BROWSE
+V --> UC_REG
+S --> UC_LOGIN
+S --> UC_PWD
+S --> UC_PROFILE
+S --> UC_ENROLL
+S --> UC_STUDY
+S --> UC_SOLVE
+S --> UC_QUIZ
+S --> UC_RESULTS
+S --> UC_PROGRESS
+
+T --> UC_LOGIN
+T --> UC_MY_LES
+T --> UC_CONTENT
+T --> UC_UPLOAD
+T --> UC_EX
+T --> UC_QZ
+T --> UC_SUBMIT
+T --> UC_PUBLISH
+T --> UC_CORRECT
+
+A --> UC_LOGIN
+A --> UC_CUR
+A --> UC_CAT
+A --> UC_CHAP
+A --> UC_LES
+A --> UC_STATS
+A --> UC_USERS
+A --> UC_ASSIGN
+A --> UC_REVIEW
+A --> UC_ENR_DECIDE
+A --> UC_SETTINGS
+A --> UC_AUDIT
+
+UC_REG ..> KC : <<delegates>>
+UC_LOGIN ..> KC : <<delegates>>
+UC_PWD ..> KC : <<delegates>>
+UC_USERS ..> KC : <<Admin REST API>>
+
+UC_CAT ..> UC_ORDER : <<include>>
+UC_CHAP ..> UC_ORDER : <<include>>
+UC_LES ..> UC_ORDER : <<include>>
+UC_ACT .> UC_CUR : <<extend>>
+UC_ACT .> UC_LES : <<extend>>
+UC_STUDY ..> UC_DL : <<extend>>
+UC_STUDY ..> UC_PROGRESS : <<include>>
+UC_SOLVE ..> UC_RESULTS : <<include>>
+UC_QUIZ ..> UC_RESULTS : <<include>>
+UC_PUBLISH .> UC_SUBMIT : <<extend>>\n[approval disabled]
+UC_SUBMIT ..> UC_REVIEW : <<triggers>>\n[approval enabled]
+UC_ENROLL ..> UC_ENR_DECIDE : <<triggers>>
+
+note right of UC_PUBLISH
+  Only when the platform setting
+  content.approval-required = false
+end note
+@enduml

@@ -1,0 +1,15 @@
+# Production profile: no demo data, no API docs, quieter logs.
+spring:
+  flyway:
+    locations: classpath:db/migration
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    root: INFO
+    com.mathacademy: INFO

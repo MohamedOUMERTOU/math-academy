@@ -1,0 +1,13 @@
+package com.mathacademy.dto;
+
+import java.time.Instant;
+
+public record CorrectionQueueItemDto(
+        Long attemptId,
+        Long exerciseId,
+        String exerciseTitle,
+        LessonContextDto lesson,
+        String studentName,
+        Instant submittedAt,
+        int answersToCorrect) {
+}

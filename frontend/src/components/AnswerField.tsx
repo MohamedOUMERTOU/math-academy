@@ -1,0 +1,64 @@
+import type { AnswerInput, StudentQuestion } from '@/types';
+import { Markdown } from './Markdown';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { cardClasses } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
+
+/** Student input for one question; the prompt is rendered with KaTeX. */
+export function AnswerField({ index, question: q, value, onChange }: {
+  index: number;
+  question: StudentQuestion;
+  value: AnswerInput;
+  onChange: (answer: AnswerInput) => void;
+}) {
+  const selected = value.selectedOptionIds ?? [];
+  const toggle = (id: number, single: boolean) =>
+    onChange({ ...value, selectedOptionIds: single ? [id] : selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id] });
+
+  return (
+    <fieldset className={cn(cardClasses, 'p-5')}>
+      <legend className="sr-only">Question {index + 1}</legend>
+      <div className="mb-3 flex items-start gap-3">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-50 text-sm font-bold text-brand-700">{index + 1}</span>
+        <div className="min-w-0 flex-1"><Markdown compact>{q.prompt}</Markdown></div>
+        <span className="shrink-0 text-xs font-medium text-slate-400">{Number(q.points)} pt{Number(q.points) > 1 ? 's' : ''}</span>
+      </div>
+      <div className="pl-11">
+        {(q.type === 'MULTIPLE_CHOICE' || q.type === 'TRUE_FALSE') && (
+          <ul className="space-y-2">
+            {q.options.map((o) => {
+              const single = q.type === 'TRUE_FALSE';
+              const checked = selected.includes(o.id);
+              return (
+                <li key={o.id}>
+                  <label className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-2.5 transition ${checked ? 'border-brand-400 bg-brand-50' : 'border-slate-200 hover:bg-slate-50'}`}>
+                    <input type={single ? 'radio' : 'checkbox'} name={`q-${q.id}`} checked={checked}
+                      onChange={() => toggle(o.id, single)} className="size-4 accent-brand-600" />
+                    <Markdown compact>{o.label}</Markdown>
+                  </label>
+                </li>
+              );
+            })}
+            {q.type === 'MULTIPLE_CHOICE' && <li className="text-xs text-slate-500">Cochez toutes les bonnes réponses.</li>}
+          </ul>
+        )}
+        {q.type === 'NUMERIC' && (
+          <Input type="number" step="any" className="max-w-xs" aria-label={`Réponse à la question ${index + 1}`}
+            value={value.numeric ?? ''} onChange={(e) => onChange({ ...value, numeric: e.target.value === '' ? null : Number(e.target.value) })} />
+        )}
+        {q.type === 'EXPRESSION' && (
+          <div>
+            <Input className="max-w-md font-mono" aria-label={`Réponse à la question ${index + 1}`} placeholder="ex. 2x^2 + 3x - 1"
+              value={value.text ?? ''} onChange={(e) => onChange({ ...value, text: e.target.value })} />
+            <p className="mt-1.5 text-xs text-slate-500">Utilisez ^ pour les puissances, * (ou rien) pour les produits, sqrt(), sin(), pi.</p>
+          </div>
+        )}
+        {q.type === 'TEXT' && (
+          <Textarea rows={4} aria-label={`Réponse à la question ${index + 1}`} placeholder="Votre réponse (formules entre $…$)"
+            value={value.text ?? ''} onChange={(e) => onChange({ ...value, text: e.target.value })} />
+        )}
+      </div>
+    </fieldset>
+  );
+}

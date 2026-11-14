@@ -1,0 +1,205 @@
+/*
+ * Math Academy look for the Keycloak login pages (login, register, forgot password, verify email…).
+ * Loaded after keycloak.v2's styles.css; colours and fonts mirror frontend/src/index.css.
+ */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap");
+
+:root {
+    --ma-brand-50: #eff4ff;
+    --ma-brand-100: #dbe6fe;
+    --ma-brand-500: #3b66f5;
+    --ma-brand-600: #2549ea;
+    --ma-brand-700: #1d37d7;
+    --ma-violet-600: #7c3aed;
+    --ma-slate-50: #f8fafc;
+    --ma-slate-200: #e2e8f0;
+    --ma-slate-300: #cbd5e1;
+    --ma-slate-500: #64748b;
+    --ma-slate-600: #475569;
+    --ma-slate-800: #1e293b;
+    --ma-slate-900: #0f172a;
+    --ma-font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --ma-font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+    /* PatternFly globals → app palette and fonts */
+    --pf-v5-global--FontFamily--text: var(--ma-font-sans);
+    --pf-v5-global--FontFamily--text--vf: var(--ma-font-sans);
+    --pf-v5-global--FontFamily--heading: var(--ma-font-display);
+    --pf-v5-global--FontFamily--heading--vf: var(--ma-font-display);
+    --pf-v5-global--primary-color--100: var(--ma-brand-600);
+    --pf-v5-global--primary-color--200: var(--ma-brand-700);
+    --pf-v5-global--link--Color: var(--ma-brand-600);
+    --pf-v5-global--link--Color--hover: var(--ma-brand-700);
+    --pf-v5-global--Color--100: var(--ma-slate-800);
+    --pf-v5-global--Color--200: var(--ma-slate-500);
+    --pf-v5-global--BorderColor--100: var(--ma-slate-200);
+}
+
+/* Page background: the app's soft brand wash instead of the Keycloak artwork */
+.login-pf body {
+    background:
+        radial-gradient(60rem 30rem at 15% -10%, var(--ma-brand-100), transparent 70%),
+        radial-gradient(50rem 30rem at 110% 110%, #ede9fe, transparent 70%),
+        var(--ma-slate-50);
+    color: var(--ma-slate-800);
+    font-family: var(--ma-font-sans);
+    -webkit-font-smoothing: antialiased;
+}
+
+.pf-v5-c-login {
+    --pf-v5-c-login__container--MaxWidth: 30rem;
+}
+
+.pf-v5-c-login__container {
+    box-sizing: border-box;
+    grid-template-columns: min(28rem, 100%);
+    padding-inline: 1rem;
+}
+
+/* Header: same ∑ badge + "Math Academy" wordmark as the app's Logo component */
+#kc-header-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--ma-font-display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-transform: none;
+    color: var(--ma-slate-900) !important;
+}
+
+#kc-header-wrapper::before {
+    content: "∑";
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-inline-end: 0.625rem;
+    border-radius: 0.75rem;
+    background: linear-gradient(135deg, var(--ma-brand-600), var(--ma-violet-600));
+    box-shadow: 0 4px 12px -2px rgb(37 73 234 / 0.35);
+    color: #fff;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+#kc-header-wrapper b,
+#kc-header-wrapper strong {
+    color: var(--ma-brand-600);
+    font-weight: 800;
+}
+
+/* Card */
+.pf-v5-c-login__main {
+    border: 1px solid rgb(226 232 240 / 0.8);
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 16px 40px -16px rgb(15 23 42 / 0.18);
+    overflow: hidden;
+}
+
+.pf-v5-c-login__main-header {
+    border-top: 0;
+}
+
+#kc-page-title {
+    font-family: var(--ma-font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ma-slate-900);
+}
+
+/* Inputs: rounded, slate border, brand focus ring (like the app's .input) */
+.pf-v5-c-form-control {
+    border-radius: 0.75rem;
+    background-color: #fff;
+}
+
+.pf-v5-c-form-control::before {
+    border-color: var(--ma-slate-300);
+    border-radius: 0.75rem;
+}
+
+.pf-v5-c-form-control::after {
+    border: 0;
+}
+
+.pf-v5-c-form-control:focus-within {
+    box-shadow: 0 0 0 3px rgb(59 102 245 / 0.2);
+}
+
+/* The wrapper draws the focus ring; drop the browser outline on the inner field */
+.pf-v5-c-form-control input:focus,
+.pf-v5-c-form-control select:focus {
+    outline: none;
+}
+
+.pf-v5-c-form-control:focus-within::before {
+    border-color: var(--ma-brand-500);
+}
+
+.pf-v5-c-form-control.pf-m-error::before {
+    border-color: #dc2626;
+}
+
+.pf-v5-c-form__label-text {
+    font-weight: 600;
+    color: var(--ma-slate-800);
+}
+
+/* Buttons */
+.pf-v5-c-button {
+    --pf-v5-c-button--BorderRadius: 0.75rem;
+    font-weight: 600;
+}
+
+.pf-v5-c-button.pf-m-primary {
+    box-shadow: 0 1px 2px rgb(37 73 234 / 0.2);
+}
+
+.pf-v5-c-button.pf-m-secondary {
+    --pf-v5-c-button--m-secondary--Color: var(--ma-slate-800);
+    --pf-v5-c-button--m-secondary--hover--Color: var(--ma-slate-900);
+    --pf-v5-c-button--m-secondary--after--BorderColor: var(--ma-slate-200);
+    --pf-v5-c-button--m-secondary--hover--after--BorderColor: var(--ma-slate-300);
+    background-color: #fff;
+}
+
+/* Password field + show/hide button joined into one rounded control */
+.pf-v5-c-input-group__item:not(:last-child) .pf-v5-c-form-control,
+.pf-v5-c-input-group__item:not(:last-child) .pf-v5-c-form-control::before {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+
+.pf-v5-c-input-group__item:last-child .pf-v5-c-button.pf-m-control {
+    --pf-v5-c-button--BorderRadius: 0 0.75rem 0.75rem 0;
+    --pf-v5-c-button--m-control--BorderRadius: 0 0.75rem 0.75rem 0;
+    --pf-v5-c-button--m-control--after--BorderColor: var(--ma-slate-300);
+    --pf-v5-c-button--m-control--after--BorderBottomColor: var(--ma-slate-300);
+    --pf-v5-c-button--m-control--hover--after--BorderBottomColor: var(--ma-slate-300);
+    height: 100%;
+    color: var(--ma-slate-500);
+}
+
+.pf-v5-c-input-group__item:last-child .pf-v5-c-button.pf-m-control::after {
+    border-radius: 0 0.75rem 0.75rem 0;
+}
+
+.pf-v5-c-check__input {
+    accent-color: var(--ma-brand-600);
+}
+
+a {
+    font-weight: 500;
+}
+
+/* "New user? Register" band */
+#kc-info {
+    border-top: 1px solid var(--ma-slate-200);
+    padding-top: 1rem;
+    color: var(--ma-slate-600);
+}

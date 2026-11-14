@@ -1,0 +1,29 @@
+# Development overrides — loaded automatically by `docker compose up`.
+services:
+  postgres:
+    ports:
+      # Host 5433 avoids clashing with a locally installed PostgreSQL on 5432.
+      - "5433:5432"
+
+  keycloak:
+    command: ["start-dev", "--import-realm"]
+
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+    ports:
+      - "8081:8081"
+
+  # MinIO web console: http://localhost:9001 (MINIO_ROOT_USER / MINIO_ROOT_PASSWORD)
+  minio:
+    ports:
+      - "9001:9001"
+
+  # Catches every email Keycloak sends (verification, password reset).
+  # Web UI: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+      - "1025:1025"

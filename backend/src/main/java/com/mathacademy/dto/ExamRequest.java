@@ -1,0 +1,18 @@
+package com.mathacademy.dto;
+
+import com.mathacademy.enums.ExamKind;
+import com.mathacademy.enums.ExamSession;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+/** Exam metadata; the PDF files are uploaded separately. */
+public record ExamRequest(
+        @NotNull ExamKind kind,
+        @NotNull @Min(1990) @Max(2100) Integer year,
+        @NotNull ExamSession session,
+        @Size(max = 200) String title,
+        @Size(max = 1000) @Pattern(regexp = "^$|^https?://.+", message = "doit être une URL http(s)") String solutionVideoUrl) {
+}

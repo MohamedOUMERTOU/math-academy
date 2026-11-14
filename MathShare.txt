@@ -1,0 +1,406 @@
+# Master Prompt — MathShare Mathematics Learning Platform
+
+Act as a Senior Software Architect, Full-Stack Developer, Database Designer, and UI/UX Designer.
+
+I want you to design and develop a complete web application called **MathShare**, a platform for creating, managing, sharing, and learning mathematics courses.
+
+Your task is to help me build this application step by step, following clean architecture, good software engineering practices, security principles, and a professional user experience.
+
+## 1. Project Overview
+
+MathShare is a mathematics learning platform with three main roles:
+
+- **Administrator**
+- **Teacher**
+- **Student**
+
+The platform allows administrators to define the official mathematics curriculum, teachers to add educational content to predefined lessons, and students to study lessons, solve exercises, take quizzes, and track their progress.
+
+## 2. Critical Business Requirement: Fixed Curriculum Structure
+
+The curriculum structure is controlled exclusively by the Administrator.
+
+The hierarchy must be:
+
+```text
+Curriculum
+  └── Categories
+        └── Chapters
+              └── Lessons
+                    ├── Educational Content
+                    ├── Resources (PDF, videos, files)
+                    ├── Exercises
+                    └── Quizzes
+```
+
+### Administrator
+- Create and manage curricula.
+- Create, edit, deactivate, and organize categories.
+- Create, edit, deactivate, and organize chapters.
+- Create, edit, deactivate, and organize lessons.
+- Assign teachers to specific lessons.
+- Manage users and roles.
+- Manage platform settings.
+
+### Teacher
+Teachers must NOT be able to:
+- Create categories.
+- Create chapters.
+- Create lessons.
+- Delete or move curriculum elements.
+- Change the curriculum hierarchy.
+- Reorder the official curriculum.
+
+Teachers can only:
+- View their assigned lessons.
+- Add and edit educational content within assigned lessons.
+- Upload PDF documents and other resources.
+- Add explanations, examples, and mathematical formulas.
+- Create exercises and questions.
+- Create quizzes.
+- Manage their own lesson content.
+- Submit content for publication if an approval workflow is enabled.
+
+### Student
+Students can:
+- Register and log in.
+- Browse available curricula.
+- Enroll in a curriculum.
+- View categories, chapters, and lessons.
+- Study published lesson content.
+- Download available resources.
+- Solve exercises.
+- Take quizzes.
+- View quiz results and corrections.
+- Track their learning progress.
+
+## 3. Technology Stack
+
+Use the following technologies:
+
+### Frontend
+- React.js
+- TypeScript
+- Tailwind CSS
+- A professional component library such as shadcn/ui
+- React Router
+- Axios or an equivalent HTTP client
+- KaTeX or MathJax for mathematical formulas
+
+### Backend
+- Java
+- Spring Boot
+- Spring Security
+- Spring Data JPA
+- REST APIs
+- JWT-based authentication, with secure token handling
+
+### Database
+- PostgreSQL
+
+### File Storage
+- MinIO for PDF files, images, videos, and other educational resources.
+
+Use Docker and Docker Compose to simplify local development and deployment.
+
+## 4. Database Design
+
+Design a normalized, scalable PostgreSQL database.
+
+Include the following entities:
+
+### Identity and Security
+- users
+- roles
+- user_roles
+
+### Curriculum
+- course_structure
+- course_category
+- course_chapter
+- course_lesson
+
+### Teacher Management
+- teacher_assignment
+
+### Educational Content
+- lesson_content
+- course_resource
+
+### Exercises
+- exercise
+- exercise_question
+- exercise_option (when applicable)
+- exercise_attempt
+- exercise_answer
+- exercise_correction
+
+### Quizzes
+- quiz
+- quiz_question
+- quiz_option
+- quiz_attempt
+- quiz_response
+
+### Student Learning
+- enrollment
+- lesson_progress
+
+### Governance and Auditing
+- content_review
+- audit_log
+
+Define:
+- Primary keys and foreign keys.
+- Unique constraints.
+- Indexes.
+- Required and optional fields.
+- Relationships and cardinalities.
+- Status fields.
+- Creation and modification timestamps.
+- Soft deletion where appropriate.
+
+Store file metadata and MinIO object keys in PostgreSQL. Do not store large binary files directly in the database.
+
+Keep lesson content separate from the lesson itself to support content versioning.
+
+## 5. Authorization and Security
+
+Implement authorization on the backend, not only in the frontend.
+
+Important rules:
+
+1. Only administrators can modify curriculum structure.
+2. Teachers can modify content only for lessons assigned to them.
+3. Students can access protected learning content only if they have an active enrollment.
+4. Students can only access published content.
+5. Teachers must not be able to modify another teacher's content without authorization.
+6. Never trust a teacher ID or student ID supplied by the frontend. Obtain the authenticated identity from Spring Security.
+7. Validate all ownership and assignment relationships in backend services.
+8. Protect uploaded files and validate their type and size.
+9. Record important administrative and content changes in audit logs.
+
+## 6. Content Publication Workflow
+
+Design a content publication workflow with these possible states:
+
+- DRAFT
+- PENDING
+- PUBLISHED
+- REJECTED
+
+Make the workflow configurable so that the platform can support either:
+- Direct publication by teachers.
+- Administrator approval before publication.
+
+Students must only see published content.
+
+## 7. Main Functional Modules
+
+Develop the platform using separate functional modules.
+
+### Module 1 — Authentication
+- Registration.
+- Login.
+- Logout.
+- Password management.
+- Role-based access.
+- Secure authentication.
+
+### Module 2 — Administrator Dashboard
+- Statistics.
+- User management.
+- Curriculum management.
+- Teacher assignments.
+- Content monitoring.
+- Platform configuration.
+
+### Module 3 — Curriculum Management
+- Create curricula.
+- Manage categories.
+- Manage chapters.
+- Manage lessons.
+- Define the order of curriculum elements.
+- Activate and deactivate curriculum elements.
+
+Only the Administrator can access these operations.
+
+### Module 4 — Teacher Dashboard
+- Assigned lessons.
+- Content management.
+- Resource uploads.
+- Exercise management.
+- Quiz management.
+- Content publication status.
+
+### Module 5 — Student Dashboard
+- Enrolled curricula.
+- Learning progress.
+- Recently studied lessons.
+- Available exercises.
+- Quiz results.
+- Learning statistics.
+
+### Module 6 — Lesson Viewer
+Create a professional mathematics lesson interface supporting:
+- Text explanations.
+- Mathematical formulas.
+- Images.
+- PDF resources.
+- Video resources.
+- Examples.
+- Exercises.
+- Navigation between lessons.
+
+### Module 7 — Exercise Management
+Support different exercise types:
+- Multiple choice.
+- True/false.
+- Numerical answers.
+- Text answers.
+- Mathematical expressions.
+
+Provide automatic correction when possible and manual correction for open-ended questions.
+
+### Module 8 — Quiz Management
+Support:
+- Quiz creation.
+- Questions and answers.
+- Time limits.
+- Multiple attempts configuration.
+- Automatic scoring.
+- Quiz results.
+- Answer explanations.
+
+### Module 9 — Progress Tracking
+Track:
+- Completed lessons.
+- Exercises completed.
+- Quiz scores.
+- Learning progress by chapter.
+- Overall curriculum progress.
+
+## 8. UML and Technical Documentation
+
+Before implementation, produce:
+
+1. A complete UML use-case diagram.
+2. Detailed use-case descriptions.
+3. A UML class diagram.
+4. An entity-relationship diagram.
+5. Sequence diagrams for:
+   - Authentication.
+   - Administrator curriculum creation.
+   - Teacher lesson-content creation.
+   - Student enrollment.
+   - Student quiz submission.
+6. A role and permission matrix.
+7. Database schema documentation.
+8. REST API documentation.
+
+Use PlantUML for UML diagrams.
+
+## 9. REST API Design
+
+Organize APIs by functional module.
+
+Suggested endpoints:
+
+```text
+/api/auth
+/api/users
+/api/structures
+/api/categories
+/api/chapters
+/api/lessons
+/api/assignments
+/api/lesson-content
+/api/resources
+/api/exercises
+/api/quizzes
+/api/enrollments
+/api/learning
+/api/progress
+```
+
+Use appropriate HTTP methods, validation, pagination, filtering, consistent error responses, and DTOs.
+
+## 10. Frontend Design Requirements
+
+Build a modern, responsive, professional interface.
+
+The visual identity should be appropriate for a mathematics education platform.
+
+Use:
+- A clean dashboard.
+- Sidebar navigation.
+- Responsive layouts.
+- Reusable components.
+- Consistent typography.
+- Accessible forms.
+- Loading states.
+- Empty states.
+- Error messages.
+- Confirmation dialogs.
+
+Create separate navigation and dashboards for Administrator, Teacher, and Student.
+
+The student learning interface should be especially clear and comfortable for reading mathematical content.
+
+## 11. Architecture and Code Quality
+
+Follow:
+- Clean architecture principles.
+- Separation of concerns.
+- SOLID principles.
+- Reusable React components.
+- Backend service and repository layers.
+- DTO-based API communication.
+- Centralized exception handling.
+- Input validation.
+- Secure configuration management.
+- Database migrations using Flyway or Liquibase.
+- Unit and integration testing.
+
+Avoid unnecessary complexity and avoid putting business logic inside controllers.
+
+## 12. Development Roadmap
+
+Develop the application in the following order:
+
+1. Analyze requirements and finalize architecture.
+2. Create UML diagrams and database design.
+3. Initialize the Spring Boot backend.
+4. Initialize the React frontend.
+5. Configure PostgreSQL and MinIO.
+6. Implement authentication and authorization.
+7. Implement administrator curriculum management.
+8. Implement teacher assignments.
+9. Implement teacher content and resource management.
+10. Implement student enrollment.
+11. Implement lesson viewing.
+12. Implement exercises and quizzes.
+13. Implement progress tracking.
+14. Implement dashboards and statistics.
+15. Add automated tests.
+16. Configure Docker and deployment.
+
+## 13. How I Want You to Work
+
+Follow these instructions carefully:
+
+- Do not try to generate the entire application in one response.
+- Start by analyzing the requirements and proposing the final architecture.
+- Identify missing business decisions and ask me only essential questions.
+- Respect the fixed curriculum structure: teachers cannot modify it.
+- Do not remove or simplify important functional requirements without explaining why.
+- Generate complete, runnable code when implementing a feature.
+- Provide the exact file paths for every generated file.
+- Explain database changes and provide migration scripts.
+- Ensure frontend and backend contracts are consistent.
+- Include validation, error handling, and authorization.
+- Avoid placeholder implementations when a functional implementation is requested.
+- Keep the architecture consistent across all development stages.
+- When modifying existing code, preserve the existing project conventions unless a change is necessary.
+
+**First task:** Analyze the MathShare requirements, propose the final system architecture, provide the complete database relationship model, and generate the UML use-case and class diagrams using PlantUML. Do not start coding until I approve the architecture.

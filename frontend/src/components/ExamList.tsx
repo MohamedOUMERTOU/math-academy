@@ -1,0 +1,75 @@
+import { useState } from 'react';
+import { FileCheck2, FileText, Lock, PlayCircle } from 'lucide-react';
+import type { ExamSummary } from '@/types';
+import { learningApi } from '@/services/learningApi';
+import { errorMessage } from '@/services/api';
+import { useToast } from './ui/Toast';
+import { Badge } from './ui/badge';
+import { EmptyState } from './ui/EmptyState';
+import { EXAM_KIND_LABELS, EXAM_SESSION_LABELS } from '@/utils/format';
+import { openSignedUrl } from '@/utils/openSignedUrl';
+import { Button } from '@/components/ui/button';
+import { cardClasses } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
+
+type Part = 'subject' | 'solution' | 'video';
+
+/**
+ * Past exams of a curriculum grouped by year, like the "Examens nationaux" pages students know.
+ * With {@code canOpen}, the paper, solution and video open through short-lived links; otherwise they show a lock.
+ */
+export function ExamList({ exams, canOpen, lockedHint }: { exams: ExamSummary[]; canOpen: boolean; lockedHint?: string }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+
+  const open = (id: number, part: Part) => {
+    setBusy(true);
+    void openSignedUrl(() => learningApi.examUrl(id, part), (e) => toast.error(errorMessage(e))).finally(() => setBusy(false));
+  };
+
+  if (exams.length === 0) {
+    return <EmptyState icon={FileText} title="Aucun examen pour le moment" description="Les sujets des années précédentes seront ajoutés par les enseignants." />;
+  }
+  const years = [...new Set(exams.map((e) => e.year))].sort((a, b) => b - a);
+  return (
+    <div className="space-y-6">
+      {!canOpen && lockedHint && (
+        <p className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <Lock className="size-4 shrink-0" /> {lockedHint}
+        </p>
+      )}
+      {years.map((year) => (
+        <section key={year}>
+          <h3 className="mb-3 font-display text-lg font-bold">{year}</h3>
+          <ul className="grid gap-3 md:grid-cols-2">
+            {exams.filter((e) => e.year === year).map((e) => (
+              <li key={e.id} className={cn(cardClasses, 'flex flex-col gap-3 p-4')}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={e.kind === 'NATIONAL' ? 'blue' : 'violet'}>{EXAM_KIND_LABELS[e.kind]}</Badge>
+                  <Badge variant={e.session === 'NORMAL' ? 'green' : 'amber'}>{EXAM_SESSION_LABELS[e.session]}</Badge>
+                </div>
+                <p className="font-semibold">{e.title}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={!canOpen || !e.hasSubject || busy}
+                    onClick={() => open(e.id, 'subject')}>
+                    {canOpen ? <FileText className="size-4 text-red-500" /> : <Lock className="size-4" />} Sujet
+                  </Button>
+                  <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={!canOpen || !e.hasSolution || busy}
+                    onClick={() => open(e.id, 'solution')}>
+                    {canOpen ? <FileCheck2 className="size-4 text-emerald-600" /> : <Lock className="size-4" />} Corrigé
+                  </Button>
+                  {e.hasSolutionVideo && (
+                    <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={!canOpen || busy}
+                      onClick={() => open(e.id, 'video')}>
+                      {canOpen ? <PlayCircle className="size-4 text-violet-500" /> : <Lock className="size-4" />} Correction vidéo
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

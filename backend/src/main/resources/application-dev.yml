@@ -1,0 +1,20 @@
+# Development profile: demo data, API docs, verbose SQL errors.
+spring:
+  flyway:
+    # db/devdata (V100+) adds demo users' profiles, curricula, lessons, content and enrollments
+    # linked to the fixed Keycloak user IDs from keycloak/realm-math-academy.json
+    locations: classpath:db/migration,classpath:db/devdata
+    # Schema migrations numbered below the demo data (V3, V4…) must still apply to an existing dev database
+    out-of-order: true
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.mathacademy: DEBUG
+    org.springframework.security: INFO

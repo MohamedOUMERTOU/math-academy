@@ -1,0 +1,72 @@
+import { api } from './api';
+import type {
+  AssignedLesson, AttemptResult, CorrectionQueueItem, CurriculumRef, Exam, ExamRequest, Exercise, ExerciseRequest, LessonContent, LessonWorkspace, Page, Quiz,
+  QuizRequest, Resource, ResourceType, TeacherDashboard,
+} from '@/types';
+
+export const teacherApi = {
+  dashboard: () => api.get<TeacherDashboard>('/api/teacher/dashboard').then((r) => r.data),
+  lessons: () => api.get<AssignedLesson[]>('/api/teacher/lessons').then((r) => r.data),
+
+  // lesson content (versioned)
+  workspace: (lessonId: number) => api.get<LessonWorkspace>(`/api/teacher/lessons/${lessonId}`).then((r) => r.data),
+  saveDraft: (lessonId: number, bodyMarkdown: string) =>
+    api.put<LessonWorkspace>(`/api/teacher/lessons/${lessonId}/draft`, { bodyMarkdown }).then((r) => r.data),
+  submit: (lessonId: number) => api.post<LessonWorkspace>(`/api/teacher/lessons/${lessonId}/submit`).then((r) => r.data),
+  withdraw: (lessonId: number) => api.post<LessonWorkspace>(`/api/teacher/lessons/${lessonId}/withdraw`).then((r) => r.data),
+  versions: (lessonId: number) => api.get<LessonContent[]>(`/api/teacher/lessons/${lessonId}/versions`).then((r) => r.data),
+
+  // resources (always added to the working version)
+  uploadResource: (lessonId: number, file: File, title?: string, onProgress?: (pct: number) => void) => {
+    const form = new FormData();
+    form.append('file', file);
+    if (title) form.append('title', title);
+    return api
+      .post<Resource>(`/api/teacher/lessons/${lessonId}/resources`, form, {
+        onUploadProgress: (e) => onProgress?.(e.total ? Math.round((e.loaded * 100) / e.total) : 0),
+      })
+      .then((r) => r.data);
+  },
+  addLink: (lessonId: number, body: { title: string; url: string; type?: ResourceType }) =>
+    api.post<Resource>(`/api/teacher/lessons/${lessonId}/resources/link`, body).then((r) => r.data),
+  deleteResource: (id: number) => api.delete(`/api/teacher/resources/${id}`),
+
+  // exercises
+  createExercise: (lessonId: number, body: ExerciseRequest) =>
+    api.post<Exercise>(`/api/teacher/lessons/${lessonId}/exercises`, body).then((r) => r.data),
+  updateExercise: (id: number, body: ExerciseRequest) => api.put<Exercise>(`/api/teacher/exercises/${id}`, body).then((r) => r.data),
+  submitExercise: (id: number) => api.post<Exercise>(`/api/teacher/exercises/${id}/submit`).then((r) => r.data),
+  withdrawExercise: (id: number) => api.post<Exercise>(`/api/teacher/exercises/${id}/withdraw`).then((r) => r.data),
+  deleteExercise: (id: number) => api.delete(`/api/teacher/exercises/${id}`),
+
+  // quizzes
+  createQuiz: (lessonId: number, body: QuizRequest) =>
+    api.post<Quiz>(`/api/teacher/lessons/${lessonId}/quizzes`, body).then((r) => r.data),
+  updateQuiz: (id: number, body: QuizRequest) => api.put<Quiz>(`/api/teacher/quizzes/${id}`, body).then((r) => r.data),
+  submitQuiz: (id: number) => api.post<Quiz>(`/api/teacher/quizzes/${id}/submit`).then((r) => r.data),
+  withdrawQuiz: (id: number) => api.post<Quiz>(`/api/teacher/quizzes/${id}/withdraw`).then((r) => r.data),
+  deleteQuiz: (id: number) => api.delete(`/api/teacher/quizzes/${id}`),
+
+  // past exams
+  curricula: () => api.get<CurriculumRef[]>('/api/teacher/curricula').then((r) => r.data),
+  exams: () => api.get<Exam[]>('/api/teacher/exams').then((r) => r.data),
+  createExam: (curriculumId: number, body: ExamRequest) =>
+    api.post<Exam>(`/api/teacher/curricula/${curriculumId}/exams`, body).then((r) => r.data),
+  updateExam: (id: number, body: ExamRequest) => api.put<Exam>(`/api/teacher/exams/${id}`, body).then((r) => r.data),
+  uploadExamFile: (id: number, part: 'subject' | 'solution', file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return api.post<Exam>(`/api/teacher/exams/${id}/${part}`, form).then((r) => r.data);
+  },
+  submitExam: (id: number) => api.post<Exam>(`/api/teacher/exams/${id}/submit`).then((r) => r.data),
+  withdrawExam: (id: number) => api.post<Exam>(`/api/teacher/exams/${id}/withdraw`).then((r) => r.data),
+  deleteExam: (id: number) => api.delete(`/api/teacher/exams/${id}`),
+
+  // corrections
+  corrections: (page = 0) =>
+    api.get<Page<CorrectionQueueItem>>('/api/teacher/corrections', { params: { page } }).then((r) => r.data),
+  exerciseAttempt: (id: number) => api.get<AttemptResult>(`/api/teacher/exercise-attempts/${id}`).then((r) => r.data),
+  correct: (attemptId: number, questionId: number, points: number, comment?: string) =>
+    api.put<AttemptResult>(`/api/teacher/exercise-attempts/${attemptId}/questions/${questionId}/correction`, { points, comment })
+      .then((r) => r.data),
+};

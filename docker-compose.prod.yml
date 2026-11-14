@@ -1,0 +1,17 @@
+# Production overrides. Use with:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Put a TLS reverse proxy (Traefik, Caddy, Nginx) in front of ports 8080 and 3000,
+# set KC_PUBLIC_URL / FRONTEND_URL to the public https URLs and real SMTP settings in .env.
+services:
+  keycloak:
+    command: ["start", "--import-realm"]
+    environment:
+      KC_LOG_LEVEL: INFO
+
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    deploy:
+      resources:
+        limits:
+          memory: 1g

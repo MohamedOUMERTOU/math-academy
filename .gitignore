@@ -1,0 +1,10 @@
+.env
+node_modules/
+dist/
+coverage/
+target/
+storage/
+.idea/
+.vscode/
+*.iml
+.DS_Store

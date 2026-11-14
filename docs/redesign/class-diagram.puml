@@ -1,0 +1,362 @@
+@startuml class-diagram
+title Math Academy — Class diagram (backend domain and services)
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #475569
+}
+
+package "com.mathacademy.entity" {
+  abstract class Auditable {
+    # createdAt : Instant
+    # updatedAt : Instant
+    # createdBy : String
+    # updatedBy : String
+  }
+  abstract class SoftDeletable {
+    # deletedAt : Instant
+    + isDeleted() : boolean
+  }
+  Auditable <|-- SoftDeletable
+
+  class UserProfile {
+    - id : Long
+    - keycloakId : String
+    - email : String
+    - firstName : String
+    - lastName : String
+    - role : UserRole
+    - status : AccountStatus
+  }
+
+  class Curriculum {
+    - id : Long
+    - title : String
+    - slug : String
+    - level : MathLevel
+    - price : BigDecimal
+    - status : CurriculumStatus
+    - thumbnailKey : String
+  }
+  class Category {
+    - id : Long
+    - name : String
+    - position : int
+    - active : boolean
+  }
+  class Chapter {
+    - id : Long
+    - title : String
+    - position : int
+    - active : boolean
+  }
+  class Lesson {
+    - id : Long
+    - title : String
+    - summary : String
+    - position : int
+    - estimatedMinutes : int
+    - active : boolean
+    + isVisibleToStudents() : boolean
+  }
+  class TeacherAssignment {
+    - id : Long
+    - assignedAt : Instant
+    - revokedAt : Instant
+    + isCurrent() : boolean
+  }
+
+  class LessonContent {
+    - id : Long
+    - version : int
+    - bodyMarkdown : String
+    - status : ContentStatus
+    - submittedAt : Instant
+    - publishedAt : Instant
+    + submit(approvalRequired : boolean)
+    + publish()
+    + reject()
+    + newDraftFrom() : LessonContent
+  }
+  class Resource {
+    - id : Long
+    - title : String
+    - type : ResourceType
+    - storageKey : String
+    - externalUrl : String
+    - sizeBytes : Long
+  }
+  class ContentReview {
+    - id : Long
+    - decision : ReviewDecision
+    - comment : String
+  }
+
+  class Exercise {
+    - id : Long
+    - title : String
+    - difficulty : ExerciseDifficulty
+    - status : ContentStatus
+    + isLocked() : boolean
+  }
+  class ExerciseQuestion {
+    - id : Long
+    - type : QuestionType
+    - prompt : String
+    - points : BigDecimal
+    - expectedNumeric : BigDecimal
+    - tolerance : BigDecimal
+    - expectedText : String
+    - expectedExpression : String
+    - explanation : String
+    + needsManualGrading() : boolean
+  }
+  class ExerciseOption {
+    - label : String
+    - correct : boolean
+  }
+  class ExerciseAttempt {
+    - status : AttemptStatus
+    - score : BigDecimal
+    - maxScore : BigDecimal
+    + recomputeScore()
+  }
+  class ExerciseAnswer {
+    - answerText : String
+    - answerNumeric : BigDecimal
+    - selectedOptionIds : List<Long>
+    - autoCorrect : Boolean
+    - autoPoints : BigDecimal
+  }
+  class ExerciseCorrection {
+    - points : BigDecimal
+    - comment : String
+  }
+
+  class Quiz {
+    - id : Long
+    - title : String
+    - timeLimitMinutes : Integer
+    - maxAttempts : int
+    - passingScorePct : int
+    - showAnswers : AnswerVisibility
+    - status : ContentStatus
+  }
+  class QuizQuestion {
+    - type : QuestionType
+    - prompt : String
+    - points : BigDecimal
+    - explanation : String
+  }
+  class QuizOption {
+    - label : String
+    - correct : boolean
+  }
+  class QuizAttempt {
+    - attemptNumber : int
+    - status : AttemptStatus
+    - startedAt : Instant
+    - deadlineAt : Instant
+    - score : BigDecimal
+    + isExpired(now : Instant) : boolean
+  }
+  class QuizResponse {
+    - selectedOptionIds : List<Long>
+    - answerNumeric : BigDecimal
+    - answerExpression : String
+    - correct : boolean
+    - points : BigDecimal
+  }
+
+  class Enrollment {
+    - id : Long
+    - status : EnrollmentStatus
+    - decidedAt : Instant
+    - decisionNote : String
+    + approve(admin : UserProfile)
+    + reject(admin : UserProfile, note : String)
+    + cancel()
+  }
+  class LessonProgress {
+    - status : ProgressStatus
+    - lastAccessedAt : Instant
+    - completedAt : Instant
+  }
+  class AuditLog {
+    - occurredAt : Instant
+    - actorKeycloakId : String
+    - action : String
+    - entityType : String
+    - entityId : Long
+    - details : Map
+  }
+  class PlatformSetting {
+    - key : String
+    - value : String
+  }
+
+  SoftDeletable <|-- Curriculum
+  SoftDeletable <|-- Category
+  SoftDeletable <|-- Chapter
+  SoftDeletable <|-- Lesson
+  SoftDeletable <|-- Exercise
+  SoftDeletable <|-- Quiz
+  Auditable <|-- UserProfile
+  Auditable <|-- TeacherAssignment
+  Auditable <|-- LessonContent
+  Auditable <|-- Resource
+  Auditable <|-- Enrollment
+  Auditable <|-- LessonProgress
+
+  Curriculum "1" *-- "0..*" Category
+  Category "1" *-- "0..*" Chapter
+  Chapter "1" *-- "0..*" Lesson
+  Lesson "1" -- "0..*" TeacherAssignment : history
+  TeacherAssignment "0..*" --> "1" UserProfile : teacher
+  Lesson "1" *-- "0..*" LessonContent : versions
+  LessonContent "0..*" --> "1" UserProfile : author
+  LessonContent "1" *-- "0..*" Resource
+  ContentReview "0..*" --> "0..1" LessonContent
+  ContentReview "0..*" --> "0..1" Exercise
+  ContentReview "0..*" --> "0..1" Quiz
+  ContentReview "0..*" --> "1" UserProfile : reviewer
+
+  Lesson "1" *-- "0..*" Exercise
+  Exercise "1" *-- "1..*" ExerciseQuestion
+  ExerciseQuestion "1" *-- "0..*" ExerciseOption
+  Exercise "1" -- "0..*" ExerciseAttempt
+  ExerciseAttempt "0..*" --> "1" UserProfile : student
+  ExerciseAttempt "1" *-- "1..*" ExerciseAnswer
+  ExerciseAnswer "0..*" --> "1" ExerciseQuestion
+  ExerciseAnswer "1" -- "0..1" ExerciseCorrection
+
+  Lesson "1" *-- "0..*" Quiz
+  Quiz "1" *-- "1..*" QuizQuestion
+  QuizQuestion "1" *-- "0..*" QuizOption
+  Quiz "1" -- "0..*" QuizAttempt
+  QuizAttempt "0..*" --> "1" UserProfile : student
+  QuizAttempt "1" *-- "1..*" QuizResponse
+  QuizResponse "0..*" --> "1" QuizQuestion
+
+  Enrollment "0..*" --> "1" Curriculum
+  Enrollment "0..*" --> "1" UserProfile : student
+  LessonProgress "0..*" --> "1" Lesson
+  LessonProgress "0..*" --> "1" UserProfile : student
+  AuditLog "0..*" --> "0..1" UserProfile : actor
+}
+
+package "com.mathacademy.enums" {
+  enum UserRole {
+    ADMIN\nTEACHER\nSTUDENT
+  }
+  enum CurriculumStatus {
+    DRAFT\nPUBLISHED\nARCHIVED
+  }
+  enum ContentStatus {
+    DRAFT\nPENDING\nPUBLISHED\nREJECTED\nARCHIVED
+  }
+  enum QuestionType {
+    MULTIPLE_CHOICE\nTRUE_FALSE\nNUMERIC\nTEXT\nEXPRESSION
+  }
+  enum AttemptStatus {
+    IN_PROGRESS\nSUBMITTED\nGRADED\nEXPIRED
+  }
+  enum EnrollmentStatus {
+    PENDING\nACTIVE\nREJECTED\nCANCELLED\nCOMPLETED
+  }
+  enum ProgressStatus {
+    IN_PROGRESS
+    COMPLETED
+  }
+  enum AnswerVisibility {
+    AFTER_SUBMIT
+    AFTER_LAST_ATTEMPT
+    NEVER
+  }
+  enum ReviewDecision {
+    APPROVED\nREJECTED
+  }
+}
+
+package "com.mathacademy.service" {
+  class CurrentUserService {
+    + require() : UserProfile
+    + isAdmin() : boolean
+  }
+  class AccessPolicy <<authorization>> {
+    + assertAdmin()
+    + assertAssignedTeacher(lesson : Lesson)
+    + assertCanStudy(lesson : Lesson)
+    + assertCanSeeCurriculum(c : Curriculum)
+  }
+  class CurriculumService {
+    + createCurriculum(req)
+    + addCategory(curriculumId, req)
+    + addChapter(categoryId, req)
+    + addLesson(chapterId, req)
+    + reorder(parentId, orderedIds)
+    + setActive(type, id, active)
+  }
+  class AssignmentService {
+    + assign(lessonId, teacherId)
+    + revoke(lessonId)
+    + myLessons() : List
+  }
+  class LessonContentService {
+    + getWorkingDraft(lessonId)
+    + saveDraft(lessonId, markdown)
+    + submit(lessonId)
+    + review(contentId, decision, comment)
+    + publishedContent(lessonId)
+  }
+  class ResourceService {
+    + upload(contentId, file)
+    + accessUrl(resourceId)
+  }
+  class ExerciseService
+  class QuizService {
+    + start(quizId) : QuizAttempt
+    + submit(attemptId, responses)
+  }
+  interface AnswerGrader {
+    + grade(question, answer) : GradeResult
+  }
+  class ChoiceGrader
+  class NumericGrader
+  class ExpressionGrader
+  class EnrollmentService {
+    + request(curriculumId)
+    + approve(enrollmentId)
+    + reject(enrollmentId, note)
+  }
+  class ProgressService {
+    + markOpened(lessonId)
+    + complete(lessonId)
+    + curriculumProgress(curriculumId)
+  }
+  class AuditService {
+    + record(action, entity, details)
+  }
+  class SettingsService {
+    + approvalRequired() : boolean
+  }
+  interface StorageService
+
+  AnswerGrader <|.. ChoiceGrader
+  AnswerGrader <|.. NumericGrader
+  AnswerGrader <|.. ExpressionGrader
+  ExerciseService --> AnswerGrader
+  QuizService --> AnswerGrader
+  LessonContentService --> SettingsService
+  LessonContentService --> AccessPolicy
+  ResourceService --> StorageService
+  ResourceService --> AccessPolicy
+  CurriculumService --> AuditService
+  AssignmentService --> AuditService
+  LessonContentService --> AuditService
+  EnrollmentService --> AuditService
+  AccessPolicy --> CurrentUserService
+}
+@enduml

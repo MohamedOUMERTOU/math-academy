@@ -1,0 +1,105 @@
+erDiagram
+    USER_PROFILE ||--o{ COURSE : "teaches (teacher_id)"
+    USER_PROFILE ||--o{ SUBSCRIPTION : "subscribes (student_id)"
+    USER_PROFILE ||--o{ STUDENT_PROGRESS : "tracks (student_id)"
+    USER_PROFILE ||--o{ NOTIFICATION : "receives (recipient_id)"
+    CATEGORY |o--o{ COURSE : "groups"
+    COURSE ||--o{ LESSON : "contains"
+    COURSE ||--o{ SUBSCRIPTION : "has"
+    COURSE ||--o{ STUDENT_PROGRESS : "has"
+    LESSON ||--o{ RESOURCE : "has files"
+    LESSON ||--o{ EXERCISE : "has"
+    LESSON ||--o{ STUDENT_PROGRESS : "completed in"
+
+    USER_PROFILE {
+        bigint id PK
+        varchar keycloak_id UK "JWT sub, link to Keycloak"
+        varchar email
+        varchar first_name
+        varchar last_name
+        varchar role "ADMIN, TEACHER, STUDENT"
+        varchar status "ACTIVE, SUSPENDED"
+        varchar requested_role
+        varchar role_request_status
+        timestamptz last_login_at
+    }
+    CATEGORY {
+        bigint id PK
+        varchar name UK
+        varchar slug UK
+        text description
+    }
+    COURSE {
+        bigint id PK
+        varchar title
+        bigint category_id FK
+        bigint teacher_id FK
+        varchar level
+        varchar thumbnail_key "file storage key"
+        numeric price "NULL means free"
+        int duration_hours
+        varchar status "DRAFT, PUBLISHED, ARCHIVED"
+        boolean featured
+    }
+    LESSON {
+        bigint id PK
+        bigint course_id FK
+        varchar title
+        int position
+        int duration_minutes
+        varchar video_url
+    }
+    RESOURCE {
+        bigint id PK
+        bigint lesson_id FK
+        varchar title
+        varchar type
+        varchar storage_key "file storage key"
+        varchar external_url
+        varchar original_filename
+        varchar content_type
+        bigint size_bytes
+    }
+    EXERCISE {
+        bigint id PK
+        bigint lesson_id FK
+        varchar title
+        text statement
+        text solution
+        varchar difficulty
+        int position
+    }
+    SUBSCRIPTION {
+        bigint id PK
+        bigint student_id FK
+        bigint course_id FK
+        varchar status "PENDING, ACTIVE, CANCELLED, COMPLETED"
+        timestamptz activated_at
+        timestamptz cancelled_at
+        timestamptz completed_at
+    }
+    STUDENT_PROGRESS {
+        bigint id PK
+        bigint student_id FK
+        bigint lesson_id FK
+        bigint course_id FK
+        boolean completed
+        timestamptz completed_at
+        timestamptz last_accessed_at
+    }
+    NOTIFICATION {
+        bigint id PK
+        bigint recipient_id FK
+        varchar type
+        varchar title
+        text message
+        boolean is_read
+    }
+    CONTACT_MESSAGE {
+        bigint id PK
+        varchar name
+        varchar email
+        varchar subject
+        text message
+        boolean handled
+    }

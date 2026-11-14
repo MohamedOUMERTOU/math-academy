@@ -1,0 +1,79 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Download, ExternalLink, Eye } from 'lucide-react';
+import type { Resource } from '@/types';
+import { learningApi } from '@/services/learningApi';
+import { ResourceIcon } from './ResourceIcon';
+import { Spinner } from './ui/Spinner';
+import { InlineError } from './ui/ErrorState';
+import { errorMessage } from '@/services/api';
+import { formatBytes, RESOURCE_TYPE_LABELS, toEmbedUrl } from '@/utils/format';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { cardClasses } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
+
+/**
+ * Lists lesson resources. Protected files are opened through short-lived signed URLs
+ * fetched on demand from the API (enrolment is checked server-side).
+ */
+export function ResourceViewer({ resources }: { resources: Resource[] }) {
+  const [openId, setOpenId] = useState<number | null>(null);
+  if (resources.length === 0) return <p className="text-sm text-slate-500">Aucune ressource pour cette leçon.</p>;
+  return (
+    <ul className="space-y-3">
+      {resources.map((r) => (
+        <li key={r.id} className={cn(cardClasses, 'overflow-hidden')}>
+          <div className="flex items-center gap-3 p-4">
+            <ResourceIcon type={r.type} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium text-slate-800">{r.title}</p>
+              <p className="text-xs text-slate-500">
+                {RESOURCE_TYPE_LABELS[r.type]}
+                {r.sizeBytes ? ` · ${formatBytes(r.sizeBytes)}` : ''}
+              </p>
+            </div>
+            <Button variant="outline" className="px-3 py-2" onClick={() => setOpenId(openId === r.id ? null : r.id)} aria-expanded={openId === r.id}>
+              <Eye className="size-4" /> {openId === r.id ? 'Fermer' : 'Ouvrir'}
+            </Button>
+          </div>
+          {openId === r.id && <ResourcePreview resource={r} />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ResourcePreview({ resource }: { resource: Resource }) {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['resource-url', resource.id],
+    queryFn: () => learningApi.accessUrl(resource.id),
+    staleTime: 5 * 60_000, // signed URLs are valid ~10 min
+  });
+
+  if (isLoading) return <div className="border-t border-slate-100 p-4"><Spinner label="Préparation du lien sécurisé…" /></div>;
+  if (error || !data) return <div className="border-t border-slate-100 p-4"><InlineError message={errorMessage(error)} /></div>;
+
+  const embed = resource.type === 'VIDEO' || resource.type === 'LINK' ? toEmbedUrl(data.url) : null;
+  return (
+    <div className="border-t border-slate-100 bg-slate-50 p-4">
+      {resource.type === 'PDF' && (
+        <iframe src={data.url} title={resource.title} className="h-[70vh] w-full rounded-xl border border-slate-200 bg-white" />
+      )}
+      {resource.type === 'VIDEO' && resource.externalUrl == null && (
+        <video src={data.url} controls preload="metadata" className="w-full rounded-xl bg-black" />
+      )}
+      {embed && (
+        <div className="aspect-video">
+          <iframe src={embed} title={resource.title} className="h-full w-full rounded-xl" allow="accelerometer; encrypted-media; picture-in-picture" allowFullScreen />
+        </div>
+      )}
+      {resource.type === 'IMAGE' && <img src={data.url} alt={resource.title} className="mx-auto max-h-[70vh] rounded-xl" />}
+      <div className="mt-3 flex justify-end">
+        <a href={data.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'outline' })}>
+          {resource.type === 'LINK' ? <ExternalLink className="size-4" /> : <Download className="size-4" />}
+          {resource.type === 'LINK' ? 'Ouvrir le lien' : 'Ouvrir dans un nouvel onglet'}
+        </a>
+      </div>
+    </div>
+  );
+}

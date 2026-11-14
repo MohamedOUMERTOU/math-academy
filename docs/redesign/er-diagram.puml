@@ -1,0 +1,360 @@
+@startuml er-diagram
+title Math Academy — Database relationship model (PostgreSQL)
+hide circle
+skinparam linetype ortho
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #475569
+}
+skinparam packageStyle rectangle
+
+' Every table also has created_at, updated_at, created_by, updated_by (Auditable).
+' PK = primary key, FK = foreign key, UK = unique, * = NOT NULL
+
+package "Identity (accounts in Keycloak)" #EFF6FF {
+  entity user_profile {
+    * id : bigint <<PK>>
+    --
+    * keycloak_id : varchar(64) <<UK>>
+    email : varchar(255)
+    first_name : varchar(100)
+    last_name : varchar(100)
+    * role : varchar(20)  ' ADMIN | TEACHER | STUDENT (mirror of JWT)
+    * status : varchar(20)  ' ACTIVE | SUSPENDED
+    bio : text
+    last_login_at : timestamptz
+  }
+}
+
+package "Curriculum (admin only)" #F5F3FF {
+  entity curriculum {
+    * id : bigint <<PK>>
+    --
+    * title : varchar(200)
+    * slug : varchar(220) <<UK>>
+    description : text
+    * level : varchar(30)
+    thumbnail_key : varchar(500)
+    price : numeric(10,2)
+    * status : varchar(20)  ' DRAFT | PUBLISHED | ARCHIVED
+    deleted_at : timestamptz
+  }
+  entity category {
+    * id : bigint <<PK>>
+    --
+    * curriculum_id : bigint <<FK>>
+    * name : varchar(150)
+    description : text
+    * position : int
+    * active : boolean
+    deleted_at : timestamptz
+  }
+  entity chapter {
+    * id : bigint <<PK>>
+    --
+    * category_id : bigint <<FK>>
+    * title : varchar(200)
+    description : text
+    * position : int
+    * active : boolean
+    deleted_at : timestamptz
+  }
+  entity lesson {
+    * id : bigint <<PK>>
+    --
+    * chapter_id : bigint <<FK>>
+    * title : varchar(200)
+    summary : text
+    * position : int
+    * estimated_minutes : int
+    * active : boolean
+    deleted_at : timestamptz
+  }
+  entity teacher_assignment {
+    * id : bigint <<PK>>
+    --
+    * lesson_id : bigint <<FK>>
+    * teacher_id : bigint <<FK>>
+    * assigned_by : bigint <<FK>>
+    * assigned_at : timestamptz
+    revoked_at : timestamptz
+    ..
+    UK (lesson_id) WHERE revoked_at IS NULL
+  }
+}
+
+package "Content (teacher, versioned)" #ECFDF5 {
+  entity lesson_content {
+    * id : bigint <<PK>>
+    --
+    * lesson_id : bigint <<FK>>
+    * version : int
+    * body_markdown : text  ' Markdown + KaTeX
+    * status : varchar(20)  ' DRAFT | PENDING | PUBLISHED | REJECTED | ARCHIVED
+    * author_id : bigint <<FK>>
+    submitted_at : timestamptz
+    published_at : timestamptz
+    ..
+    UK (lesson_id, version)
+    UK (lesson_id) WHERE status = 'PUBLISHED'
+    UK (lesson_id) WHERE status IN ('DRAFT','PENDING','REJECTED')
+  }
+  entity resource {
+    * id : bigint <<PK>>
+    --
+    * lesson_content_id : bigint <<FK>>
+    * title : varchar(200)
+    * type : varchar(20)  ' PDF | IMAGE | VIDEO | DOCUMENT | LINK
+    storage_key : varchar(500)  ' MinIO object key
+    external_url : varchar(1000)
+    original_filename : varchar(255)
+    content_type : varchar(150)
+    size_bytes : bigint
+    * position : int
+  }
+  entity content_review {
+    * id : bigint <<PK>>
+    --
+    lesson_content_id : bigint <<FK>>
+    exercise_id : bigint <<FK>>
+    quiz_id : bigint <<FK>>
+    * reviewer_id : bigint <<FK>>
+    * decision : varchar(20)  ' APPROVED | REJECTED
+    comment : text
+    ..
+    CHECK exactly one target FK set
+  }
+  entity platform_setting {
+    * key : varchar(100) <<PK>>
+    --
+    * value : varchar(500)
+    description : text
+  }
+}
+
+package "Exercises" #FFFBEB {
+  entity exercise {
+    * id : bigint <<PK>>
+    --
+    * lesson_id : bigint <<FK>>
+    * title : varchar(200)
+    instructions : text
+    * difficulty : varchar(20)
+    * position : int
+    * status : varchar(20)  ' DRAFT | PENDING | PUBLISHED | REJECTED | ARCHIVED
+    * author_id : bigint <<FK>>
+    deleted_at : timestamptz
+  }
+  entity exercise_question {
+    * id : bigint <<PK>>
+    --
+    * exercise_id : bigint <<FK>>
+    * position : int
+    * type : varchar(20)  ' MULTIPLE_CHOICE | TRUE_FALSE | NUMERIC | TEXT | EXPRESSION
+    * prompt : text
+    * points : numeric(6,2)
+    expected_numeric : numeric(20,8)
+    tolerance : numeric(20,8)
+    expected_text : text
+    expected_expression : text
+    explanation : text
+  }
+  entity exercise_option {
+    * id : bigint <<PK>>
+    --
+    * question_id : bigint <<FK>>
+    * label : text
+    * correct : boolean
+    * position : int
+  }
+  entity exercise_attempt {
+    * id : bigint <<PK>>
+    --
+    * exercise_id : bigint <<FK>>
+    * student_id : bigint <<FK>>
+    * status : varchar(20)  ' IN_PROGRESS | SUBMITTED | GRADED
+    score : numeric(8,2)
+    max_score : numeric(8,2)
+    * started_at : timestamptz
+    submitted_at : timestamptz
+  }
+  entity exercise_answer {
+    * id : bigint <<PK>>
+    --
+    * attempt_id : bigint <<FK>>
+    * question_id : bigint <<FK>>
+    answer_text : text
+    answer_numeric : numeric(20,8)
+    selected_option_ids : bigint[]
+    auto_correct : boolean
+    auto_points : numeric(6,2)
+    ..
+    UK (attempt_id, question_id)
+  }
+  entity exercise_correction {
+    * id : bigint <<PK>>
+    --
+    * answer_id : bigint <<FK>> <<UK>>
+    * corrector_id : bigint <<FK>>
+    * points : numeric(6,2)
+    comment : text
+  }
+}
+
+package "Quizzes" #FEF2F2 {
+  entity quiz {
+    * id : bigint <<PK>>
+    --
+    * lesson_id : bigint <<FK>>
+    * title : varchar(200)
+    description : text
+    time_limit_minutes : int
+    * max_attempts : int
+    * passing_score_pct : int
+    * show_answers : varchar(20)  ' AFTER_SUBMIT | AFTER_LAST_ATTEMPT | NEVER
+    * shuffle_questions : boolean
+    * status : varchar(20)
+    * author_id : bigint <<FK>>
+    deleted_at : timestamptz
+  }
+  entity quiz_question {
+    * id : bigint <<PK>>
+    --
+    * quiz_id : bigint <<FK>>
+    * position : int
+    * type : varchar(20)  ' MULTIPLE_CHOICE | TRUE_FALSE | NUMERIC | EXPRESSION
+    * prompt : text
+    * points : numeric(6,2)
+    expected_numeric : numeric(20,8)
+    tolerance : numeric(20,8)
+    expected_expression : text
+    explanation : text
+  }
+  entity quiz_option {
+    * id : bigint <<PK>>
+    --
+    * question_id : bigint <<FK>>
+    * label : text
+    * correct : boolean
+    * position : int
+  }
+  entity quiz_attempt {
+    * id : bigint <<PK>>
+    --
+    * quiz_id : bigint <<FK>>
+    * student_id : bigint <<FK>>
+    * attempt_number : int
+    * status : varchar(20)  ' IN_PROGRESS | SUBMITTED | EXPIRED
+    * started_at : timestamptz
+    deadline_at : timestamptz
+    submitted_at : timestamptz
+    score : numeric(8,2)
+    max_score : numeric(8,2)
+    ..
+    UK (quiz_id, student_id, attempt_number)
+  }
+  entity quiz_response {
+    * id : bigint <<PK>>
+    --
+    * attempt_id : bigint <<FK>>
+    * question_id : bigint <<FK>>
+    answer_numeric : numeric(20,8)
+    answer_expression : text
+    selected_option_ids : bigint[]
+    * correct : boolean
+    * points : numeric(6,2)
+    ..
+    UK (attempt_id, question_id)
+  }
+}
+
+package "Learning" #F0F9FF {
+  entity enrollment {
+    * id : bigint <<PK>>
+    --
+    * student_id : bigint <<FK>>
+    * curriculum_id : bigint <<FK>>
+    * status : varchar(20)  ' PENDING | ACTIVE | REJECTED | CANCELLED | COMPLETED
+    decided_by : bigint <<FK>>
+    decided_at : timestamptz
+    decision_note : text
+    ..
+    UK (student_id, curriculum_id) WHERE status IN ('PENDING','ACTIVE')
+  }
+  entity lesson_progress {
+    * id : bigint <<PK>>
+    --
+    * student_id : bigint <<FK>>
+    * lesson_id : bigint <<FK>>
+    * status : varchar(20)  ' IN_PROGRESS | COMPLETED
+    first_opened_at : timestamptz
+    last_accessed_at : timestamptz
+    completed_at : timestamptz
+    ..
+    UK (student_id, lesson_id)
+  }
+}
+
+package "Governance" #F8FAFC {
+  entity audit_log {
+    * id : bigint <<PK>>
+    --
+    * occurred_at : timestamptz
+    actor_id : bigint <<FK>>
+    * actor_keycloak_id : varchar(64)
+    * action : varchar(60)
+    * entity_type : varchar(60)
+    entity_id : bigint
+    details : jsonb
+    ip_address : varchar(45)
+  }
+  entity notification {
+    * id : bigint <<PK>>
+    --
+    * recipient_id : bigint <<FK>>
+    * type : varchar(20)
+    * title : varchar(200)
+    * message : text
+    link : varchar(500)
+    * is_read : boolean
+  }
+}
+
+curriculum ||--o{ category
+category ||--o{ chapter
+chapter ||--o{ lesson
+lesson ||--o{ teacher_assignment
+user_profile ||--o{ teacher_assignment : teacher
+
+lesson ||--o{ lesson_content
+user_profile ||--o{ lesson_content : author
+lesson_content ||--o{ resource
+lesson_content |o--o{ content_review
+exercise |o--o{ content_review
+quiz |o--o{ content_review
+
+lesson ||--o{ exercise
+exercise ||--|{ exercise_question
+exercise_question ||--o{ exercise_option
+exercise ||--o{ exercise_attempt
+user_profile ||--o{ exercise_attempt : student
+exercise_attempt ||--|{ exercise_answer
+exercise_question ||--o{ exercise_answer
+exercise_answer ||--o| exercise_correction
+
+lesson ||--o{ quiz
+quiz ||--|{ quiz_question
+quiz_question ||--o{ quiz_option
+quiz ||--o{ quiz_attempt
+user_profile ||--o{ quiz_attempt : student
+quiz_attempt ||--|{ quiz_response
+quiz_question ||--o{ quiz_response
+
+curriculum ||--o{ enrollment
+user_profile ||--o{ enrollment : student
+lesson ||--o{ lesson_progress
+user_profile ||--o{ lesson_progress : student
+
+user_profile |o--o{ audit_log : actor
+user_profile ||--o{ notification
+@enduml

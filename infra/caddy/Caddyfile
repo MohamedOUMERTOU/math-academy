@@ -1,0 +1,19 @@
+# HTTPS entry point in production (docker-compose.prod.yml).
+# Caddy gets and renews Let's Encrypt certificates by itself: the three names must point to the server
+# and ports 80 and 443 must be open. The names come from .env (APP_DOMAIN, AUTH_DOMAIN, FILES_DOMAIN).
+
+# The site; it also forwards /api to the backend (see frontend/nginx.conf)
+{$APP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy frontend:80
+}
+
+# Keycloak: login pages and the administration console
+{$AUTH_DOMAIN} {
+	reverse_proxy keycloak:8080
+}
+
+# MinIO: browsers download lesson files from pre-signed links
+{$FILES_DOMAIN} {
+	reverse_proxy minio:9000
+}

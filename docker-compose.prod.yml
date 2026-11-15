@@ -1,12 +1,36 @@
 # Production overrides. Use with:
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-# Put a TLS reverse proxy (Traefik, Caddy, Nginx) in front of ports 8080 and 3000,
-# set KC_PUBLIC_URL / FRONTEND_URL to the public https URLs and real SMTP settings in .env.
+# Caddy is the only public entry (ports 80 and 443, automatic HTTPS); the other services are reachable
+# only inside the Docker network. Settings come from .env: see .env.production.example and docs/DEPLOY.md.
 services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in .env}
+      AUTH_DOMAIN: ${AUTH_DOMAIN:?set AUTH_DOMAIN in .env}
+      FILES_DOMAIN: ${FILES_DOMAIN:?set FILES_DOMAIN in .env}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on:
+      - frontend
+      - keycloak
+      - minio
+
   keycloak:
     command: ["start", "--import-realm"]
     environment:
       KC_LOG_LEVEL: INFO
+    ports: !reset []
+
+  minio:
+    ports: !reset []
 
   backend:
     environment:
@@ -15,3 +39,10 @@ services:
       resources:
         limits:
           memory: 1g
+
+  frontend:
+    ports: !reset []
+
+volumes:
+  caddydata:
+  caddyconfig:

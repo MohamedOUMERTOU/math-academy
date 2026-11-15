@@ -140,6 +140,8 @@ Spring profiles: `dev` adds demo data and Swagger. `prod` has neither.
 
 ## 6. Production
 
+Step-by-step guide for a VPS (HTTPS with Caddy, settings, first admin, updates, backups): [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```

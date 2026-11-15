@@ -17,5 +17,6 @@ public record QuestionDto(
         String expectedText,
         String expectedExpression,
         String explanation,
+        String hint,
         List<OptionDto> options) {
 }

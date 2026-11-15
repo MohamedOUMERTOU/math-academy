@@ -29,6 +29,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -502,6 +503,181 @@ class AcademyFlowIntegrationTest {
                 .andExpect(status().isOk())).get("url").asText();
         mvc.perform(get(URI.create(url))).andExpect(status().isOk());
         mvc.perform(get("/api/learning/exams/{id}/solution-url", examId).with(student)).andExpect(status().isNotFound());
+
+        // ---- exercises tagged by chapter (any change sends the exam back to review)
+        mvc.perform(get("/api/teacher/curricula/{id}/chapters", curriculumId).with(otherTeacher)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/teacher/curricula/{id}/chapters", curriculumId).with(teacher))
+                .andExpect(jsonPath("$[0].id").value(chapterId))
+                .andExpect(jsonPath("$[0].categoryName").value("Analyse"));
+        putJson("/api/teacher/exams/{id}", teacher,
+                "{\"kind\":\"NATIONAL\",\"year\":2023,\"session\":\"NORMAL\",\"durationMinutes\":180}", examId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.durationMinutes").value(180))
+                .andExpect(jsonPath("$.status").value("DRAFT"));
+        putJson("/api/teacher/exams/{id}/exercises", teacher,
+                "{\"exercises\":[{\"title\":\"Exercice 1\",\"chapterId\":999999,\"points\":3}]}", examId)
+                .andExpect(status().isBadRequest());
+        JsonNode withExercises = body(putJson("/api/teacher/exams/{id}/exercises", teacher, """
+                {"exercises":[
+                  {"title":"Exercice 1","chapterId":%d,"points":3,"statement":"Calculer la limite.","solution":"La limite vaut 2."},
+                  {"title":"Problème","points":8}]}
+                """.formatted(chapterId), examId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.exercises.length()").value(2))
+                .andExpect(jsonPath("$.exercises[0].chapterTitle").value("Limites"))
+                .andExpect(jsonPath("$.exercises[1].position").value(2)));
+        long exercise1 = withExercises.get("exercises").get(0).get("id").asLong();
+        mvc.perform(post("/api/teacher/exams/{id}/submit", examId).with(teacher)).andExpect(jsonPath("$.status").value("PENDING"));
+        mvc.perform(post("/api/admin/exams/{id}/approve", examId).with(admin)).andExpect(jsonPath("$.status").value("PUBLISHED"));
+        mvc.perform(get("/api/public/curricula/{id}/exams", curriculumId))
+                .andExpect(jsonPath("$[0].exerciseCount").value(2))
+                .andExpect(jsonPath("$[0].durationMinutes").value(180));
+
+        // revision by chapter: enrolled students only, solutions included
+        mvc.perform(get("/api/learning/exams/{id}", examId).with(outsider)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/learning/curricula/{id}/exam-exercises", curriculumId).with(outsider)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/learning/curricula/{id}/exam-exercises", curriculumId).with(student))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].examTitle").value("Examen national 2023 – session normale"))
+                .andExpect(jsonPath("$[0].exercise.chapterId").value(chapterId))
+                .andExpect(jsonPath("$[0].exercise.solution").value("La limite vaut 2."));
+
+        // ---- timed mock exam: the solution is hidden until the student hands the paper in
+        mvc.perform(post("/api/learning/exams/{id}/sessions", examId).with(teacher)).andExpect(status().isForbidden());
+        JsonNode running = body(mvc.perform(post("/api/learning/exams/{id}/sessions", examId).with(student))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.solutionsVisible").value(false))
+                .andExpect(jsonPath("$.current.open").value(true))
+                .andExpect(jsonPath("$.current.deadlineAt").exists())
+                .andExpect(jsonPath("$.exercises[0].statement").value("Calculer la limite."))
+                .andExpect(jsonPath("$.exercises[0].hasSolution").value(true))
+                .andExpect(jsonPath("$.exercises[0].solution").doesNotExist()));
+        long sessionId = running.get("current").get("id").asLong();
+        mvc.perform(post("/api/learning/exams/{id}/sessions", examId).with(student))
+                .andExpect(jsonPath("$.current.id").value(sessionId));
+        mvc.perform(get("/api/learning/exams/{id}/solution-url", examId).with(student)).andExpect(status().isConflict());
+        mvc.perform(get("/api/learning/exams/{id}/subject-url", examId).with(student)).andExpect(status().isOk());
+        mvc.perform(get("/api/learning/curricula/{id}/exam-exercises", curriculumId).with(student))
+                .andExpect(jsonPath("$[0].exercise.solution").doesNotExist());
+        putJson("/api/learning/exam-sessions/{id}/scores", student, "{\"scores\":{\"" + exercise1 + "\":2}}", sessionId)
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/learning/exam-sessions/{id}/finish", sessionId).with(outsider)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/learning/exam-sessions/{id}/finish", sessionId).with(student))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.solutionsVisible").value(true))
+                .andExpect(jsonPath("$.current").doesNotExist())
+                .andExpect(jsonPath("$.history.length()").value(1))
+                .andExpect(jsonPath("$.history[0].endedAt").exists())
+                .andExpect(jsonPath("$.exercises[0].solution").value("La limite vaut 2."));
+        // self-assessment against the marking scheme
+        putJson("/api/learning/exam-sessions/{id}/scores", student, "{\"scores\":{\"" + exercise1 + "\":5}}", sessionId)
+                .andExpect(status().isBadRequest());
+        putJson("/api/learning/exam-sessions/{id}/scores", student, "{\"scores\":{\"" + exercise1 + "\":2.5}}", sessionId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.history[0].score").value(2.5))
+                .andExpect(jsonPath("$.history[0].maxScore").value(11.0))
+                .andExpect(jsonPath("$.history[0].scores." + exercise1).value(2.5));
+        mvc.perform(get("/api/learning/exams/{id}/solution-url", examId).with(student)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void hintsErrorNotebookAndLessonQuestions() throws Exception {
+        long teacherId = body(mvc.perform(get("/api/me").with(teacher))).get("id").asLong();
+        mvc.perform(get("/api/me").with(otherTeacher)).andExpect(status().isOk());
+        long curriculumId = body(postJson("/api/admin/curricula", admin, curriculumJson("Signs " + UUID.randomUUID())))
+                .get("id").asLong();
+        long categoryId = body(postJson("/api/admin/curricula/{id}/categories", admin, "{\"name\":\"Numbers\"}", curriculumId))
+                .get("id").asLong();
+        long chapterId = body(postJson("/api/admin/categories/{id}/chapters", admin, "{\"title\":\"Sums\"}", categoryId))
+                .get("id").asLong();
+        long lessonId = body(postJson("/api/admin/chapters/{id}/lessons", admin, lessonJson("Adding"), chapterId))
+                .get("id").asLong();
+        putJson("/api/admin/lessons/{id}/teacher", admin, "{\"teacherId\":" + teacherId + "}", lessonId).andExpect(status().isOk());
+        putJson("/api/teacher/lessons/{id}/draft", teacher, draftJson("Adding numbers"), lessonId).andExpect(status().isOk());
+        mvc.perform(post("/api/teacher/lessons/{id}/submit", lessonId).with(teacher)).andExpect(status().isOk());
+        long contentId = body(mvc.perform(get("/api/teacher/lessons/{id}", lessonId).with(teacher))).get("working").get("id").asLong();
+        mvc.perform(post("/api/admin/contents/{id}/approve", contentId).with(admin)).andExpect(status().isOk());
+        patchJson("/api/admin/curricula/{id}/status", admin, "{\"status\":\"PUBLISHED\"}", curriculumId).andExpect(status().isOk());
+        long enrollmentId = body(postJson("/api/enrollments", student, "{\"curriculumId\":" + curriculumId + "}")).get("id").asLong();
+        patchJson("/api/admin/enrollments/{id}/status", admin, "{\"status\":\"ACTIVE\"}", enrollmentId).andExpect(status().isOk());
+
+        // ---- hint: written by the teacher, shown to the student before answering
+        JsonNode exercise = body(postJson("/api/teacher/lessons/{id}/exercises", teacher, """
+                {"title":"Sums","difficulty":"EASY","questions":[
+                  {"type":"MULTIPLE_CHOICE","prompt":"$2 + 2$ = ?","points":1,"hint":"Count on your fingers.",
+                   "options":[{"label":"3","correct":false},{"label":"4","correct":true}]},
+                  {"type":"NUMERIC","prompt":"$3 + 4$ = ?","points":1,"expectedNumeric":7}]}
+                """, lessonId)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.questions[0].hint").value("Count on your fingers.")));
+        long exerciseId = exercise.get("id").asLong();
+        mvc.perform(post("/api/teacher/exercises/{id}/submit", exerciseId).with(teacher)).andExpect(status().isOk());
+        mvc.perform(post("/api/admin/exercises/{id}/approve", exerciseId).with(admin)).andExpect(status().isOk());
+        JsonNode qs = body(mvc.perform(get("/api/learning/exercises/{id}", exerciseId).with(student))
+                .andExpect(jsonPath("$.questions[0].hint").value("Count on your fingers."))
+                .andExpect(jsonPath("$.questions[1].hint").doesNotExist())).get("questions");
+        long mcq = qs.get(0).get("id").asLong();
+        long numeric = qs.get(1).get("id").asLong();
+        long wrongOption = exercise.get("questions").get(0).get("options").get(0).get("id").asLong();
+        long rightOption = exercise.get("questions").get(0).get("options").get(1).get("id").asLong();
+
+        // ---- error notebook: wrong answers of the latest attempt; gone once the exercise is redone correctly
+        mvc.perform(get("/api/student/mistakes").with(student)).andExpect(jsonPath("$.length()").value(0));
+        String attempt = "{\"answers\":[{\"questionId\":%d,\"selectedOptionIds\":[%d]},{\"questionId\":%d,\"numeric\":7}]}";
+        postJson("/api/learning/exercises/{id}/attempts", student, attempt.formatted(mcq, wrongOption, numeric), exerciseId)
+                .andExpect(jsonPath("$.status").value("GRADED"))
+                .andExpect(jsonPath("$.score").value(1.0));
+        mvc.perform(get("/api/student/mistakes").with(student))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].exerciseId").value(exerciseId))
+                .andExpect(jsonPath("$[0].lessonId").value(lessonId))
+                .andExpect(jsonPath("$[0].due").value(false))
+                .andExpect(jsonPath("$[0].hint").value("Count on your fingers."))
+                .andExpect(jsonPath("$[0].answer.questionId").value(mcq))
+                .andExpect(jsonPath("$[0].answer.correct").value(false))
+                .andExpect(jsonPath("$[0].answer.expectedAnswer").value("4"));
+        mvc.perform(get("/api/student/dashboard").with(student)).andExpect(jsonPath("$.mistakesToReview").value(0));
+        mvc.perform(get("/api/student/mistakes").with(teacher)).andExpect(status().isForbidden());
+        postJson("/api/learning/exercises/{id}/attempts", student, attempt.formatted(mcq, rightOption, numeric), exerciseId)
+                .andExpect(jsonPath("$.score").value(2.0));
+        mvc.perform(get("/api/student/mistakes").with(student)).andExpect(jsonPath("$.length()").value(0));
+
+        // ---- questions under the lesson: students ask, the teacher answers and moderates
+        String questionsUrl = "/api/learning/lessons/{id}/questions";
+        mvc.perform(get(questionsUrl, lessonId).with(outsider)).andExpect(status().isForbidden());
+        postJson(questionsUrl, outsider, "{\"body\":\"Hello\"}", lessonId).andExpect(status().isForbidden());
+        postJson(questionsUrl, teacher, "{\"body\":\"Hello\"}", lessonId).andExpect(status().isForbidden());
+        postJson(questionsUrl, student, "{\"body\":\"  \"}", lessonId).andExpect(status().isBadRequest());
+        long questionId = body(postJson(questionsUrl, student, "{\"body\":\"Why is $2 + 2 = 4$?\"}", lessonId)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.mine").value(true))
+                .andExpect(jsonPath("$.answered").value(false))).get("id").asLong();
+        mvc.perform(get("/api/teacher/questions").with(teacher))
+                .andExpect(jsonPath("$[?(@.id == " + questionId + ")].answered").value(false))
+                .andExpect(jsonPath("$[?(@.id == " + questionId + ")].lessonTitle").value("Adding"));
+        mvc.perform(get("/api/teacher/questions").with(otherTeacher))
+                .andExpect(jsonPath("$[?(@.id == " + questionId + ")]").doesNotExist());
+        mvc.perform(get("/api/notifications").with(teacher))
+                .andExpect(jsonPath("$.content[?(@.title == 'Nouvelle question')]").exists());
+        postJson("/api/learning/questions/{id}/answers", otherTeacher, "{\"body\":\"Spam\"}", questionId).andExpect(status().isForbidden());
+        long answerId = body(postJson("/api/learning/questions/{id}/answers", teacher, "{\"body\":\"Count two more.\"}", questionId)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.answered").value(true))
+                .andExpect(jsonPath("$.answers[0].byTeacher").value(true))).get("answers").get(0).get("id").asLong();
+        mvc.perform(get(questionsUrl, lessonId).with(student))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].answered").value(true))
+                .andExpect(jsonPath("$[0].canDelete").value(true))
+                .andExpect(jsonPath("$[0].answers[0].canDelete").value(false));
+        mvc.perform(get("/api/notifications").with(student))
+                .andExpect(jsonPath("$.content[?(@.title == 'Réponse à votre question')]").exists());
+        mvc.perform(delete("/api/learning/answers/{id}", answerId).with(student)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/learning/answers/{id}", answerId).with(teacher)).andExpect(status().isNoContent());
+        mvc.perform(get(questionsUrl, lessonId).with(student))
+                .andExpect(jsonPath("$[0].answers.length()").value(0))
+                .andExpect(jsonPath("$[0].answered").value(false));
+        mvc.perform(delete("/api/learning/questions/{id}", questionId).with(student)).andExpect(status().isNoContent());
+        mvc.perform(get(questionsUrl, lessonId).with(student)).andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test

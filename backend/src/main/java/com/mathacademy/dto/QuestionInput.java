@@ -14,6 +14,8 @@ import java.util.List;
 /**
  * One question of an exercise or quiz. Options for MULTIPLE_CHOICE / TRUE_FALSE; expectedNumeric (+ tolerance)
  * for NUMERIC; expectedExpression for EXPRESSION; expectedText = model answer of a TEXT question.
+ * {@code hint} is kept for exercises only; {@code explanation} is the worked solution shown after answering
+ * (one step per paragraph).
  */
 public record QuestionInput(
         @NotNull QuestionType type,
@@ -24,5 +26,6 @@ public record QuestionInput(
         @Size(max = 5000) String expectedText,
         @Size(max = 500) String expectedExpression,
         @Size(max = 5000) String explanation,
+        @Size(max = 2000) String hint,
         @Size(max = 10) List<@Valid OptionInput> options) {
 }

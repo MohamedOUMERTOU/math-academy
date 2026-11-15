@@ -242,6 +242,7 @@ export interface ExamRequest {
   session: ExamSession;
   title?: string | null;
   solutionVideoUrl?: string | null;
+  durationMinutes?: number | null;
 }
 
 export interface Exam {
@@ -262,6 +263,8 @@ export interface Exam {
   reviewComment: string | null;
   authorName: string;
   updatedAt: string;
+  durationMinutes: number | null;
+  exercises: ExamExercise[];
 }
 
 export interface ExamSummary {
@@ -273,6 +276,78 @@ export interface ExamSummary {
   hasSubject: boolean;
   hasSolution: boolean;
   hasSolutionVideo: boolean;
+  subjectSizeBytes: number | null;
+  solutionSizeBytes: number | null;
+  durationMinutes: number | null;
+  exerciseCount: number;
+}
+
+/** One exercise of a past exam. `solution` is null while the student has a mock exam in progress on that paper. */
+export interface ExamExercise {
+  id: number;
+  position: number;
+  title: string;
+  chapterId: number | null;
+  chapterTitle: string | null;
+  points: number | null;
+  statement: string | null;
+  solution: string | null;
+  hasSolution: boolean;
+}
+
+export interface ExamExerciseInput {
+  title: string;
+  chapterId: number | null;
+  points: number | null;
+  statement: string | null;
+  solution: string | null;
+}
+
+export interface ChapterRef {
+  id: number;
+  title: string;
+  categoryName: string;
+}
+
+/** A mock exam of the student. `scores`: exam exercise id → points the student gave themself. */
+export interface ExamSessionInfo {
+  id: number;
+  examId: number;
+  startedAt: string;
+  deadlineAt: string | null;
+  endedAt: string | null;
+  open: boolean;
+  scores: Record<string, number>;
+  score: number | null;
+  maxScore: number | null;
+}
+
+export interface ExamPractice {
+  id: number;
+  curriculumId: number;
+  curriculumTitle: string;
+  kind: ExamKind;
+  year: number;
+  session: ExamSession;
+  title: string;
+  durationMinutes: number | null;
+  hasSubject: boolean;
+  subjectSizeBytes: number | null;
+  hasSolution: boolean;
+  solutionSizeBytes: number | null;
+  hasSolutionVideo: boolean;
+  solutionsVisible: boolean;
+  serverTime: string;
+  exercises: ExamExercise[];
+  current: ExamSessionInfo | null;
+  history: ExamSessionInfo[];
+}
+
+export interface ExamRevisionItem {
+  examId: number;
+  examTitle: string;
+  year: number;
+  exercise: ExamExercise;
 }
 
 export interface CurriculumRef {
@@ -298,6 +373,7 @@ export interface QuestionInput {
   expectedText?: string | null;
   expectedExpression?: string | null;
   explanation?: string | null;
+  hint?: string | null;
   options?: OptionInput[];
 }
 
@@ -318,6 +394,7 @@ export interface Question {
   expectedText: string | null;
   expectedExpression: string | null;
   explanation: string | null;
+  hint: string | null;
   options: Option[];
 }
 
@@ -327,6 +404,7 @@ export interface StudentQuestion {
   type: QuestionType;
   prompt: string;
   points: number;
+  hint: string | null;
   options: Option[];
 }
 
@@ -598,6 +676,7 @@ export interface StudentDashboard {
   recentResults: AttemptSummary[];
   recentActivities: Activity[];
   unreadNotifications: number;
+  mistakesToReview: number;
 }
 
 export interface TeacherDashboard {
@@ -715,4 +794,44 @@ export interface QuestionStats {
   averagePointsPct: number | null;
   awaitingCorrection: number;
   options: { id: number; label: string; correct: boolean; chosen: number; chosenPct: number | null }[];
+}
+
+// ---------------------------------------------------------------- error notebook and lesson questions
+
+/** A question answered wrongly in the latest attempt at an exercise. `due`: old enough to be worth trying again. */
+export interface Mistake {
+  exerciseId: number;
+  exerciseTitle: string;
+  lessonId: number;
+  lessonTitle: string;
+  attemptId: number;
+  answeredAt: string;
+  due: boolean;
+  hint: string | null;
+  answer: AnswerResult;
+}
+
+export interface LessonAnswer {
+  id: number;
+  authorName: string;
+  byTeacher: boolean;
+  mine: boolean;
+  canDelete: boolean;
+  body: string;
+  createdAt: string;
+}
+
+/** A question under a lesson. `answered`: the teacher (or an administrator) replied. */
+export interface LessonQuestion {
+  id: number;
+  lessonId: number;
+  lessonTitle: string;
+  curriculumTitle: string;
+  authorName: string;
+  mine: boolean;
+  canDelete: boolean;
+  answered: boolean;
+  body: string;
+  createdAt: string;
+  answers: LessonAnswer[];
 }

@@ -1,5 +1,8 @@
+import { useState } from 'react';
+import { Lightbulb } from 'lucide-react';
 import type { AnswerInput, StudentQuestion } from '@/types';
 import { Markdown } from './Markdown';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cardClasses } from '@/components/ui/card';
@@ -15,6 +18,7 @@ export function AnswerField({ index, question: q, value, onChange }: {
   onChange: (answer: AnswerInput) => void;
 }) {
   const { t } = useTranslation();
+  const [hint, setHint] = useState(false);
   const selected = value.selectedOptionIds ?? [];
   const toggle = (id: number, single: boolean) =>
     onChange({ ...value, selectedOptionIds: single ? [id] : selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id] });
@@ -60,6 +64,14 @@ export function AnswerField({ index, question: q, value, onChange }: {
         {q.type === 'TEXT' && (
           <Textarea rows={4} aria-label={t('answer.answerTo', { number: index + 1 })} placeholder={t('answer.textPlaceholder')} dir="auto"
             value={value.text ?? ''} onChange={(e) => onChange({ ...value, text: e.target.value })} />
+        )}
+        {q.hint && (
+          <div className="mt-3">
+            <Button variant="ghost" className="-ms-2 px-2 py-1 text-sm text-amber-700 hover:bg-amber-50" aria-expanded={hint} onClick={() => setHint(!hint)}>
+              <Lightbulb className="size-4" /> {hint ? t('hint.hide') : t('hint.show')}
+            </Button>
+            {hint && <div className="mt-2 rounded-xl bg-amber-50 px-4 py-2 text-sm"><Markdown compact>{q.hint}</Markdown></div>}
+          </div>
         )}
       </div>
     </fieldset>

@@ -7,6 +7,7 @@ import { errorMessage } from '@/services/api';
 import { useAuth } from '@/auth/AuthContext';
 import { Markdown } from '@/components/Markdown';
 import { ResourceViewer } from '@/components/ResourceViewer';
+import { LessonDiscussion } from '@/components/LessonDiscussion';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Badge } from '@/components/ui/badge';
@@ -125,6 +126,8 @@ export function LessonPage() {
           ))}
         </section>
       )}
+
+      <LessonDiscussion lessonId={id} canAsk={isStudent} />
 
       <footer className="flex flex-col gap-4 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
         {data.previousLessonId ? (

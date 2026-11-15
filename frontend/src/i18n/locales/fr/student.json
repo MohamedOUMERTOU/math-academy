@@ -33,7 +33,10 @@
       "congrats": "Félicitations !",
       "lessonRead": "Leçon lue : {{name}}",
       "lessonOpened": "Leçon ouverte : {{name}}"
-    }
+    },
+    "mistakes_one": "{{count}} erreur à revoir",
+    "mistakes_other": "{{count}} erreurs à revoir",
+    "mistakesHint": "Ouvrez votre cahier d’erreurs et refaites ces questions."
   },
   "curricula": {
     "title": "Mes programmes",
@@ -113,5 +116,51 @@
     "noTimeLimit": "sans limite de temps",
     "attemptsUsed": "{{used}}/{{max}} tentatives",
     "markRead": "Marquer comme lue"
+  },
+  "revision": {
+    "link": "Réviser par chapitre",
+    "title": "Exercices d’examens par chapitre",
+    "subtitle": "Choisissez un chapitre, cherchez l’exercice, puis comparez avec la solution.",
+    "allChapters": "Tous les chapitres",
+    "noChapter": "Sans chapitre",
+    "empty": "Aucun exercice d’examen pour le moment",
+    "emptyHint": "Les enseignants ajoutent les exercices des examens au fur et à mesure."
+  },
+  "exam": {
+    "modeTitle": "Examen blanc",
+    "modeIntro": "Travaillez sur papier pendant {{duration}}, comme le jour de l’examen. Les solutions restent cachées jusqu’à la fin.",
+    "modeIntroNoLimit": "Travaillez sur papier, comme le jour de l’examen. Les solutions restent cachées jusqu’à ce que vous ayez terminé.",
+    "start": "Commencer l’examen blanc",
+    "restart": "Recommencer un examen blanc",
+    "previewOnly": "Aperçu : seuls les élèves passent l’examen blanc.",
+    "timeLeft": "Temps restant",
+    "elapsed": "Temps écoulé",
+    "timeUp": "Le temps est écoulé. Les solutions vont s’afficher.",
+    "solutionAfter": "Les solutions s’afficheront quand vous aurez terminé.",
+    "finish": "J’ai terminé",
+    "finishTitle": "Terminer l’examen blanc ?",
+    "finishMessage": "Le chronomètre s’arrête et les solutions s’affichent. Vous ne pourrez pas reprendre cet examen blanc.",
+    "exercises": "Exercices",
+    "noExercises": "Les exercices de cet examen n’ont pas encore été saisis : ouvrez le sujet (PDF).",
+    "selfTitle": "Notez-vous",
+    "selfIntro": "Comparez votre copie avec les solutions et donnez-vous une note pour chaque exercice.",
+    "selfTotal": "Total : {{score}} / {{max}}",
+    "selfSave": "Enregistrer ma note",
+    "selfSaved": "Note enregistrée",
+    "history": "Mes examens blancs",
+    "notScored": "Non noté"
+  },
+  "mistakes": {
+    "title": "Cahier d’erreurs",
+    "subtitle": "Les questions que vous avez manquées la dernière fois. Refaites l’exercice sans erreur pour les retirer de la liste.",
+    "dueTitle": "À revoir maintenant",
+    "dueHint": "Quelques jours ont passé : c’est le bon moment pour réessayer.",
+    "recentTitle": "Erreurs récentes",
+    "recentHint": "Elles reviendront en tête de liste dans quelques jours.",
+    "empty": "Aucune erreur à revoir",
+    "emptyHint": "Les questions manquées dans les exercices apparaîtront ici.",
+    "yourAnswer": "Votre réponse :",
+    "noAnswer": "pas de réponse",
+    "redo": "Refaire l’exercice"
   }
 }

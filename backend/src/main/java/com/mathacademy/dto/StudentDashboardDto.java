@@ -16,5 +16,6 @@ public record StudentDashboardDto(
         List<CurriculumSummaryDto> recommended,
         List<AttemptSummaryDto> recentResults,
         List<ActivityDto> recentActivities,
-        long unreadNotifications) {
+        long unreadNotifications,
+        long mistakesToReview) {
 }

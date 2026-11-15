@@ -10,6 +10,8 @@ import lombok.Setter;
 import org.hibernate.annotations.SQLRestriction;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Past national (2ème Bac) or regional (1ère Bac) exam of a curriculum: the paper as a PDF and its solution
@@ -83,6 +85,14 @@ public class Exam extends SoftDeletable implements Reviewable {
 
     @Column(name = "review_comment", columnDefinition = "text")
     private String reviewComment;
+
+    /** Official duration of the paper; a mock exam has no countdown without it. */
+    @Column(name = "duration_minutes")
+    private Integer durationMinutes;
+
+    @OneToMany(mappedBy = "exam", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC")
+    private List<ExamExercise> exercises = new ArrayList<>();
 
     @Override
     public String getTitle() {

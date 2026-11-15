@@ -137,7 +137,22 @@
     "makeup": "Make-up",
     "titleOptional": "Title (optional)",
     "titlePlaceholder": "Generated automatically: Examen national 2024 – session normale",
-    "videoLink": "Video solution link (optional)"
+    "videoLink": "Video solution link (optional)",
+    "duration": "Official duration (minutes, optional)",
+    "durationHint": "Used as the countdown of the students’ mock exam.",
+    "exercises": "Exercises ({{count}})",
+    "exercisesTitle": "Exam exercises",
+    "exercisesIntro": "Link each exercise to its chapter: students will be able to revise chapter by chapter.",
+    "exercisesIntroPublished": "Link each exercise to its chapter. This exam is published: after saving it goes back to draft and must be submitted again.",
+    "exerciseNumber": "Exercise {{number}}",
+    "exerciseDefault": "Exercise",
+    "removeExercise": "Delete exercise {{number}}",
+    "noChapter": "No chapter",
+    "statement": "Statement (optional, Markdown and $…$ formulas)",
+    "statementPlaceholder": "Leave empty if the student should read the PDF paper",
+    "solutionText": "Solution (optional)",
+    "addExercise": "Add an exercise",
+    "exercisesSaved": "Exercises saved"
   },
   "corrections": {
     "title": "Grading",
@@ -154,5 +169,15 @@
     "saved": "Grade saved",
     "pointsOf": "Points / {{max}}",
     "comment": "Comment for the student"
+  },
+  "questions": {
+    "title": "Student questions",
+    "subtitle": "Questions asked under your lessons. Your answer is visible to the whole class.",
+    "filter": "Filter questions",
+    "toAnswer": "To answer ({{count}})",
+    "all": "All ({{count}})",
+    "empty": "No questions yet",
+    "noneWaiting": "No questions waiting",
+    "emptyHint": "Students ask their questions at the bottom of each lesson."
   }
 }

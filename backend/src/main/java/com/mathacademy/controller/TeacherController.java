@@ -8,7 +8,10 @@ import com.mathacademy.dto.ContentDraftRequest;
 import com.mathacademy.dto.CorrectionQueueItemDto;
 import com.mathacademy.dto.CorrectionRequest;
 import com.mathacademy.dto.CurriculumRefDto;
+import com.mathacademy.dto.ChapterRefDto;
 import com.mathacademy.dto.ExamDto;
+import com.mathacademy.dto.ExamExercisesRequest;
+import com.mathacademy.dto.LessonQuestionDto;
 import com.mathacademy.dto.ExamRequest;
 import com.mathacademy.dto.ExerciseDto;
 import com.mathacademy.dto.ExerciseRequest;
@@ -23,6 +26,7 @@ import com.mathacademy.dto.TeacherDashboardDto;
 import com.mathacademy.enums.ResourceType;
 import com.mathacademy.service.AssignmentService;
 import com.mathacademy.service.DashboardService;
+import com.mathacademy.service.DiscussionService;
 import com.mathacademy.service.ExamService;
 import com.mathacademy.service.ExerciseService;
 import com.mathacademy.service.LessonContentService;
@@ -59,6 +63,7 @@ public class TeacherController {
     private final ExerciseService exerciseService;
     private final QuizService quizService;
     private final ExamService examService;
+    private final DiscussionService discussionService;
     private final AssessmentStatsService statsService;
 
     @GetMapping("/dashboard")
@@ -199,6 +204,22 @@ public class TeacherController {
     @PutMapping("/exams/{id}")
     public ExamDto updateExam(@PathVariable Long id, @Valid @RequestBody ExamRequest request) {
         return examService.update(id, request);
+    }
+
+    @GetMapping("/curricula/{id}/chapters")
+    public List<ChapterRefDto> chapters(@PathVariable Long id) {
+        return examService.chapters(id);
+    }
+
+    @PutMapping("/exams/{id}/exercises")
+    public ExamDto saveExamExercises(@PathVariable Long id, @Valid @RequestBody ExamExercisesRequest request) {
+        return examService.saveExercises(id, request.exercises());
+    }
+
+    // ---- questions asked by students under the teacher's lessons
+    @GetMapping("/questions")
+    public List<LessonQuestionDto> questions() {
+        return discussionService.forTeacher();
     }
 
     @PostMapping(value = "/exams/{id}/subject", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

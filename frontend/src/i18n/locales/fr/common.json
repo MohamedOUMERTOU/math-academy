@@ -124,7 +124,8 @@
     "notFound": "Élément introuvable.",
     "conflict": "Cette action n’est pas possible dans l’état actuel.",
     "invalidRequest": "Certaines informations sont invalides. Vérifiez le formulaire.",
-    "pageLoadError": "Impossible de charger cette page"
+    "pageLoadError": "Impossible de charger cette page",
+    "heavyFile": "Fichier lourd ({{size}}) : il sera lent à ouvrir sur téléphone. Compressez-le si possible."
   },
   "validation": {
     "required": "Ce champ est obligatoire",
@@ -178,7 +179,9 @@
     "profile": "Profil",
     "publicSite": "Site public",
     "notificationsUnread_one": "Notifications ({{count}} non lue)",
-    "notificationsUnread_other": "Notifications ({{count}} non lues)"
+    "notificationsUnread_other": "Notifications ({{count}} non lues)",
+    "mistakes": "Cahier d’erreurs",
+    "questions": "Questions des élèves"
   },
   "footer": {
     "tagline": "Une école privée de mathématiques qui accompagne les élèves du primaire au supérieur, selon le programme officiel marocain.",
@@ -318,7 +321,9 @@
     "copies_one": "{{count}} copie",
     "copies_other": "{{count}} copies",
     "answersToGrade_one": "{{count}} réponse à corriger, non comptée ci-dessus.",
-    "answersToGrade_other": "{{count}} réponses à corriger, non comptées ci-dessus."
+    "answersToGrade_other": "{{count}} réponses à corriger, non comptées ci-dessus.",
+    "exercises_one": "{{count}} exercice",
+    "exercises_other": "{{count}} exercices"
   },
   "pagination": {
     "label": "Pagination",
@@ -341,7 +346,8 @@
     "emptyHint": "Les sujets des années précédentes seront ajoutés par les enseignants.",
     "subject": "Sujet",
     "solution": "Corrigé",
-    "video": "Correction vidéo"
+    "video": "Correction vidéo",
+    "practice": "S’entraîner"
   },
   "resources": {
     "empty": "Aucune ressource pour cette leçon.",
@@ -392,7 +398,10 @@
     "deleteOption": "Supprimer la proposition {{number}}",
     "addOption": "Ajouter une proposition",
     "true": "Vrai",
-    "false": "Faux"
+    "false": "Faux",
+    "hint": "Indice (facultatif, l’élève peut l’afficher avant de répondre)",
+    "hintPlaceholder": "Une piste, sans donner la réponse",
+    "explanationHelp": "Écrivez une étape par paragraphe (ligne vide entre deux) : après une erreur, l’élève les découvre une à une."
   },
   "curriculumForm": {
     "description": "Description (Markdown)",
@@ -421,5 +430,43 @@
     "chosenAnswers": "Réponses choisies",
     "rightAnswer": "Bonne réponse",
     "trap": "Erreur fréquente"
+  },
+  "hint": {
+    "show": "Voir un indice",
+    "hide": "Masquer l’indice"
+  },
+  "solution": {
+    "show": "Voir la solution",
+    "hide": "Masquer la solution",
+    "next": "Étape suivante ({{shown}} / {{total}})",
+    "showAll": "Tout afficher"
+  },
+  "examExercise": {
+    "seeSubject": "L’énoncé se trouve dans le sujet (PDF).",
+    "solutionLocked": "La solution s’affichera à la fin de l’examen blanc."
+  },
+  "discussion": {
+    "title": "Questions sur la leçon",
+    "subtitle": "Un passage n’est pas clair ? Posez votre question : l’enseignant et les autres élèves peuvent répondre.",
+    "askLabel": "Votre question",
+    "askPlaceholder": "Par exemple : je ne comprends pas l’étape 3…",
+    "ask": "Poser la question",
+    "mathHelp": "Formules entre dollars :",
+    "empty": "Aucune question pour le moment",
+    "emptyHint": "Soyez le premier à en poser une.",
+    "answered": "Répondu",
+    "waiting": "En attente de l’enseignant",
+    "teacher": "Enseignant",
+    "you": "Vous",
+    "reply": "Répondre",
+    "replyLabel": "Votre réponse",
+    "replyPlaceholder": "Écrivez votre réponse…",
+    "sendReply": "Envoyer la réponse",
+    "posted": "Question envoyée",
+    "replied": "Réponse envoyée",
+    "deleted": "Message supprimé",
+    "deleteQuestion": "Supprimer la question",
+    "deleteAnswer": "Supprimer la réponse",
+    "deleteMessage": "Ce message ne sera plus visible. Cette action est définitive."
   }
 }

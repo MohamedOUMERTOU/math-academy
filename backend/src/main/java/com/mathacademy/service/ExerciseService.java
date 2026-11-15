@@ -9,6 +9,7 @@ import com.mathacademy.dto.ExerciseDto;
 import com.mathacademy.dto.ExerciseForStudentDto;
 import com.mathacademy.dto.ExerciseRequest;
 import com.mathacademy.dto.ExerciseSummaryDto;
+import com.mathacademy.dto.MistakeDto;
 import com.mathacademy.dto.OptionInput;
 import com.mathacademy.dto.PageResponse;
 import com.mathacademy.dto.QuestionInput;
@@ -41,11 +42,15 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -57,6 +62,9 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class ExerciseService {
+
+    /** A wrong answer comes back for review this long after it was given. */
+    public static final Duration REVIEW_DELAY = Duration.ofDays(2);
 
     private final ExerciseRepository exerciseRepository;
     private final ExerciseAttemptRepository attemptRepository;
@@ -260,6 +268,39 @@ public class ExerciseService {
                 .toList();
     }
 
+    /**
+     * Error notebook: the questions the student got wrong in their latest graded attempt at each exercise that is
+     * still published. Answering the exercise again correctly removes them. Those due for review come first.
+     */
+    @PreAuthorize("hasRole('STUDENT')")
+    @Transactional(readOnly = true)
+    public List<MistakeDto> mistakes() {
+        UserProfile me = currentUserService.require();
+        Instant dueBefore = Instant.now().minus(REVIEW_DELAY);
+        Set<Long> seen = new HashSet<>();
+        List<MistakeDto> mistakes = new ArrayList<>();
+        for (ExerciseAttempt attempt : attemptRepository.findByStudentIdAndStatusOrderBySubmittedAtDesc(me.getId(), AttemptStatus.GRADED)) {
+            Exercise e = attempt.getExercise();
+            if (!seen.add(e.getId()) || e.getStatus() != ContentStatus.PUBLISHED || !e.getLesson().isVisibleToStudents()) {
+                continue;
+            }
+            boolean due = !attempt.getSubmittedAt().isAfter(dueBefore);
+            attempt.getAnswers().stream()
+                    .sorted(Comparator.comparing(a -> a.getQuestion().getPosition()))
+                    .map(ExerciseService::toAnswerResult)
+                    .filter(a -> Boolean.FALSE.equals(a.correct()))
+                    .forEach(a -> mistakes.add(new MistakeDto(e.getId(), e.getTitle(), e.getLesson().getId(), e.getLesson().getTitle(),
+                            attempt.getId(), attempt.getSubmittedAt(), due, hintOf(e, a.questionId()), a)));
+        }
+        mistakes.sort(Comparator.comparing(MistakeDto::due).reversed().thenComparing(MistakeDto::answeredAt));
+        return mistakes;
+    }
+
+    private static String hintOf(Exercise e, Long questionId) {
+        return e.getQuestions().stream().filter(q -> q.getId().equals(questionId)).map(ExerciseQuestion::getHint)
+                .findFirst().orElse(null);
+    }
+
     // ------------------------------------------------------------------ manual correction
 
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
@@ -332,6 +373,7 @@ public class ExerciseService {
             authoring.applyBase(q, in, position++);
             q.setExpectedText(in.type() == QuestionType.TEXT && StringUtils.hasText(in.expectedText())
                     ? in.expectedText().trim() : null);
+            q.setHint(StringUtils.hasText(in.hint()) ? in.hint().trim() : null);
             if (in.type().hasOptions() && in.options() != null) {
                 int optionPosition = 1;
                 for (OptionInput oi : in.options()) {
@@ -395,20 +437,22 @@ public class ExerciseService {
     private static AttemptResultDto toResult(ExerciseAttempt a) {
         List<AnswerResultDto> answers = a.getAnswers().stream()
                 .sorted(Comparator.comparing(x -> x.getQuestion().getPosition()))
-                .map(x -> {
-                    ExerciseQuestion q = x.getQuestion();
-                    ExerciseCorrection c = x.getCorrection();
-                    Boolean correct = c != null ? Boolean.valueOf(c.getPoints().compareTo(q.getPoints()) >= 0) : x.getAutoCorrect();
-                    return new AnswerResultDto(q.getId(), x.getId(), q.getPosition(), q.getType(), q.getPrompt(),
-                            x.getSelectedOptionIds(), x.getAnswerNumeric(), x.getAnswerText(), correct,
-                            x.awaitingCorrection() ? null : x.effectivePoints(), q.getPoints(), x.awaitingCorrection(),
-                            c == null ? null : c.getComment(), QuestionMapper.expectedAnswer(q), q.getExplanation(),
-                            QuestionMapper.options(q, true));
-                }).toList();
+                .map(ExerciseService::toAnswerResult).toList();
         return new AttemptResultDto(a.getId(), "EXERCISE", a.getExercise().getId(), a.getExercise().getTitle(),
                 a.getExercise().getLesson().getId(), a.getStudent().getFullName(), 0, a.getStatus(), a.getScore(),
                 a.getMaxScore(), percent(a.getScore(), a.getMaxScore()), null, a.getStartedAt(), a.getSubmittedAt(), true,
                 answers);
+    }
+
+    private static AnswerResultDto toAnswerResult(ExerciseAnswer x) {
+        ExerciseQuestion q = x.getQuestion();
+        ExerciseCorrection c = x.getCorrection();
+        Boolean correct = c != null ? Boolean.valueOf(c.getPoints().compareTo(q.getPoints()) >= 0) : x.getAutoCorrect();
+        return new AnswerResultDto(q.getId(), x.getId(), q.getPosition(), q.getType(), q.getPrompt(),
+                x.getSelectedOptionIds(), x.getAnswerNumeric(), x.getAnswerText(), correct,
+                x.awaitingCorrection() ? null : x.effectivePoints(), q.getPoints(), x.awaitingCorrection(),
+                c == null ? null : c.getComment(), QuestionMapper.expectedAnswer(q), q.getExplanation(),
+                QuestionMapper.options(q, true));
     }
 
     static Integer percent(BigDecimal score, BigDecimal max) {

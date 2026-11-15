@@ -137,7 +137,22 @@
     "makeup": "Rattrapage",
     "titleOptional": "Titre (facultatif)",
     "titlePlaceholder": "Généré automatiquement : Examen national 2024 – session normale",
-    "videoLink": "Lien de la correction vidéo (facultatif)"
+    "videoLink": "Lien de la correction vidéo (facultatif)",
+    "duration": "Durée officielle (minutes, facultatif)",
+    "durationHint": "Sert de compte à rebours pour l’examen blanc des élèves.",
+    "exercises": "Exercices ({{count}})",
+    "exercisesTitle": "Exercices de l’examen",
+    "exercisesIntro": "Associez chaque exercice à son chapitre : les élèves pourront réviser chapitre par chapitre.",
+    "exercisesIntroPublished": "Associez chaque exercice à son chapitre. Cet examen est publié : après l’enregistrement, il repasse en brouillon et devra être soumis de nouveau.",
+    "exerciseNumber": "Exercice {{number}}",
+    "exerciseDefault": "Exercice",
+    "removeExercise": "Supprimer l’exercice {{number}}",
+    "noChapter": "Sans chapitre",
+    "statement": "Énoncé (facultatif, Markdown et formules $…$)",
+    "statementPlaceholder": "Laissez vide si l’élève doit lire le sujet en PDF",
+    "solutionText": "Solution (facultative)",
+    "addExercise": "Ajouter un exercice",
+    "exercisesSaved": "Exercices enregistrés"
   },
   "corrections": {
     "title": "Corrections",
@@ -154,5 +169,15 @@
     "saved": "Correction enregistrée",
     "pointsOf": "Points / {{max}}",
     "comment": "Commentaire pour l’élève"
+  },
+  "questions": {
+    "title": "Questions des élèves",
+    "subtitle": "Les questions posées sous vos leçons. Votre réponse est visible par toute la classe.",
+    "filter": "Filtrer les questions",
+    "toAnswer": "À répondre ({{count}})",
+    "all": "Toutes ({{count}})",
+    "empty": "Aucune question pour le moment",
+    "noneWaiting": "Aucune question en attente",
+    "emptyHint": "Les élèves posent leurs questions en bas de chaque leçon."
   }
 }

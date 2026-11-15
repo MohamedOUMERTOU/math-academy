@@ -117,7 +117,7 @@ export function formatBytes(bytes: number | null | undefined): string {
   return `${formatNumber(value, { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${t(units[i])}`;
 }
 
-export type CountKey = 'lessons' | 'chapters' | 'categories' | 'questions' | 'students' | 'points' | 'copies' | 'attempts';
+export type CountKey = 'lessons' | 'chapters' | 'categories' | 'questions' | 'students' | 'points' | 'copies' | 'attempts' | 'exercises';
 
 /** "3 leçons" / "3 lessons" / "3 دروس" (plural rules of the current language). */
 export function countLabel(key: CountKey, count: number): string {
@@ -148,3 +148,9 @@ export function toEmbedUrl(url: string | null | undefined): string | null {
 export const EXERCISE_PASS_PCT = 50;
 
 export const notificationTypeLabel = (type: NotificationType) => t(`notificationTypes.${type}`);
+
+/** Above this size a PDF or an image is slow and costly to open on a phone with limited data. */
+export const HEAVY_FILE_BYTES = 5 * 1024 * 1024;
+
+export const isHeavyDocument = (file: File) =>
+  file.size > HEAVY_FILE_BYTES && (file.type === 'application/pdf' || file.type.startsWith('image/'));

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import {
-  Activity as ActivityIcon, Award, BookOpen, CheckCircle2, ClipboardCheck, Clock, Compass, Hourglass, PlayCircle, Target, TrendingUp,
+  Activity as ActivityIcon, Award, BookOpen, CheckCircle2, ClipboardCheck, Clock, Compass, Hourglass, NotebookPen, PlayCircle, Target, TrendingUp,
 } from 'lucide-react';
 import { useStudentDashboard } from '@/hooks/queries';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -81,6 +81,16 @@ export function StudentDashboardPage() {
         <StatCard icon={Target} label={t('dashboard.exercisesWorked')} value={data.exercisesAttempted} accent="green" />
         <StatCard icon={TrendingUp} label={t('dashboard.quizAverage')} value={data.quizzesTaken ? `${data.averageQuizScore} %` : '—'} hint={t('dashboard.quizAttempts', { count: data.quizzesTaken })} accent="amber" />
       </div>
+
+      {data.mistakesToReview > 0 && (
+        <Link to="/student/mistakes" className={cn(cardClasses, 'flex items-center gap-4 border-amber-200 bg-amber-50/60 p-5 hover:bg-amber-50')}>
+          <NotebookPen className="size-6 shrink-0 text-amber-600" aria-hidden />
+          <div>
+            <p className="font-semibold">{t('dashboard.mistakes', { count: data.mistakesToReview })}</p>
+            <p className="text-sm text-amber-900">{t('dashboard.mistakesHint')}</p>
+          </div>
+        </Link>
+      )}
 
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <section>

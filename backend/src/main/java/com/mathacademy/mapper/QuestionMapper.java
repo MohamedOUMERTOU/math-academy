@@ -20,12 +20,13 @@ public final class QuestionMapper {
     public static QuestionDto toDto(QuestionBase q) {
         return new QuestionDto(q.getId(), q.getPosition(), q.getType(), q.getPrompt(), q.getPoints(),
                 q.getExpectedNumeric(), q.getTolerance(), expectedText(q), q.getExpectedExpression(), q.getExplanation(),
-                options(q, true));
+                hint(q), options(q, true));
     }
 
     /** Question as shown to a student before answering: no correct flags, no expected values. */
     public static StudentQuestionDto toStudent(QuestionBase q) {
-        return new StudentQuestionDto(q.getId(), q.getPosition(), q.getType(), q.getPrompt(), q.getPoints(), options(q, false));
+        return new StudentQuestionDto(q.getId(), q.getPosition(), q.getType(), q.getPrompt(), q.getPoints(), hint(q),
+                options(q, false));
     }
 
     public static List<OptionDto> options(QuestionBase q, boolean showCorrect) {
@@ -50,6 +51,10 @@ public final class QuestionMapper {
 
     private static String expectedText(QuestionBase q) {
         return q instanceof ExerciseQuestion eq ? eq.getExpectedText() : null;
+    }
+
+    public static String hint(QuestionBase q) {
+        return q instanceof ExerciseQuestion eq ? eq.getHint() : null;
     }
 
     private static String plain(BigDecimal value) {

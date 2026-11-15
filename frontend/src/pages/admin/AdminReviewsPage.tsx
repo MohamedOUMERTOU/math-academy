@@ -16,6 +16,7 @@ import { useToast } from '@/components/ui/Toast';
 import { examKindLabel, examSessionLabel, formatBytes, formatDate, questionTypeLabel } from '@/utils/format';
 import type { Exam, Exercise, LessonContent, Quiz, ReviewQueueItem } from '@/types';
 import { ExamFileButton } from '@/components/ExamFileButton';
+import { ExamExerciseCard } from '@/components/ExamExerciseCard';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -152,6 +153,7 @@ function QuestionsPreview({ item }: { item: Exercise | Quiz }) {
 function ExamPreview({ exam }: { exam: Exam }) {
   const { t } = useTranslation(['admin', 'common']);
   return (
+    <>
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
       <div><dt className="text-slate-500">{t('reviews.type')}</dt><dd className="font-medium">{examKindLabel(exam.kind)}</dd></div>
       <div><dt className="text-slate-500">{t('reviews.session')}</dt><dd className="font-medium">{exam.year} · {examSessionLabel(exam.session)}</dd></div>
@@ -166,5 +168,10 @@ function ExamPreview({ exam }: { exam: Exam }) {
         <ExamFileButton examId={exam.id} part="solution" label={t('reviews.openSolution')} disabled={!exam.solutionFilename} />
       </div>
     </dl>
+    {/* the exercises students will practise, with their chapter and solution */}
+    {exam.exercises.length > 0 && (
+      <ul className="mt-4 space-y-3">{exam.exercises.map((x) => <ExamExerciseCard key={x.id} exercise={x} />)}</ul>
+    )}
+    </>
   );
 }

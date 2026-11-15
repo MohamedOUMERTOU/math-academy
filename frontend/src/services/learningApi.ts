@@ -1,7 +1,7 @@
 import { api } from './api';
 import type {
-  AccessUrl, AnswerInput, AttemptResult, AttemptSummary, Enrollment, ExerciseForStudent, LearningCurriculum, LessonView, Page,
-  Progress, QuizAttemptStart, StudentDashboard,
+  AccessUrl, AnswerInput, AttemptResult, AttemptSummary, Enrollment, ExamPractice, ExamRevisionItem, ExerciseForStudent,
+  LearningCurriculum, LessonQuestion, LessonView, Mistake, Page, Progress, QuizAttemptStart, StudentDashboard,
 } from '@/types';
 
 export const learningApi = {
@@ -20,6 +20,27 @@ export const learningApi = {
   results: () => api.get<AttemptSummary[]>('/api/learning/results').then((r) => r.data),
   examUrl: (examId: number, part: 'subject' | 'solution' | 'video') =>
     api.get<AccessUrl>(`/api/learning/exams/${examId}/${part}-url`).then((r) => r.data),
+
+  // exam practice: exercises by chapter and timed mock exams
+  exam: (id: number) => api.get<ExamPractice>(`/api/learning/exams/${id}`).then((r) => r.data),
+  examExercises: (curriculumId: number) =>
+    api.get<ExamRevisionItem[]>(`/api/learning/curricula/${curriculumId}/exam-exercises`).then((r) => r.data),
+  startExam: (id: number) => api.post<ExamPractice>(`/api/learning/exams/${id}/sessions`).then((r) => r.data),
+  finishExam: (sessionId: number) => api.post<ExamPractice>(`/api/learning/exam-sessions/${sessionId}/finish`).then((r) => r.data),
+  scoreExam: (sessionId: number, scores: Record<string, number>) =>
+    api.put<ExamPractice>(`/api/learning/exam-sessions/${sessionId}/scores`, { scores }).then((r) => r.data),
+
+  // error notebook
+  mistakes: () => api.get<Mistake[]>('/api/student/mistakes').then((r) => r.data),
+
+  // questions and answers under a lesson
+  questions: (lessonId: number) => api.get<LessonQuestion[]>(`/api/learning/lessons/${lessonId}/questions`).then((r) => r.data),
+  ask: (lessonId: number, body: string) =>
+    api.post<LessonQuestion>(`/api/learning/lessons/${lessonId}/questions`, { body }).then((r) => r.data),
+  answer: (questionId: number, body: string) =>
+    api.post<LessonQuestion>(`/api/learning/questions/${questionId}/answers`, { body }).then((r) => r.data),
+  deleteQuestion: (id: number) => api.delete(`/api/learning/questions/${id}`),
+  deleteAnswer: (id: number) => api.delete(`/api/learning/answers/${id}`),
 
   // exercises
   exercise: (id: number) => api.get<ExerciseForStudent>(`/api/learning/exercises/${id}`).then((r) => r.data),

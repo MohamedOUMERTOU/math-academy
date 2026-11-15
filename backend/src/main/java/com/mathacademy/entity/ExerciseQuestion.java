@@ -27,6 +27,10 @@ public class ExerciseQuestion extends QuestionBase {
     @Column(name = "expected_text", columnDefinition = "text")
     private String expectedText;
 
+    /** Help shown on request while the student answers; it does not give the answer away. */
+    @Column(columnDefinition = "text")
+    private String hint;
+
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
     private List<ExerciseOption> options = new ArrayList<>();

@@ -100,7 +100,7 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
 
         <aside className="space-y-6">
           <section className={cn(cardClasses, 'p-5')}>
-            <h2 className="flex items-center gap-2 font-bold"><ShieldCheck className="size-5 text-violet-600" /> {t('profile.account')}</h2>
+            <h2 className="flex items-center gap-2 font-bold"><ShieldCheck className="size-5 text-brand-600" /> {t('profile.account')}</h2>
             <dl className="mt-4 space-y-3 text-sm">
               <div className="flex justify-between"><dt className="text-slate-500">{t('common:labels.roles')}</dt><dd className="flex gap-1">{roles.map((r) => <Badge key={r} variant="violet">{roleLabel(r)}</Badge>)}</dd></div>
               <div className="flex justify-between"><dt className="text-slate-500">{t('common:labels.status')}</dt><dd><Badge variant={profile.status === 'ACTIVE' ? 'green' : 'red'}>{profile.status === 'ACTIVE' ? t('profile.active') : t('profile.suspended')}</Badge></dd></div>

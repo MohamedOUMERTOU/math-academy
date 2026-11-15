@@ -1,6 +1,6 @@
 {
   "dashboard": {
-    "hello": "Bonjour {{name}} 👋",
+    "hello": "Bonjour {{name}}",
     "subtitle": "Voici où vous en êtes. Continuez sur cette lancée !",
     "findCurriculum": "Trouver un programme",
     "activeCurricula": "Programmes en cours",
@@ -36,7 +36,8 @@
     },
     "mistakes_one": "{{count}} erreur à revoir",
     "mistakes_other": "{{count}} erreurs à revoir",
-    "mistakesHint": "Ouvrez votre cahier d’erreurs et refaites ces questions."
+    "mistakesHint": "Ouvrez votre cahier d’erreurs et refaites ces questions.",
+    "resume": "Reprendre : {{title}}"
   },
   "curricula": {
     "title": "Mes programmes",

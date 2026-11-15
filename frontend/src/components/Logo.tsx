@@ -2,16 +2,23 @@ import { Link } from 'react-router-dom';
 import { cn } from '@/utils/cn';
 import { useTranslation } from 'react-i18next';
 
-export function Logo({ className, to = '/' }: { className?: string; to?: string }) {
+/** Σ mark + wordmark. {@code onDark}: white wordmark for navy surfaces (public header, sidebar, footer). */
+export function Logo({ className, to = '/', onDark = false }: { className?: string; to?: string; onDark?: boolean }) {
   const { t } = useTranslation();
   return (
     <Link to={to} className={cn('flex items-center gap-2.5', className)} aria-label={t('app.home')}>
-      <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand-600 to-violet-600 font-serif text-xl font-bold text-white shadow-sm shadow-brand-600/30">
-        ∑
-      </span>
-      <span className="font-display text-lg font-extrabold tracking-tight text-slate-900">
-        Math<span className="text-brand-600">Academy</span>
+      <LogoMark />
+      <span className={cn('font-display text-lg font-extrabold tracking-tight', onDark ? 'text-white' : 'text-ink-950')}>
+        Math<span className={onDark ? 'text-brand-300' : 'text-brand-600'}>Academy</span>
       </span>
     </Link>
+  );
+}
+
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <span aria-hidden className={cn('grid size-9 place-items-center rounded-[10px] bg-brand-600 font-formula text-[22px] leading-none text-white', className)}>
+      Σ
+    </span>
   );
 }

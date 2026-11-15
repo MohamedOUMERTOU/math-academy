@@ -68,7 +68,7 @@ export function ExamList({ exams, canOpen, lockedHint }: { exams: ExamSummary[];
                   {e.hasSolutionVideo && (
                     <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={!canOpen || busy}
                       onClick={() => open(e.id, 'video')}>
-                      {canOpen ? <PlayCircle className="size-4 text-violet-500" /> : <Lock className="size-4" />} {t('exams.video')}
+                      {canOpen ? <PlayCircle className="size-4 text-brand-600" /> : <Lock className="size-4" />} {t('exams.video')}
                     </Button>
                   )}
                 </div>

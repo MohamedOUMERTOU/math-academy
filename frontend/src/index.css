@@ -4,29 +4,42 @@
 @theme {
   --font-sans: "Inter", "Noto Sans Arabic", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Plus Jakarta Sans", "Noto Sans Arabic", "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* formulas and mathematical glyphs used as decoration */
+  --font-math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
 
-  --color-brand-50: #eff4ff;
-  --color-brand-100: #dbe6fe;
-  --color-brand-200: #bfd3fe;
-  --color-brand-300: #93b4fd;
-  --color-brand-400: #608bfa;
-  --color-brand-500: #3b66f5;
-  --color-brand-600: #2549ea;
-  --color-brand-700: #1d37d7;
-  --color-brand-800: #1e2fae;
-  --color-brand-900: #1e2d89;
-  --color-brand-950: #171e53;
+  /* « Encre & Axes »: indigo for actions and links… */
+  --color-brand-50: #eef0ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-300: #a5b4fc;
+  --color-brand-400: #818cf8;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+  --color-brand-800: #3730a3;
+  --color-brand-900: #312e81;
+  --color-brand-950: #1e1b4b;
+
+  /* …navy ink for the structure (headers, sidebar, bands). Text on ink uses brand-200 or white. */
+  --color-ink-600: #2b3b78;
+  --color-ink-700: #22316a;
+  --color-ink-800: #1b2a5e;
+  --color-ink-900: #111c44;
+  --color-ink-950: #0b1533;
+
+  /* the page background of connected areas */
+  --color-paper: #f6f7fb;
 }
 
 /* shadcn/ui design tokens, mapped to the Math Academy palette (light only) */
 :root {
-  --background: #f8fafc;          /* slate-50 */
+  --background: #f6f7fb;          /* paper */
   --foreground: #1e293b;          /* slate-800 */
   --card: #ffffff;
   --card-foreground: #1e293b;
   --popover: #ffffff;
   --popover-foreground: #1e293b;
-  --primary: #2549ea;             /* brand-600 */
+  --primary: #4f46e5;             /* brand-600 (indigo) */
   --primary-foreground: #ffffff;
   --secondary: #ffffff;
   --secondary-foreground: #334155; /* slate-700 */
@@ -34,11 +47,11 @@
   --muted-foreground: #64748b;    /* slate-500 */
   --accent: #f1f5f9;
   --accent-foreground: #0f172a;
-  --destructive: #dc2626;         /* red-600 */
+  --destructive: #b91c1c;         /* red-700 */
   --destructive-foreground: #ffffff;
   --border: #e2e8f0;              /* slate-200 */
   --input: #cbd5e1;               /* slate-300 */
-  --ring: #3b66f5;                /* brand-500 */
+  --ring: #4f46e5;                /* brand-600 */
 }
 
 @theme inline {
@@ -68,10 +81,10 @@
     -webkit-font-smoothing: antialiased;
   }
   body {
-    @apply bg-slate-50 font-sans text-slate-800;
+    @apply bg-paper font-sans text-slate-800;
   }
   h1, h2, h3, h4 {
-    @apply font-display text-slate-900;
+    @apply font-display text-ink-950;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand-500;
@@ -82,17 +95,33 @@
 @utility link {
   @apply font-medium text-brand-600 hover:text-brand-700 hover:underline;
 }
+/* Light page band with the graph-paper grid (secondary pages) */
 @utility gradient-hero {
+  background-color: var(--color-paper);
   background-image:
-    radial-gradient(60rem 30rem at 85% -10%, rgb(139 92 246 / 0.22), transparent 60%),
-    radial-gradient(50rem 30rem at -10% 10%, rgb(59 102 245 / 0.25), transparent 60%),
-    linear-gradient(180deg, #ffffff 0%, #f5f7ff 100%);
+    linear-gradient(to right, rgb(79 70 229 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(79 70 229 / 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
+/* Graph-paper grid over a light surface */
 @utility math-grid {
   background-image:
-    linear-gradient(to right, rgb(37 73 234 / 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(37 73 234 / 0.06) 1px, transparent 1px);
+    linear-gradient(to right, rgb(79 70 229 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(79 70 229 / 0.06) 1px, transparent 1px);
   background-size: 28px 28px;
+}
+/* Navy band with its faint grid: hero, sidebar, welcome cards */
+@utility ink-band {
+  background-color: var(--color-ink-950);
+  background-image:
+    linear-gradient(to right, #18265a 1px, transparent 1px),
+    linear-gradient(to bottom, #18265a 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+/* A formula written as decoration (always left to right) */
+@utility font-formula {
+  font-family: var(--font-math);
+  font-style: italic;
 }
 
 /* Lesson text rendered by <Markdown>: comfortable reading width and spacing for formulas */

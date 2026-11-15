@@ -135,7 +135,7 @@ export function ExamPracticePage() {
         )}
         {data.hasSolutionVideo && (
           <Button variant="outline" disabled={!data.solutionsVisible || busy} onClick={() => open('video')}>
-            {data.solutionsVisible ? <PlayCircle className="size-4 text-violet-500" /> : <Lock className="size-4" />} {t('common:exams.video')}
+            {data.solutionsVisible ? <PlayCircle className="size-4 text-brand-600" /> : <Lock className="size-4" />} {t('common:exams.video')}
           </Button>
         )}
       </section>

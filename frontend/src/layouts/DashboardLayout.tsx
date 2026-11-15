@@ -71,13 +71,13 @@ export function DashboardLayout() {
 
   const sidebar = (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center px-5">
-        <Logo />
+      <div className="flex h-[72px] items-center px-5">
+        <Logo onDark />
       </div>
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label={t('nav.workspace')}>
         {sections.map((section) => (
           <div key={section.role}>
-            <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">{t(`nav.groups.${section.role}`)}</p>
+            <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-brand-300 uppercase">{t(`nav.groups.${section.role}`)}</p>
             <ul className="space-y-1">
               {section.items.map((item) => (
                 <li key={item.to}>
@@ -87,8 +87,8 @@ export function DashboardLayout() {
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
                       cn(
-                        'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
-                        isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                        'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition',
+                        isActive ? 'bg-ink-800 text-white' : 'text-brand-200 hover:bg-ink-900 hover:text-white',
                       )
                     }
                   >
@@ -101,7 +101,7 @@ export function DashboardLayout() {
           </div>
         ))}
         <div>
-          <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">{t('nav.groups.account')}</p>
+          <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-brand-300 uppercase">{t('nav.groups.account')}</p>
           <ul className="space-y-1">
             {[
               { to: '/notifications', label: 'nav.notifications' as const, icon: Bell },
@@ -115,8 +115,8 @@ export function DashboardLayout() {
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
-                      isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                      'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition',
+                      isActive ? 'bg-ink-800 text-white' : 'text-brand-200 hover:bg-ink-900 hover:text-white',
                     )
                   }
                 >
@@ -128,16 +128,16 @@ export function DashboardLayout() {
           </ul>
         </div>
       </nav>
-      <div className="border-t border-slate-100 p-4">
-        <div className="flex items-center gap-3">
-          <div className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-violet-500 text-sm font-bold text-white">
+      <div className="p-3">
+        <div className="flex items-center gap-3 rounded-xl bg-ink-900 p-3">
+          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">
             {(displayName ?? '?').charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-slate-800">{displayName}</p>
-            <p className="truncate text-xs text-slate-500">{email}</p>
+            <p className="truncate text-sm font-semibold text-white">{displayName}</p>
+            <p className="truncate text-xs text-brand-200">{email}</p>
           </div>
-          <Button onClick={logout} variant="ghost" className="p-2" aria-label={t('buttons.logout')} title={t('buttons.logout')}>
+          <Button onClick={logout} variant="ghost" className="size-10 p-0 text-brand-200 hover:bg-ink-800 hover:text-white" aria-label={t('buttons.logout')} title={t('buttons.logout')}>
             <LogOut className="size-4 rtl:-scale-x-100" />
           </Button>
         </div>
@@ -147,21 +147,21 @@ export function DashboardLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 border-e border-slate-200 bg-white lg:block">{sidebar}</aside>
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 bg-ink-950 text-white lg:block">{sidebar}</aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="start" className="lg:hidden" aria-describedby={undefined}>
+        <SheetContent side="start" className="border-ink-800 bg-ink-950 text-white lg:hidden" aria-describedby={undefined}>
           <SheetTitle className="sr-only">{t('nav.menu')}</SheetTitle>
           {sidebar}
         </SheetContent>
       </Sheet>
 
       <div className="lg:ps-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/85 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
           <Button variant="ghost" className="p-2 lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t('buttons.openMenu')}>
             <Menu className="size-5" />
           </Button>
-          <Link to="/curricula" className="hidden text-sm text-slate-500 hover:text-slate-800 sm:block">
+          <Link to="/curricula" className="hidden text-sm font-medium text-slate-600 hover:text-brand-700 sm:block">
             {t('nav.explore')}
           </Link>
           <div className="flex items-center gap-1 sm:gap-2">

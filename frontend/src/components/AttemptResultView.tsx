@@ -89,7 +89,7 @@ export function AttemptResultView({ result, renderExtra }: { result: AttemptResu
                   </p>
                 )}
                 {a.correctorComment && (
-                  <p className="mt-3 rounded-xl bg-violet-50 px-3 py-2 text-sm text-violet-900"><strong>{t('result.teacher')}</strong> {a.correctorComment}</p>
+                  <p className="mt-3 rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900"><strong>{t('result.teacher')}</strong> {a.correctorComment}</p>
                 )}
                 {a.explanation && (
                   <div className="mt-3 rounded-xl bg-slate-50 px-4 py-2 text-sm"><SolutionSteps text={a.explanation} stepwise={a.correct === false} /></div>

@@ -3,7 +3,7 @@ import {
   Activity as ActivityIcon, Award, BookOpen, CheckCircle2, ClipboardCheck, Clock, Compass, Hourglass, NotebookPen, PlayCircle, Target, TrendingUp,
 } from 'lucide-react';
 import { useStudentDashboard } from '@/hooks/queries';
-import { PageHeader } from '@/components/ui/PageHeader';
+import { ProgressRing } from '@/components/ui/ProgressRing';
 import { StatCard } from '@/components/ui/StatCard';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -66,14 +66,40 @@ export function StudentDashboardPage() {
   const firstName = data.profile.firstName ?? '';
   const learning = data.enrolled.filter((c) => c.status !== 'PENDING');
   const pending = data.enrolled.filter((c) => c.status === 'PENDING');
+  // the programme to pick up again: the first one still in progress
+  const current = learning.find((c) => c.status === 'ACTIVE' && c.nextLessonId != null) ?? null;
 
   return (
     <div className="space-y-10">
-      <PageHeader
-        title={t('dashboard.hello', { name: firstName })}
-        description={t('dashboard.subtitle')}
-        actions={<Link to="/curricula" className={buttonVariants()}><Compass className="size-4" /> {t('dashboard.findCurriculum')}</Link>}
-      />
+      <section className="ink-band overflow-hidden rounded-[22px] text-white">
+        <div className="flex flex-wrap items-center gap-7 p-6 sm:p-8">
+          <div className="min-w-0 flex-[1_1_380px]">
+            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-[2.125rem]">{t('dashboard.hello', { name: firstName })}</h1>
+            <p className="mt-2 max-w-xl leading-relaxed text-brand-200">{t('dashboard.subtitle')}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              {current ? (
+                <Link to={`/student/lessons/${current.nextLessonId}`} className={cn(buttonVariants({ size: 'lg' }), 'bg-white text-ink-950 shadow-none hover:bg-brand-50')}>
+                  <PlayCircle className="size-5" /> <span className="truncate"><bdi>{t('dashboard.resume', { title: current.nextLessonTitle })}</bdi></span>
+                </Link>
+              ) : (
+                <Link to="/curricula" className={cn(buttonVariants({ size: 'lg' }), 'bg-white text-ink-950 shadow-none hover:bg-brand-50')}>
+                  <Compass className="size-5" /> {t('dashboard.findCurriculum')}
+                </Link>
+              )}
+            </div>
+          </div>
+          {current && (
+            <Link to={`/student/curricula/${current.curriculumId}`}
+              className="flex min-w-0 flex-[0_1_320px] items-center gap-4 rounded-2xl border border-ink-700 bg-ink-900 p-4 hover:border-ink-600">
+              <ProgressRing value={current.progressPercent} onDark label={t('dashboard.progressOf', { title: current.title })} />
+              <span className="min-w-0">
+                <span dir="auto" className="block font-bold text-white rtl:text-right">{current.title}</span>
+                <span className="mt-1 block text-sm text-brand-200">{t('dashboard.lessonsDone', { done: current.completedLessons, total: current.totalLessons })}</span>
+              </span>
+            </Link>
+          )}
+        </div>
+      </section>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={BookOpen} label={t('dashboard.activeCurricula')} value={data.activeCurricula} hint={t('dashboard.completedCurricula', { count: data.completedCurricula })} accent="blue" />
@@ -156,7 +182,7 @@ export function StudentDashboardPage() {
                   const Icon = ACTIVITY_ICON[a.type];
                   return (
                     <li key={i} className="flex gap-3">
-                      <Icon className="mt-0.5 size-4 shrink-0 text-violet-500" aria-hidden />
+                      <Icon className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />
                       <div className="min-w-0">
                         <Link to={a.link} className="block truncate text-sm font-medium text-slate-800 hover:text-brand-700">{activityText(a).title}</Link>
                         <p className="flex items-center gap-1 text-xs text-slate-500"><Clock className="size-3" />{timeAgo(a.occurredAt)} · {activityText(a).description}</p>

@@ -1,6 +1,6 @@
 {
   "dashboard": {
-    "hello": "مرحبًا {{name}} 👋",
+    "hello": "مرحبًا {{name}}",
     "subtitle": "هذا هو تقدّمك. واصل على هذا النحو!",
     "findCurriculum": "ابحث عن برنامج",
     "activeCurricula": "برامج قيد الدراسة",
@@ -44,7 +44,8 @@
     "mistakes_few": "{{count}} أخطاء للمراجعة",
     "mistakes_many": "{{count}} خطأً للمراجعة",
     "mistakes_other": "{{count}} خطأ للمراجعة",
-    "mistakesHint": "افتح دفتر أخطائك وأعد حل هذه الأسئلة."
+    "mistakesHint": "افتح دفتر أخطائك وأعد حل هذه الأسئلة.",
+    "resume": "متابعة: {{title}}"
   },
   "curricula": {
     "title": "برامجي",

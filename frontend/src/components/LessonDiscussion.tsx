@@ -122,7 +122,7 @@ export function QuestionThread({ question: q, context }: { question: LessonQuest
       {q.answers.length > 0 && (
         <ul className="mt-4 space-y-3 border-s-2 border-slate-100 ps-4">
           {q.answers.map((a) => (
-            <li key={a.id} className={cn('rounded-xl px-4 py-3', a.byTeacher ? 'bg-violet-50' : 'bg-slate-50')}>
+            <li key={a.id} className={cn('rounded-xl px-4 py-3', a.byTeacher ? 'bg-brand-50' : 'bg-slate-50')}>
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="font-semibold"><bdi>{a.mine ? t('discussion.you') : a.authorName}</bdi></span>
                 {a.byTeacher && <Badge variant="violet"><GraduationCap className="size-3" /> {t('discussion.teacher')}</Badge>}

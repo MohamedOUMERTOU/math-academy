@@ -23,7 +23,7 @@ export function AdminDashboardPage() {
   const total = Math.max(1, data.totalEnrollments);
   const maxTop = Math.max(1, ...data.topCurricula.map((c) => c.enrollments));
   const todo = [
-    data.pendingReviews > 0 && { to: '/admin/reviews', icon: FileSearch, tone: 'border-violet-200 bg-violet-50/50 hover:bg-violet-50 text-violet-600', title: t('dashboard.toReview', { count: data.pendingReviews }), sub: t('dashboard.toReviewSub') },
+    data.pendingReviews > 0 && { to: '/admin/reviews', icon: FileSearch, tone: 'border-brand-200 bg-brand-50/50 hover:bg-brand-50 text-brand-600', title: t('dashboard.toReview', { count: data.pendingReviews }), sub: t('dashboard.toReviewSub') },
     data.pendingEnrollments > 0 && { to: '/admin/enrollments?status=PENDING', icon: Hourglass, tone: 'border-amber-200 bg-amber-50/50 hover:bg-amber-50 text-amber-600', title: t('dashboard.enrollmentsToApprove', { count: data.pendingEnrollments }), sub: t('dashboard.enrollmentsSub') },
     data.unassignedLessons > 0 && { to: '/admin/curricula', icon: UserX, tone: 'border-red-200 bg-red-50/50 hover:bg-red-50 text-red-600', title: t('dashboard.unassigned', { count: data.unassignedLessons }), sub: t('dashboard.unassignedSub') },
     data.pendingRoleRequests > 0 && { to: '/admin/users?tab=requests', icon: UserCheck, tone: 'border-sky-200 bg-sky-50/50 hover:bg-sky-50 text-sky-600', title: t('dashboard.roleRequests', { count: data.pendingRoleRequests }), sub: t('dashboard.roleRequestsSub') },
@@ -74,7 +74,7 @@ export function AdminDashboardPage() {
                 <li key={c.curriculumId}>
                   <div className="flex justify-between text-sm"><span className="truncate font-medium">{c.title}</span><span className="font-semibold">{c.enrollments}</span></div>
                   <div className="mt-1.5 h-2 rounded-full bg-slate-100">
-                    <div className="h-2 rounded-full bg-gradient-to-r from-brand-500 to-violet-500" style={{ width: `${(c.enrollments * 100) / maxTop}%` }} />
+                    <div className="h-2 rounded-full bg-brand-600" style={{ width: `${(c.enrollments * 100) / maxTop}%` }} />
                   </div>
                 </li>
               ))}

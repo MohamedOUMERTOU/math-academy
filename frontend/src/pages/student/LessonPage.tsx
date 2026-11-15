@@ -111,8 +111,8 @@ export function LessonPage() {
             </Link>
           ))}
           {data.quizzes.map((q) => (
-            <Link key={`q${q.id}`} to={`/student/quizzes/${q.id}`} className={cn(cardClasses, 'flex items-start gap-4 p-5 hover:border-violet-200')}>
-              <Timer className="mt-0.5 size-5 text-violet-600" />
+            <Link key={`q${q.id}`} to={`/student/quizzes/${q.id}`} className={cn(cardClasses, 'flex items-start gap-4 p-5 hover:border-brand-200')}>
+              <Timer className="mt-0.5 size-5 text-brand-600" />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{q.title}</p>
                 <p className="mt-1 text-xs text-slate-500">

@@ -7,12 +7,12 @@ function Progress({ className, value, ...props }: ComponentProps<typeof Progress
     <ProgressPrimitive.Root
       data-slot="progress"
       value={value}
-      className={cn('relative h-2 w-full overflow-hidden rounded-full bg-slate-100', className)}
+      className={cn('relative h-2 w-full overflow-hidden rounded-full bg-brand-50', className)}
       {...props}
     >
       <ProgressPrimitive.Indicator
         data-slot="progress-indicator"
-        className="h-full w-full flex-1 rounded-full bg-gradient-to-r from-brand-500 to-violet-500 transition-transform duration-500"
+        className="h-full w-full flex-1 rounded-full bg-amber-500 transition-transform duration-500"
         style={{ transform: `translateX(-${100 - (value ?? 0)}%)` }}
       />
     </ProgressPrimitive.Root>

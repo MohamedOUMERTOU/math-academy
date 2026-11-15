@@ -19,7 +19,7 @@ export function AboutPage() {
     <div>
       <section className="gradient-hero">
         <div className="mx-auto max-w-4xl px-4 py-20 text-center sm:px-6">
-          <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">{t('about.title')}</h1>
+          <h1 className="text-4xl font-extrabold tracking-tight text-ink-950 sm:text-5xl">{t('about.title')}</h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-slate-600">{t('about.intro')}</p>
         </div>
       </section>

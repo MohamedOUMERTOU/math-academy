@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 /** Card look, for elements that are not a <div> (section, li, Link…). */
-const cardClasses = 'rounded-2xl border border-slate-200/80 bg-card text-card-foreground shadow-sm';
+const cardClasses = 'rounded-2xl border border-slate-200 bg-card text-card-foreground shadow-[0_1px_2px_rgba(11,21,51,0.06)]';
 
 function Card({ className, ...props }: ComponentProps<'div'>) {
   return <div data-slot="card" className={cn(cardClasses, className)} {...props} />;

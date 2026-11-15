@@ -44,7 +44,7 @@ export function NotificationsPage() {
           <ul className={cn(cardClasses, 'divide-y divide-slate-100')}>
             {data.content.map((n) => (
               <li key={n.id} className={cn('flex items-start gap-4 p-4', !n.read && 'bg-brand-50/40')}>
-                <span className={cn('mt-2 size-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-violet-500')} aria-label={n.read ? undefined : t('notifications.unread')} />
+                <span className={cn('mt-2 size-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-brand-600')} aria-label={n.read ? undefined : t('notifications.unread')} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-semibold text-slate-800" dir="auto">{n.title}</p>

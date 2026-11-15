@@ -1,6 +1,6 @@
 {
   "dashboard": {
-    "hello": "Hello {{name}} 👋",
+    "hello": "Hello {{name}}",
     "subtitle": "Here is where you stand. Keep it up!",
     "findCurriculum": "Find a programme",
     "activeCurricula": "Programmes in progress",
@@ -36,7 +36,8 @@
     },
     "mistakes_one": "{{count}} mistake to review",
     "mistakes_other": "{{count}} mistakes to review",
-    "mistakesHint": "Open your error notebook and try these questions again."
+    "mistakesHint": "Open your error notebook and try these questions again.",
+    "resume": "Resume: {{title}}"
   },
   "curricula": {
     "title": "My programmes",

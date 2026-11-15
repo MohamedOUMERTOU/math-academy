@@ -4,6 +4,7 @@ import { AuthContext, primaryRoleOf, type AuthState } from './AuthContext';
 import type { UserRole } from '@/types';
 import { FullPageSpinner } from '@/components/ui/Spinner';
 import { Button } from '@/components/ui/button';
+import i18n from '@/i18n';
 
 /** Bootstraps keycloak-js and exposes authentication state to the app. */
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -20,7 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     initKeycloak()
       .then(() => setInitialized(true))
-      .catch(() => setError('Impossible de joindre le serveur d’authentification. Réessayez plus tard.'));
+      .catch(() => setError('app.authUnreachable'));
   }, []);
 
   const login = useCallback((redirectPath?: string) => {
@@ -71,15 +72,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return (
       <div className="flex min-h-screen items-center justify-center p-6 text-center">
         <div className="max-w-md rounded-2xl border border-red-200 bg-white p-8 shadow-sm">
-          <h1 className="font-display text-xl font-bold text-slate-900">Service indisponible</h1>
-          <p className="mt-2 text-slate-600">{error}</p>
+          <h1 className="font-display text-xl font-bold text-slate-900">{i18n.t('app.unavailableTitle')}</h1>
+          <p className="mt-2 text-slate-600">{i18n.t('app.authUnreachable')}</p>
           <Button className="mt-6" onClick={() => window.location.reload()}>
-            Réessayer
+            {i18n.t('buttons.retry')}
           </Button>
         </div>
       </div>
     );
   }
-  if (!initialized) return <FullPageSpinner label="Chargement de Math Academy…" />;
+  if (!initialized) return <FullPageSpinner label={i18n.t('app.loading')} />;
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

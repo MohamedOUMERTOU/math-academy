@@ -10,7 +10,7 @@ function Input({ className, type, ...props }: ComponentProps<'input'>) {
     <input
       type={type}
       data-slot="input"
-      className={cn(fieldClasses, 'file:mr-3 file:border-0 file:bg-transparent file:text-sm file:font-medium', className)}
+      className={cn(fieldClasses, 'file:me-3 file:border-0 file:bg-transparent file:text-sm file:font-medium', className)}
       {...props}
     />
   );

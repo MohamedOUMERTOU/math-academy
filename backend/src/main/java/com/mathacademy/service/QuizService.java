@@ -74,6 +74,7 @@ public class QuizService {
     private final AnswerGrader grader;
     private final PublicationWorkflow workflow;
     private final AuditService auditService;
+    private final ProgressService progressService;
 
     // ------------------------------------------------------------------ teacher authoring
 
@@ -267,6 +268,7 @@ public class QuizService {
         attempt.setScore(score);
         attempt.setMaxScore(maxScore(attempt.getQuiz()));
         attemptRepository.saveAndFlush(attempt);
+        progressService.refresh(me, attempt.getQuiz().getLesson());
         return toResult(attempt, me);
     }
 

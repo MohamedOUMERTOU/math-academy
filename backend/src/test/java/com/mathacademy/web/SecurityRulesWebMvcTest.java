@@ -9,6 +9,7 @@ import com.mathacademy.controller.StudentController;
 import com.mathacademy.controller.TeacherController;
 import com.mathacademy.dto.PageResponse;
 import com.mathacademy.security.SecurityConfig;
+import com.mathacademy.service.AssessmentStatsService;
 import com.mathacademy.service.AssignmentService;
 import com.mathacademy.service.AuditService;
 import com.mathacademy.service.ContactService;
@@ -68,6 +69,7 @@ class SecurityRulesWebMvcTest {
     @MockitoBean ExerciseService exerciseService;
     @MockitoBean QuizService quizService;
     @MockitoBean ExamService examService;
+    @MockitoBean AssessmentStatsService assessmentStatsService;
     @MockitoBean EnrollmentService enrollmentService;
     @MockitoBean SettingsService settingsService;
     @MockitoBean AuditService auditService;

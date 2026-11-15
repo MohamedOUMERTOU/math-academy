@@ -13,8 +13,10 @@ import { timeAgo } from '@/utils/format';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { cardClasses } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
 
 export function AdminMessagesPage() {
+  const { t } = useTranslation(['admin', 'common']);
   const [page, setPage] = useState(0);
   const { data, isLoading, error, refetch } = useContactMessages(page);
   const queryClient = useQueryClient();
@@ -22,10 +24,10 @@ export function AdminMessagesPage() {
 
   return (
     <div>
-      <PageHeader title="Messages de contact" description="Messages envoyés depuis le formulaire de contact." />
+      <PageHeader title={t('messages.title')} description={t('messages.subtitle')} />
       {isLoading && <PageSpinner />}
       {error && <ErrorState error={error} onRetry={() => refetch()} />}
-      {data && data.content.length === 0 && <EmptyState icon={Inbox} title="Aucun message" />}
+      {data && data.content.length === 0 && <EmptyState icon={Inbox} title={t('messages.empty')} />}
       {data && data.content.length > 0 && (
         <>
           <ul className="space-y-3">
@@ -33,19 +35,19 @@ export function AdminMessagesPage() {
               <li key={m.id} className={cn(cardClasses, 'p-5')}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="font-semibold">{m.subject}</p>
-                    <p className="text-sm text-slate-500">{m.name} · <a className="link" href={`mailto:${m.email}`}>{m.email}</a> · {timeAgo(m.createdAt)}</p>
+                    <p className="font-semibold" dir="auto">{m.subject}</p>
+                    <p className="text-sm text-slate-500">{m.name} · <a className="link" dir="ltr" href={`mailto:${m.email}`}>{m.email}</a> · {timeAgo(m.createdAt)}</p>
                   </div>
                   {m.handled ? (
-                    <Badge variant="green">Traité</Badge>
+                    <Badge variant="green">{t('messages.handled')}</Badge>
                   ) : (
                     <div className="flex gap-2">
-                      <a href={`mailto:${m.email}?subject=Re: ${encodeURIComponent(m.subject)}`} className={cn(buttonVariants({ variant: 'outline' }), 'px-3 py-1.5')}><Mail className="size-4" /> Répondre</a>
-                      <Button className="px-3 py-1.5" onClick={() => handled.mutate(m.id)}><Check className="size-4" /> Marquer comme traité</Button>
+                      <a href={`mailto:${m.email}?subject=Re: ${encodeURIComponent(m.subject)}`} className={cn(buttonVariants({ variant: 'outline' }), 'px-3 py-1.5')}><Mail className="size-4" /> {t('messages.reply')}</a>
+                      <Button className="px-3 py-1.5" onClick={() => handled.mutate(m.id)}><Check className="size-4" /> {t('messages.markHandled')}</Button>
                     </div>
                   )}
                 </div>
-                <p className="mt-3 whitespace-pre-line text-sm text-slate-700">{m.message}</p>
+                <p className="mt-3 whitespace-pre-line text-sm text-slate-700" dir="auto">{m.message}</p>
               </li>
             ))}
           </ul>

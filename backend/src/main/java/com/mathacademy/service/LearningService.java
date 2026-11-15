@@ -45,7 +45,7 @@ public class LearningService {
         ProgressService.CurriculumProgress progress = progressService.compute(me.getId(), id);
         EnrollmentStatus status = accessPolicy.accessStatus(c, me).orElse(null);
         return new LearningCurriculumDto(
-                curriculumService.outline(c, CurriculumService.OutlineView.PUBLIC, progress.completedLessonIds()),
+                curriculumService.outline(c, CurriculumService.OutlineView.PUBLIC, progress.states()),
                 status, progress.completedLessons(), progress.totalLessons(), progress.percent(),
                 progress.nextLesson() == null ? null : progress.nextLesson().getId());
     }
@@ -68,13 +68,15 @@ public class LearningService {
         if (student) {
             progressService.touch(me, lesson);
         }
+        ProgressService.LessonCheck check = student ? progressService.check(me.getId(), lesson)
+                : new ProgressService.LessonCheck(false, false, 0, 0);
         return new LessonViewDto(ContentMapper.context(lesson), lesson.getEstimatedMinutes(), content.getVersion(),
                 content.getBodyMarkdown(), content.getPublishedAt(),
                 content.getResources().stream().map(ContentMapper::toResourceDto).toList(),
                 exerciseService.summaries(id, me), quizService.summaries(id, me),
                 previous == null ? null : previous.getId(), previous == null ? null : previous.getTitle(),
                 next == null ? null : next.getId(), next == null ? null : next.getTitle(),
-                student && progressService.isCompleted(me.getId(), id));
+                check.read(), student && check.mastered(), check.assessments(), check.passed());
     }
 
     @PreAuthorize("hasRole('STUDENT')")

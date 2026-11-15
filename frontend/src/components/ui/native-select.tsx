@@ -7,8 +7,8 @@ import { fieldClasses } from './input';
 function NativeSelect({ className, wrapperClassName, ...props }: ComponentProps<'select'> & { wrapperClassName?: string }) {
   return (
     <div className={cn('relative w-full', wrapperClassName)} data-slot="native-select-wrapper">
-      <select data-slot="native-select" className={cn(fieldClasses, 'appearance-none pr-9', className)} {...props} />
-      <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+      <select data-slot="native-select" className={cn(fieldClasses, 'appearance-none pe-9', className)} {...props} />
+      <ChevronDown className="pointer-events-none absolute top-1/2 end-3 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
     </div>
   );
 }

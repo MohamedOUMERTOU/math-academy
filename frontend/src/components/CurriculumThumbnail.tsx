@@ -21,8 +21,8 @@ export function CurriculumThumbnail({ url, title, id, className }: { url: string
       aria-label={title}
     >
       <div className="math-grid absolute inset-0 opacity-40 mix-blend-overlay" aria-hidden />
-      <span className="relative font-serif text-5xl font-bold opacity-90 drop-shadow-sm">{glyphs[id % glyphs.length]}</span>
-      <Sigma className="absolute right-3 bottom-3 size-5 opacity-40" aria-hidden />
+      <span dir="ltr" className="relative font-serif text-5xl font-bold opacity-90 drop-shadow-sm">{glyphs[id % glyphs.length]}</span>
+      <Sigma className="absolute end-3 bottom-3 size-5 opacity-40" aria-hidden />
     </div>
   );
 }

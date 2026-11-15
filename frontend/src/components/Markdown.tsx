@@ -16,7 +16,7 @@ export function normalizeDisplayMath(text: string): string {
  */
 export function Markdown({ children, className, compact }: { children: string; className?: string; compact?: boolean }) {
   return (
-    <div className={cn('math-prose', compact && 'math-prose-compact', className)}>
+    <div dir="auto" className={cn('math-prose', compact && 'math-prose-compact', className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: 'ignore' }]]}

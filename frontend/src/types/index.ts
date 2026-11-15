@@ -94,9 +94,14 @@ export interface LessonNode {
   available: boolean;
   /** Admin view only. */
   workingStatus: ContentStatus | null;
-  /** Student view only. */
+  /** Student view only: the lesson is mastered (counts towards progress). */
   completed: boolean | null;
+  /** Student view only. */
+  state: LessonState | null;
 }
+
+/** MASTERED = the lesson's quizzes and exercises are passed (or, without any, it was marked as read). */
+export type LessonState = 'NOT_STARTED' | 'IN_PROGRESS' | 'MASTERED';
 
 export interface ChapterNode {
   id: number;
@@ -537,7 +542,13 @@ export interface LessonView {
   previousLessonTitle: string | null;
   nextLessonId: number | null;
   nextLessonTitle: string | null;
-  completed: boolean;
+  /** Students: marked as read. */
+  read: boolean;
+  /** Students: counts towards progress. */
+  mastered: boolean;
+  /** Published quizzes + exercises of the lesson, and how many the student passed. */
+  assessments: number;
+  passedAssessments: number;
 }
 
 export interface Progress {
@@ -546,6 +557,7 @@ export interface Progress {
   totalLessons: number;
   progressPercent: number;
   curriculumCompleted: boolean;
+  lessonMastered: boolean;
 }
 
 export interface CurriculumProgress {
@@ -674,4 +686,33 @@ export interface ProblemDetail {
   status?: number;
   detail?: string;
   errors?: Record<string, string>;
+}
+
+/** Question-by-question results of a quiz or exercise (first attempt of each student). */
+export interface AssessmentStats {
+  kind: 'QUIZ' | 'EXERCISE';
+  id: number;
+  title: string;
+  lessonId: number;
+  lessonTitle: string;
+  students: number;
+  attempts: number;
+  averageFirstPct: number | null;
+  passedStudents: number;
+  passPct: number;
+  questions: QuestionStats[];
+}
+
+export interface QuestionStats {
+  id: number;
+  position: number;
+  type: QuestionType;
+  prompt: string;
+  points: number;
+  answered: number;
+  correct: number;
+  successPct: number | null;
+  averagePointsPct: number | null;
+  awaitingCorrection: number;
+  options: { id: number; label: string; correct: boolean; chosen: number; chosenPct: number | null }[];
 }

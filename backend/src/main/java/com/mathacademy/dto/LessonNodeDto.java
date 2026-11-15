@@ -1,5 +1,6 @@
 package com.mathacademy.dto;
 
+import com.mathacademy.enums.LessonState;
 import com.mathacademy.enums.ContentStatus;
 
 /**
@@ -16,5 +17,7 @@ public record LessonNodeDto(
         TeacherSummaryDto teacher,
         boolean available,
         ContentStatus workingStatus,
-        Boolean completed) {
+        /** Students only: MASTERED counts towards progress. */
+        Boolean completed,
+        LessonState state) {
 }

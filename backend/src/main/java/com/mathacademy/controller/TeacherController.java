@@ -1,5 +1,7 @@
 package com.mathacademy.controller;
 
+import com.mathacademy.dto.AssessmentStatsDto;
+import com.mathacademy.service.AssessmentStatsService;
 import com.mathacademy.dto.AssignedLessonDto;
 import com.mathacademy.dto.AttemptResultDto;
 import com.mathacademy.dto.ContentDraftRequest;
@@ -57,6 +59,7 @@ public class TeacherController {
     private final ExerciseService exerciseService;
     private final QuizService quizService;
     private final ExamService examService;
+    private final AssessmentStatsService statsService;
 
     @GetMapping("/dashboard")
     public TeacherDashboardDto dashboard() {
@@ -137,6 +140,18 @@ public class TeacherController {
     }
 
     // ---- quizzes
+    /** Question-by-question results of an exercise (first attempt of each student). */
+    @GetMapping("/exercises/{id}/stats")
+    public AssessmentStatsDto exerciseStats(@PathVariable Long id) {
+        return statsService.exercise(id);
+    }
+
+    /** Question-by-question results of a quiz (first attempt of each student). */
+    @GetMapping("/quizzes/{id}/stats")
+    public AssessmentStatsDto quizStats(@PathVariable Long id) {
+        return statsService.quiz(id);
+    }
+
     @PostMapping("/lessons/{id}/quizzes")
     @ResponseStatus(HttpStatus.CREATED)
     public QuizDto createQuiz(@PathVariable Long id, @Valid @RequestBody QuizRequest request) {

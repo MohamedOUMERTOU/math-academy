@@ -15,11 +15,12 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SelectField, TextField } from '@/components/ui/FormField';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/Toast';
-import { EXAM_KIND_LABELS, EXAM_SESSION_LABELS, formatBytes, levelAndStream } from '@/utils/format';
+import { examKindLabel, examSessionLabel, formatBytes, levelAndStream } from '@/utils/format';
 import type { CurriculumRef, Exam, ExamKind, ExamRequest, ExamSession } from '@/types';
 import { Button } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { useTranslation } from 'react-i18next';
 
 const THIS_YEAR = new Date().getFullYear();
 
@@ -33,6 +34,7 @@ export function TeacherExamsPage() {
   const [editing, setEditing] = useState<Exam | 'new' | null>(null);
   const [toDelete, setToDelete] = useState<Exam | null>(null);
   const toast = useToast();
+  const { t } = useTranslation(['teacher', 'common']);
   const queryClient = useQueryClient();
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: qk.teacherExams });
@@ -44,19 +46,19 @@ export function TeacherExamsPage() {
     mutationFn: ({ exam, kind }: { exam: Exam; kind: 'submit' | 'withdraw' }) =>
       kind === 'submit' ? teacherApi.submitExam(exam.id) : teacherApi.withdrawExam(exam.id),
     onSuccess: (x) => {
-      toast.success(x.status === 'PUBLISHED' ? 'Examen publié' : x.status === 'PENDING' ? 'Examen soumis pour validation' : 'Retour au brouillon');
+      toast.success(x.status === 'PUBLISHED' ? t('exams.published') : x.status === 'PENDING' ? t('exams.submitted') : t('exams.backToDraft'));
       refresh();
     },
     onError,
   });
   const upload = useMutation({
     mutationFn: ({ exam, part, file }: { exam: Exam; part: 'subject' | 'solution'; file: File }) => teacherApi.uploadExamFile(exam.id, part, file),
-    onSuccess: () => { toast.success('Fichier enregistré'); refresh(); },
+    onSuccess: () => { toast.success(t('exams.fileSaved')); refresh(); },
     onError,
   });
   const remove = useMutation({
     mutationFn: (exam: Exam) => teacherApi.deleteExam(exam.id),
-    onSuccess: () => { toast.success('Examen supprimé'); refresh(); },
+    onSuccess: () => { toast.success(t('exams.deleted')); refresh(); },
     onError,
     onSettled: () => setToDelete(null),
   });
@@ -69,20 +71,20 @@ export function TeacherExamsPage() {
   return (
     <div>
       <PageHeader
-        title="Examens nationaux"
-        description="Ajoutez les sujets des examens nationaux et régionaux des années précédentes, avec leur corrigé. Ils sont publiés après validation."
-        actions={<Button disabled={!canCreate} onClick={() => setEditing('new')}><Plus className="size-4" /> Nouvel examen</Button>}
+        title={t('exams.title')}
+        description={t('exams.subtitle')}
+        actions={<Button disabled={!canCreate} onClick={() => setEditing('new')}><Plus className="size-4" /> {t('exams.new')}</Button>}
       />
-      {!canCreate && <p className="mb-6 text-sm text-slate-500">Vous pourrez ajouter des examens dès qu’une leçon d’un programme vous sera attribuée.</p>}
+      {!canCreate && <p className="mb-6 text-sm text-slate-500">{t('exams.cannotCreate')}</p>}
       {list.length === 0 ? (
-        <EmptyState icon={FileText} title="Aucun examen" description="Commencez par l’examen national de l’an dernier, session normale." />
+        <EmptyState icon={FileText} title={t('exams.empty')} description={t('exams.emptyHint')} />
       ) : (
         <ul className="space-y-4">
           {list.map((exam) => (
             <li key={exam.id} className={cn(cardClasses, 'p-5')}>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={exam.kind === 'NATIONAL' ? 'blue' : 'violet'}>{EXAM_KIND_LABELS[exam.kind]}</Badge>
-                <Badge variant={exam.session === 'NORMAL' ? 'green' : 'amber'}>{EXAM_SESSION_LABELS[exam.session]}</Badge>
+                <Badge variant={exam.kind === 'NATIONAL' ? 'blue' : 'violet'}>{examKindLabel(exam.kind)}</Badge>
+                <Badge variant={exam.session === 'NORMAL' ? 'green' : 'amber'}>{examSessionLabel(exam.session)}</Badge>
                 <ContentStatusBadge status={exam.status} />
               </div>
               <p className="mt-2 text-lg font-semibold">{exam.title}</p>
@@ -93,25 +95,25 @@ export function TeacherExamsPage() {
                 </p>
               )}
               <div className="mt-4 grid gap-3 md:grid-cols-2">
-                <FileSlot label="Sujet (PDF)" filename={exam.subjectFilename} size={exam.subjectSizeBytes} locked={exam.status === 'PENDING'}
-                  onFile={(file) => upload.mutate({ exam, part: 'subject', file })} open={<ExamFileButton examId={exam.id} part="subject" label="Ouvrir" disabled={!exam.subjectFilename} />} />
-                <FileSlot label="Corrigé (PDF)" filename={exam.solutionFilename} size={exam.solutionSizeBytes} locked={exam.status === 'PENDING'}
-                  onFile={(file) => upload.mutate({ exam, part: 'solution', file })} open={<ExamFileButton examId={exam.id} part="solution" label="Ouvrir" disabled={!exam.solutionFilename} />} />
+                <FileSlot label={t('exams.subjectPdf')} filename={exam.subjectFilename} size={exam.subjectSizeBytes} locked={exam.status === 'PENDING'}
+                  onFile={(file) => upload.mutate({ exam, part: 'subject', file })} open={<ExamFileButton examId={exam.id} part="subject" label={t('common:buttons.open')} disabled={!exam.subjectFilename} />} />
+                <FileSlot label={t('exams.solutionPdf')} filename={exam.solutionFilename} size={exam.solutionSizeBytes} locked={exam.status === 'PENDING'}
+                  onFile={(file) => upload.mutate({ exam, part: 'solution', file })} open={<ExamFileButton examId={exam.id} part="solution" label={t('common:buttons.open')} disabled={!exam.solutionFilename} />} />
               </div>
-              {exam.solutionVideoUrl && <p className="mt-3 truncate text-sm text-slate-600">Correction vidéo : <a className="link" href={exam.solutionVideoUrl} target="_blank" rel="noopener noreferrer">{exam.solutionVideoUrl}</a></p>}
+              {exam.solutionVideoUrl && <p className="mt-3 truncate text-sm text-slate-600">{t('exams.videoSolution')}<a className="link" href={exam.solutionVideoUrl} target="_blank" rel="noopener noreferrer">{exam.solutionVideoUrl}</a></p>}
               <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
                 {exam.status !== 'PENDING' && (
-                  <Button variant="ghost" className="px-2 py-1 text-sm" onClick={() => setEditing(exam)}><Pencil className="size-4" /> Modifier</Button>
+                  <Button variant="ghost" className="px-2 py-1 text-sm" onClick={() => setEditing(exam)}><Pencil className="size-4" /> {t('common:buttons.edit')}</Button>
                 )}
                 {(exam.status === 'DRAFT' || exam.status === 'REJECTED') && (
                   <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={!exam.subjectFilename || action.isPending}
-                    onClick={() => action.mutate({ exam, kind: 'submit' })}><Send className="size-4" /> Soumettre</Button>
+                    onClick={() => action.mutate({ exam, kind: 'submit' })}><Send className="size-4" /> {t('common:buttons.submit')}</Button>
                 )}
                 {exam.status === 'PENDING' && (
-                  <Button variant="ghost" className="px-2 py-1 text-sm" onClick={() => action.mutate({ exam, kind: 'withdraw' })}><Undo2 className="size-4" /> Retirer</Button>
+                  <Button variant="ghost" className="px-2 py-1 text-sm" onClick={() => action.mutate({ exam, kind: 'withdraw' })}><Undo2 className="size-4" /> {t('workspace.withdraw')}</Button>
                 )}
                 {exam.status !== 'PENDING' && (
-                  <Button variant="ghost" className="px-2 py-1 text-sm text-red-600 hover:bg-red-50" onClick={() => setToDelete(exam)}><Trash2 className="size-4" /> Supprimer</Button>
+                  <Button variant="ghost" className="px-2 py-1 text-sm text-red-600 hover:bg-red-50" onClick={() => setToDelete(exam)}><Trash2 className="size-4" /> {t('common:buttons.delete')}</Button>
                 )}
               </div>
             </li>
@@ -125,9 +127,9 @@ export function TeacherExamsPage() {
       )}
       <ConfirmDialog
         open={toDelete != null}
-        title="Supprimer cet examen ?"
-        message={`« ${toDelete?.title} » ne sera plus visible.`}
-        confirmLabel="Supprimer"
+        title={t('exams.deleteTitle')}
+        message={t('exams.deleteMessage', { title: toDelete?.title ?? '' })}
+        confirmLabel={t('common:buttons.delete')}
         loading={remove.isPending}
         onConfirm={() => toDelete && remove.mutate(toDelete)}
         onCancel={() => setToDelete(null)}
@@ -140,10 +142,11 @@ function FileSlot({ label, filename, size, locked, onFile, open }: {
   label: string; filename: string | null; size: number | null; locked: boolean; onFile: (file: File) => void; open: ReactNode;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const { t } = useTranslation(['teacher', 'common']);
   return (
     <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
       <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">{label}</p>
-      <p className="mt-1 truncate text-sm">{filename ? <>{filename} <span className="text-slate-400">{formatBytes(size)}</span></> : <span className="text-slate-400">Aucun fichier</span>}</p>
+      <p className="mt-1 truncate text-sm">{filename ? <>{filename} <span className="text-slate-400">{formatBytes(size)}</span></> : <span className="text-slate-400">{t('exams.noFile')}</span>}</p>
       <input ref={input} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => {
         const f = e.target.files?.[0];
         if (f) onFile(f);
@@ -151,7 +154,7 @@ function FileSlot({ label, filename, size, locked, onFile, open }: {
       }} />
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={locked} onClick={() => input.current?.click()}>
-          <FileUp className="size-4" /> {filename ? 'Remplacer' : 'Ajouter'}
+          <FileUp className="size-4" /> {filename ? t('exams.replace') : t('common:buttons.add')}
         </Button>
         {filename && open}
       </div>
@@ -166,6 +169,7 @@ function ExamModal({ exam, curricula, onClose, onSaved }: {
   onSaved: () => void;
 }) {
   const [curriculumId, setCurriculumId] = useState<number>(exam?.curriculumId ?? curricula[0]?.id ?? 0);
+  const { t } = useTranslation(['teacher', 'common']);
   const [form, setForm] = useState<ExamRequest>({
     kind: exam?.kind ?? 'NATIONAL',
     year: exam?.year ?? THIS_YEAR - 1,
@@ -178,32 +182,32 @@ function ExamModal({ exam, curricula, onClose, onSaved }: {
     onSuccess: onSaved,
   });
   return (
-    <Modal open onClose={onClose} title={exam ? 'Modifier l’examen' : 'Nouvel examen'}
-      description="Les fichiers PDF (sujet et corrigé) s’ajoutent ensuite depuis la liste."
+    <Modal open onClose={onClose} title={exam ? t('exams.edit') : t('exams.new')}
+      description={t('exams.filesLater')}
       footer={<>
-        <Button variant="outline" onClick={onClose}>Annuler</Button>
+        <Button variant="outline" onClick={onClose}>{t('common:buttons.cancel')}</Button>
         <Button disabled={save.isPending || !curriculumId} onClick={() => save.mutate()}>
-          {save.isPending ? 'Enregistrement…' : 'Enregistrer'}
+          {save.isPending ? t('common:buttons.saving') : t('common:buttons.save')}
         </Button>
       </>}>
       <div className="space-y-4">
         {!exam && (
-          <SelectField label="Programme" value={curriculumId} onChange={(e) => setCurriculumId(Number(e.target.value))}>
+          <SelectField label={t('common:labels.programme')} value={curriculumId} onChange={(e) => setCurriculumId(Number(e.target.value))}>
             {curricula.map((c) => <option key={c.id} value={c.id}>{c.title} — {levelAndStream(c.level, c.stream)}</option>)}
           </SelectField>
         )}
         <div className="grid gap-4 sm:grid-cols-3">
-          <SelectField label="Type" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as ExamKind })}>
-            <option value="NATIONAL">National</option><option value="REGIONAL">Régional</option>
+          <SelectField label={t('common:labels.type')} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as ExamKind })}>
+            <option value="NATIONAL">{t('exams.national')}</option><option value="REGIONAL">{t('exams.regional')}</option>
           </SelectField>
-          <TextField label="Année" type="number" min={1990} max={2100} value={form.year} onChange={(e) => setForm({ ...form, year: Number(e.target.value) })} />
-          <SelectField label="Session" value={form.session} onChange={(e) => setForm({ ...form, session: e.target.value as ExamSession })}>
-            <option value="NORMAL">Normale</option><option value="MAKEUP">Rattrapage</option>
+          <TextField label={t('common:labels.year')} type="number" min={1990} max={2100} value={form.year} onChange={(e) => setForm({ ...form, year: Number(e.target.value) })} />
+          <SelectField label={t('common:labels.session')} value={form.session} onChange={(e) => setForm({ ...form, session: e.target.value as ExamSession })}>
+            <option value="NORMAL">{t('exams.normal')}</option><option value="MAKEUP">{t('exams.makeup')}</option>
           </SelectField>
         </div>
-        <TextField label="Titre (facultatif)" placeholder="Généré automatiquement : Examen national 2024 – session normale"
+        <TextField label={t('exams.titleOptional')} placeholder={t('exams.titlePlaceholder')}
           value={form.title ?? ''} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-        <TextField label="Lien de la correction vidéo (facultatif)" placeholder="https://www.youtube.com/watch?v=…"
+        <TextField label={t('exams.videoLink')} dir="ltr" placeholder="https://www.youtube.com/watch?v=…"
           value={form.solutionVideoUrl ?? ''} onChange={(e) => setForm({ ...form, solutionVideoUrl: e.target.value })} />
         <InlineError message={save.error ? errorMessage(save.error) : null} />
       </div>

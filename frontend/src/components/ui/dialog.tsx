@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { CloseLabel } from './close-label';
 
 function Dialog(props: ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
@@ -47,9 +48,9 @@ function DialogContent({
       >
         {children}
         {showCloseButton && (
-          <DialogPrimitive.Close className="absolute top-4 right-4 rounded-lg p-1.5 text-slate-500 transition hover:bg-accent hover:text-slate-900 focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none">
+          <DialogPrimitive.Close className="absolute top-4 end-4 rounded-lg p-1.5 text-slate-500 transition hover:bg-accent hover:text-slate-900 focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none">
             <X className="size-5" />
-            <span className="sr-only">Fermer</span>
+            <span className="sr-only"><CloseLabel /></span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
@@ -58,7 +59,7 @@ function DialogContent({
 }
 
 function DialogHeader({ className, ...props }: ComponentProps<'div'>) {
-  return <div data-slot="dialog-header" className={cn('border-b border-slate-100 px-6 py-4 pr-14', className)} {...props} />;
+  return <div data-slot="dialog-header" className={cn('border-b border-slate-100 px-6 py-4 pe-14', className)} {...props} />;
 }
 
 function DialogBody({ className, ...props }: ComponentProps<'div'>) {

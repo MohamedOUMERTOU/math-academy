@@ -1,10 +1,11 @@
-import { expect, snap, test, visit } from './fixtures';
+import { expect, expectNoHorizontalOverflow, snap, test, visit } from './fixtures';
 
 test.describe('espace élève', () => {
   test('tableau de bord, programmes et leçon', async ({ page }) => {
     await visit(page, '/student', /Bonjour Sara/);
     // The activity feed is built by the API: it must be French too
     await expect(page.getByRole('main')).not.toContainText(/Completed|Enrollment in|Opened lesson|Status:/);
+    await expectNoHorizontalOverflow(page);
     await snap(page, 'eleve-tableau-de-bord');
 
     await page.getByRole('navigation', { name: 'Espace' }).getByRole('link', { name: 'Mes programmes' }).click();

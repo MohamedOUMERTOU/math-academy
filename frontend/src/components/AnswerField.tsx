@@ -4,6 +4,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cardClasses } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { countLabel } from '@/utils/format';
+import { useTranslation } from 'react-i18next';
 
 /** Student input for one question; the prompt is rendered with KaTeX. */
 export function AnswerField({ index, question: q, value, onChange }: {
@@ -12,19 +14,20 @@ export function AnswerField({ index, question: q, value, onChange }: {
   value: AnswerInput;
   onChange: (answer: AnswerInput) => void;
 }) {
+  const { t } = useTranslation();
   const selected = value.selectedOptionIds ?? [];
   const toggle = (id: number, single: boolean) =>
     onChange({ ...value, selectedOptionIds: single ? [id] : selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id] });
 
   return (
     <fieldset className={cn(cardClasses, 'p-5')}>
-      <legend className="sr-only">Question {index + 1}</legend>
+      <legend className="sr-only">{t('answer.question', { number: index + 1 })}</legend>
       <div className="mb-3 flex items-start gap-3">
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-50 text-sm font-bold text-brand-700">{index + 1}</span>
         <div className="min-w-0 flex-1"><Markdown compact>{q.prompt}</Markdown></div>
-        <span className="shrink-0 text-xs font-medium text-slate-400">{Number(q.points)} pt{Number(q.points) > 1 ? 's' : ''}</span>
+        <span className="shrink-0 text-xs font-medium text-slate-400">{countLabel('points', Number(q.points))}</span>
       </div>
-      <div className="pl-11">
+      <div className="ps-11">
         {(q.type === 'MULTIPLE_CHOICE' || q.type === 'TRUE_FALSE') && (
           <ul className="space-y-2">
             {q.options.map((o) => {
@@ -40,22 +43,22 @@ export function AnswerField({ index, question: q, value, onChange }: {
                 </li>
               );
             })}
-            {q.type === 'MULTIPLE_CHOICE' && <li className="text-xs text-slate-500">Cochez toutes les bonnes réponses.</li>}
+            {q.type === 'MULTIPLE_CHOICE' && <li className="text-xs text-slate-500">{t('answer.tickAll')}</li>}
           </ul>
         )}
         {q.type === 'NUMERIC' && (
-          <Input type="number" step="any" className="max-w-xs" aria-label={`Réponse à la question ${index + 1}`}
+          <Input type="number" step="any" className="max-w-xs" aria-label={t('answer.answerTo', { number: index + 1 })}
             value={value.numeric ?? ''} onChange={(e) => onChange({ ...value, numeric: e.target.value === '' ? null : Number(e.target.value) })} />
         )}
         {q.type === 'EXPRESSION' && (
           <div>
-            <Input className="max-w-md font-mono" aria-label={`Réponse à la question ${index + 1}`} placeholder="ex. 2x^2 + 3x - 1"
+            <Input className="max-w-md font-mono" aria-label={t('answer.answerTo', { number: index + 1 })} placeholder={t('answer.expressionPlaceholder')} dir="ltr"
               value={value.text ?? ''} onChange={(e) => onChange({ ...value, text: e.target.value })} />
-            <p className="mt-1.5 text-xs text-slate-500">Utilisez ^ pour les puissances, * (ou rien) pour les produits, sqrt(), sin(), pi.</p>
+            <p className="mt-1.5 text-xs text-slate-500">{t('answer.expressionHelp')}</p>
           </div>
         )}
         {q.type === 'TEXT' && (
-          <Textarea rows={4} aria-label={`Réponse à la question ${index + 1}`} placeholder="Votre réponse (formules entre $…$)"
+          <Textarea rows={4} aria-label={t('answer.answerTo', { number: index + 1 })} placeholder={t('answer.textPlaceholder')} dir="auto"
             value={value.text ?? ''} onChange={(e) => onChange({ ...value, text: e.target.value })} />
         )}
       </div>

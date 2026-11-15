@@ -14,13 +14,15 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/Toast';
 import { ResultsTable } from './StudentResultsPage';
-import { DIFFICULTY_LABELS, DIFFICULTY_TONE } from '@/utils/format';
+import { difficultyLabel, DIFFICULTY_TONE } from '@/utils/format';
 import type { AnswerInput } from '@/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { useTranslation } from 'react-i18next';
 
 export function ExercisePage() {
+  const { t } = useTranslation(['student', 'common']);
   const id = Number(useParams().exerciseId);
   const { data, isLoading, error, refetch } = useStudentExercise(id);
   const { hasRole } = useAuth();
@@ -42,8 +44,8 @@ export function ExercisePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <Link to={`/student/lessons/${data.lessonId}`} className={cn(buttonVariants({ variant: 'ghost' }), '-ml-3 text-sm')}><ArrowLeft className="size-4" /> {data.lessonTitle}</Link>
-      <PageHeader title={data.title} actions={<Badge variant={DIFFICULTY_TONE[data.difficulty]}>{DIFFICULTY_LABELS[data.difficulty]}</Badge>} />
+      <Link to={`/student/lessons/${data.lessonId}`} className={cn(buttonVariants({ variant: 'ghost' }), '-ms-3 text-sm')}><ArrowLeft className="size-4 rtl:-scale-x-100" /> {data.lessonTitle}</Link>
+      <PageHeader title={data.title} actions={<Badge variant={DIFFICULTY_TONE[data.difficulty]}>{difficultyLabel(data.difficulty)}</Badge>} />
       {data.instructions && <Card className="p-5"><Markdown compact>{data.instructions}</Markdown></Card>}
       <form
         className="space-y-4"
@@ -55,13 +57,13 @@ export function ExercisePage() {
         ))}
         {hasRole('STUDENT') ? (
           <Button type="submit" disabled={submit.isPending}>
-            <Send className="size-4" /> {submit.isPending ? 'Envoi…' : 'Envoyer mes réponses'}
+            <Send className="size-4" /> {submit.isPending ? t('common:buttons.sending') : t('exercise.submit')}
           </Button>
-        ) : <p className="text-sm text-slate-500">Aperçu : seuls les élèves peuvent envoyer des réponses.</p>}
+        ) : <p className="text-sm text-slate-500">{t('exercise.previewOnly')}</p>}
       </form>
       {data.attempts.length > 0 && (
         <section>
-          <h2 className="mb-3 text-lg font-bold">Mes tentatives précédentes</h2>
+          <h2 className="mb-3 text-lg font-bold">{t('exercise.previousAttempts')}</h2>
           <ResultsTable results={data.attempts} />
         </section>
       )}

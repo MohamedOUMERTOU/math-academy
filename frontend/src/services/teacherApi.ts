@@ -1,8 +1,5 @@
 import { api } from './api';
-import type {
-  AssignedLesson, AttemptResult, CorrectionQueueItem, CurriculumRef, Exam, ExamRequest, Exercise, ExerciseRequest, LessonContent, LessonWorkspace, Page, Quiz,
-  QuizRequest, Resource, ResourceType, TeacherDashboard,
-} from '@/types';
+import type { AssessmentStats, AssignedLesson, AttemptResult, CorrectionQueueItem, CurriculumRef, Exam, ExamRequest, Exercise, ExerciseRequest, LessonContent, LessonWorkspace, Page, Quiz, QuizRequest, Resource, ResourceType, TeacherDashboard } from '@/types';
 
 export const teacherApi = {
   dashboard: () => api.get<TeacherDashboard>('/api/teacher/dashboard').then((r) => r.data),
@@ -46,6 +43,10 @@ export const teacherApi = {
   submitQuiz: (id: number) => api.post<Quiz>(`/api/teacher/quizzes/${id}/submit`).then((r) => r.data),
   withdrawQuiz: (id: number) => api.post<Quiz>(`/api/teacher/quizzes/${id}/withdraw`).then((r) => r.data),
   deleteQuiz: (id: number) => api.delete(`/api/teacher/quizzes/${id}`),
+
+  // results question by question (first attempt of each student)
+  stats: (kind: 'quizzes' | 'exercises', id: number) =>
+    api.get<AssessmentStats>(`/api/teacher/${kind}/${id}/stats`).then((r) => r.data),
 
   // past exams
   curricula: () => api.get<CurriculumRef[]>('/api/teacher/curricula').then((r) => r.data),

@@ -8,9 +8,11 @@ import { PageSpinner } from '@/components/ui/Spinner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useTranslation } from 'react-i18next';
 
 /** Result of an exercise or quiz attempt ({@code kind} comes from the route). */
 export function AttemptResultPage({ kind }: { kind: 'EXERCISE' | 'QUIZ' }) {
+  const { t } = useTranslation(['student', 'common']);
   const id = Number(useParams().attemptId);
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['student', 'attempt', kind, id],
@@ -21,13 +23,13 @@ export function AttemptResultPage({ kind }: { kind: 'EXERCISE' | 'QUIZ' }) {
   if (error || !data) return <ErrorState error={error} onRetry={() => refetch()} />;
   return (
     <div className="mx-auto max-w-3xl">
-      <Link to={`/student/lessons/${data.lessonId}`} className={cn(buttonVariants({ variant: 'ghost' }), '-ml-3 mb-4 text-sm')}><ArrowLeft className="size-4" /> Retour à la leçon</Link>
+      <Link to={`/student/lessons/${data.lessonId}`} className={cn(buttonVariants({ variant: 'ghost' }), '-ms-3 mb-4 text-sm')}><ArrowLeft className="size-4 rtl:-scale-x-100" /> {t('attempt.backToLesson')}</Link>
       <PageHeader
         title={data.itemTitle}
-        description={kind === 'QUIZ' ? 'Résultat du quiz' : 'Correction de l’exercice'}
+        description={kind === 'QUIZ' ? t('attempt.quizResult') : t('attempt.exerciseCorrection')}
         actions={
           <Link to={kind === 'QUIZ' ? `/student/quizzes/${data.itemId}` : `/student/exercises/${data.itemId}`} className={buttonVariants({ variant: 'outline' })}>
-            Recommencer
+            {t('attempt.retry')}
           </Link>
         }
       />

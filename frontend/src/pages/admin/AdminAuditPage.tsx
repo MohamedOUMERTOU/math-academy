@@ -12,10 +12,14 @@ import { formatDateTime } from '@/utils/format';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
+import { useTranslation } from 'react-i18next';
 
-const ENTITY_TYPES = ['Curriculum', 'Category', 'Chapter', 'Lesson', 'LessonContent', 'Exercise', 'Quiz', 'Exam', 'Enrollment', 'UserProfile', 'PlatformSetting'];
+const ENTITY_TYPES: string[] = ['Curriculum', 'Category', 'Chapter', 'Lesson', 'LessonContent', 'Exercise', 'Quiz', 'Exam', 'Enrollment', 'UserProfile', 'PlatformSetting'];
+type EntityType = 'Curriculum' | 'Category' | 'Chapter' | 'Lesson' | 'LessonContent' | 'Exercise' | 'Quiz' | 'Exam' | 'Enrollment' | 'UserProfile' | 'PlatformSetting';
 
 export function AdminAuditPage() {
+  const { t } = useTranslation(['admin', 'common']);
+  const entityLabel = (type: string) => (ENTITY_TYPES.includes(type) ? t(`audit.entities.${type as EntityType}`) : type);
   const [entityType, setEntityType] = useState('');
   const [action, setAction] = useState('');
   const [page, setPage] = useState(0);
@@ -24,27 +28,27 @@ export function AdminAuditPage() {
 
   return (
     <div>
-      <PageHeader title="Journal d’audit" description="Toutes les modifications du programme, des contenus, des inscriptions, des rôles et des paramètres. Les entrées ne peuvent pas être modifiées." />
-      <Card className="mb-6 grid gap-3 p-4 sm:grid-cols-[1fr_14rem]">
+      <PageHeader title={t('audit.title')} description={t('audit.subtitle')} />
+      <Card className="mb-6 grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
         <label className="relative">
-          <span className="sr-only">Action</span>
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
-          <Input className="pl-9" placeholder="Action, ex. APPROVED" value={action} onChange={(e) => { setAction(e.target.value); setPage(0); }} />
+          <span className="sr-only">{t('audit.action')}</span>
+          <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-slate-400" />
+          <Input className="ps-9" dir="ltr" placeholder={t('audit.actionPlaceholder')} value={action} onChange={(e) => { setAction(e.target.value); setPage(0); }} />
         </label>
-        <NativeSelect aria-label="Type d’élément" value={entityType} onChange={(e) => { setEntityType(e.target.value); setPage(0); }}>
-          <option value="">Tous les éléments</option>
+        <NativeSelect aria-label={t('audit.entityType')} value={entityType} onChange={(e) => { setEntityType(e.target.value); setPage(0); }}>
+          <option value="">{t('audit.allEntities')}</option>
           {ENTITY_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
         </NativeSelect>
       </Card>
       {isLoading && <PageSpinner />}
       {error && <ErrorState error={error} onRetry={() => refetch()} />}
-      {data && data.content.length === 0 && <EmptyState icon={ScrollText} title="Aucune entrée" />}
+      {data && data.content.length === 0 && <EmptyState icon={ScrollText} title={t('audit.empty')} />}
       {data && data.content.length > 0 && (
         <>
           <Card className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-sm">
+            <table className="w-full min-w-[820px] text-start text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500 uppercase">
-                <tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Auteur</th><th className="px-4 py-3">Action</th><th className="px-4 py-3">Élément</th><th className="px-4 py-3">Détails</th></tr>
+                <tr><th className="px-4 py-3">{t('audit.date')}</th><th className="px-4 py-3">{t('audit.author')}</th><th className="px-4 py-3">{t('audit.action')}</th><th className="px-4 py-3">{t('audit.item')}</th><th className="px-4 py-3">{t('audit.details')}</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {data.content.map((e) => (
@@ -52,8 +56,8 @@ export function AdminAuditPage() {
                     <td className="px-4 py-3 whitespace-nowrap text-slate-500">{formatDateTime(e.occurredAt)}</td>
                     <td className="px-4 py-3">{e.actorName ?? <span className="text-slate-400">{e.actorKeycloakId}</span>}</td>
                     <td className="px-4 py-3"><Badge variant="blue">{e.action}</Badge></td>
-                    <td className="px-4 py-3">{e.entityType}{e.entityId != null && <span className="text-slate-400"> #{e.entityId}</span>}</td>
-                    <td className="px-4 py-3"><code className="text-xs break-all text-slate-600">{e.details ? JSON.stringify(e.details) : ''}</code></td>
+                    <td className="px-4 py-3">{entityLabel(e.entityType)}{e.entityId != null && <span className="text-slate-400"> #{e.entityId}</span>}</td>
+                    <td className="px-4 py-3"><code className="text-xs break-all text-slate-600" dir="ltr">{e.details ? JSON.stringify(e.details) : ''}</code></td>
                   </tr>
                 ))}
               </tbody>

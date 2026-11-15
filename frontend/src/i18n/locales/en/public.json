@@ -1,0 +1,142 @@
+{
+  "home": {
+    "badge": "Private mathematics school",
+    "titleStart": "Maths, ",
+    "titleHighlight": "finally clear.",
+    "intro": "Programmes that follow the Moroccan system, from middle school to the 2nd year Bac, by level and stream. Lessons, exercises, quizzes and solved national exams.",
+    "chooseLevel": "Choose my level",
+    "createAccount": "Create a free account",
+    "statStudents": "Students",
+    "statCurricula": "Programmes",
+    "statTeachers": "Teachers",
+    "demoLesson": "Lesson 2 · Derivatives",
+    "demoProgress": "67 % of the programme done",
+    "demoExam": "National exam 2024",
+    "demoExamHint": "Paper and solution available",
+    "levelsEyebrow": "Moroccan system",
+    "levelsTitle": "Find your level and stream",
+    "allLevels": "All levels →",
+    "featuredEyebrow": "Featured",
+    "featuredTitle": "Featured programmes",
+    "allCurricula": "All programmes →",
+    "featuredEmpty": "Programmes are coming soon",
+    "featuredEmptyHint": "The academy is preparing the first programmes.",
+    "whyEyebrow": "Why Math Academy",
+    "whyTitle": "A complete teaching approach",
+    "benefits": {
+      "understand": {
+        "title": "Understand, don’t memorise",
+        "text": "Each lesson builds intuition first, then rigour, with worked examples at every step."
+      },
+      "exercises": {
+        "title": "Solved exercises and quizzes",
+        "text": "Answers are graded instantly, and your written answers are graded by the teacher."
+      },
+      "exams": {
+        "title": "National exams",
+        "text": "National and regional exam papers from previous years, with their solutions."
+      },
+      "progress": {
+        "title": "Visible progress",
+        "text": "A lesson counts once its exercises and quizzes are passed: progress measures what is really learnt."
+      }
+    },
+    "teamEyebrow": "Our team",
+    "teamTitle": "Our teachers",
+    "teamEmpty": "Our teachers will be introduced soon.",
+    "lessonsTaught_one": "{{count}} lesson taught",
+    "lessonsTaught_other": "{{count}} lessons taught",
+    "testimonialsTitle": "What they say",
+    "testimonials": {
+      "salma": {
+        "name": "Salma, 2nd year Bac Economics",
+        "text": "Probability finally makes sense. The exercises are exactly at exam level."
+      },
+      "karim": {
+        "name": "Karim, parent",
+        "text": "My son tracks his own progress. The structure really makes a difference."
+      },
+      "ines": {
+        "name": "Inès, 1st year Bac",
+        "text": "The timed quizzes taught me to manage my time before tests."
+      }
+    },
+    "ctaTitle": "Start today",
+    "ctaText": "Create your free student account and request a place in a programme in minutes.",
+    "ctaAccount": "Create my account",
+    "ctaLevels": "See the levels"
+  },
+  "about": {
+    "title": "About Math Academy",
+    "intro": "Founded in Rabat by mathematics teachers, Math Academy supports students from primary school to university with programmes structured on the Moroccan system and a demanding yet caring approach.",
+    "values": {
+      "mission": {
+        "title": "Our mission",
+        "text": "Give every student the method and confidence to succeed in maths, whatever their starting level."
+      },
+      "method": {
+        "title": "Our method",
+        "text": "Short lessons, concrete examples, step-by-step exercises and regular follow-up from teachers."
+      },
+      "commitment": {
+        "title": "Our commitment",
+        "text": "Teachers approved by the academy and transparent follow-up for students and parents."
+      }
+    },
+    "team": "The teaching team",
+    "defaultBio": "Mathematics teacher",
+    "teachWithUs": "Would you like to teach with us? <link>Contact us</link> or create an account and request the teacher role from your profile."
+  },
+  "contact": {
+    "title": "Contact us",
+    "intro": "A question about a programme, an enrollment or a payment? Our team replies within one working day.",
+    "address": "Avenue Mohammed V, Rabat, Morocco",
+    "hours": "Mon–Sat, 9 am–7 pm",
+    "sentTitle": "Message sent",
+    "sentText": "Thank you! We will get back to you shortly.",
+    "sendAnother": "Send another message",
+    "fullName": "Full name",
+    "subject": "Subject",
+    "send": "Send message",
+    "errors": {
+      "name": "Please enter your name",
+      "email": "Please enter a valid email",
+      "subject": "Please enter a subject",
+      "message": "Your message is too short",
+      "tooLong": "Text too long"
+    }
+  },
+  "levels": {
+    "eyebrow": "Moroccan education system",
+    "title": "Levels and streams",
+    "intro": "Choose your level, then your stream, to find the matching maths programme: lessons, exercises, quizzes and solved national exams."
+  },
+  "catalog": {
+    "eyebrow": "Programmes",
+    "all": "All programmes",
+    "intro": "Each programme follows the official split into categories, chapters and lessons. Once the academy approves your enrollment, you get the lessons, exercises, quizzes and solved exams.",
+    "searchPlaceholder": "Search for a programme",
+    "allLevels": "All levels",
+    "allStreams": "All streams",
+    "noStream": "No stream at this level",
+    "empty": "No programme found",
+    "emptyHint": "Try another level, stream or search."
+  },
+  "curriculum": {
+    "requestSent": "Request sent. The academy will review it shortly.",
+    "loginToEnroll": "Sign in to enroll",
+    "studentsOnly": "Sign in with a student account to enroll.",
+    "pending": "Your request is waiting for the academy’s approval.",
+    "enroll": "Request enrollment",
+    "tabProgramme": "Programme",
+    "tabExams": "National exams",
+    "examsLocked": "Papers and solutions are for students enrolled in this programme.",
+    "approvalNote": "Every enrollment is approved by the academy before the lessons open."
+  },
+  "status": {
+    "notFoundTitle": "This page does not exist",
+    "notFoundText": "Like a division by zero, it is undefined.",
+    "forbiddenTitle": "Restricted access",
+    "forbiddenText": "Your account does not have the role this page requires. If an administrator has just approved your request, sign out and sign in again."
+  }
+}

@@ -19,26 +19,28 @@ import type { Enrollment } from '@/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { useTranslation } from 'react-i18next';
 
 export function StudentCurriculaPage() {
   const { data, isLoading, error, refetch } = useMyEnrollments();
   const [toCancel, setToCancel] = useState<Enrollment | null>(null);
   const toast = useToast();
   const queryClient = useQueryClient();
+  const { t } = useTranslation(['student', 'common']);
   const cancel = useMutation({
     mutationFn: (e: Enrollment) => learningApi.cancel(e.id),
-    onSuccess: () => { toast.success('Inscription annulée'); void queryClient.invalidateQueries({ queryKey: ['student'] }); },
+    onSuccess: () => { toast.success(t('curricula.cancelled')); void queryClient.invalidateQueries({ queryKey: ['student'] }); },
     onError: (e) => toast.error(errorMessage(e)),
     onSettled: () => setToCancel(null),
   });
 
   return (
     <div>
-      <PageHeader title="Mes programmes" description="Vos inscriptions et leur statut." actions={<Link to="/niveaux" className={buttonVariants({ variant: 'outline' })}>Parcourir les programmes</Link>} />
+      <PageHeader title={t('curricula.title')} description={t('curricula.subtitle')} actions={<Link to="/niveaux" className={buttonVariants({ variant: 'outline' })}>{t('curricula.browse')}</Link>} />
       {isLoading && <PageSpinner />}
       {error && <ErrorState error={error} onRetry={() => refetch()} />}
       {data && data.content.length === 0 && (
-        <EmptyState icon={BookOpen} title="Aucune inscription" action={<Link to="/niveaux" className={buttonVariants()}>Trouver un programme</Link>} />
+        <EmptyState icon={BookOpen} title={t('curricula.empty')} action={<Link to="/niveaux" className={buttonVariants()}>{t('curricula.find')}</Link>} />
       )}
       <ul className="grid gap-5 md:grid-cols-2">
         {data?.content.map((e) => {
@@ -51,18 +53,18 @@ export function StudentCurriculaPage() {
                   <h2 className="font-bold">{e.curriculumTitle}</h2>
                   <EnrollmentStatusBadge status={e.status} />
                 </div>
-                <p className="mt-1 text-xs text-slate-500">Demandée le {formatDate(e.createdAt)}{e.activatedAt ? ` · validée le ${formatDate(e.activatedAt)}` : ''}</p>
-                {e.decisionNote && <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">{e.decisionNote}</p>}
+                <p className="mt-1 text-xs text-slate-500">{t('curricula.requestedOn', { date: formatDate(e.createdAt) })}{e.activatedAt ? t('curricula.approvedOn', { date: formatDate(e.activatedAt) }) : ''}</p>
+                {e.decisionNote && <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600" dir="auto">{e.decisionNote}</p>}
                 {open && (
                   <div className="mt-4 flex items-center gap-3">
                     <ProgressBar value={e.progressPercent} />
-                    <span className="w-12 text-right text-sm font-semibold">{e.progressPercent}%</span>
+                    <span className="shrink-0 text-end text-sm font-semibold whitespace-nowrap">{e.progressPercent}&nbsp;%</span>
                   </div>
                 )}
                 <div className="mt-auto flex gap-2 pt-5">
-                  {open && <Link to={`/student/curricula/${e.curriculumId}`} className={buttonVariants()}><PlayCircle className="size-4" /> Ouvrir</Link>}
+                  {open && <Link to={`/student/curricula/${e.curriculumId}`} className={buttonVariants()}><PlayCircle className="size-4" /> {t('common:buttons.open')}</Link>}
                   {(e.status === 'PENDING' || e.status === 'ACTIVE') && (
-                    <Button variant="ghost" className="text-red-600 hover:bg-red-50" onClick={() => setToCancel(e)}>Annuler</Button>
+                    <Button variant="ghost" className="text-red-600 hover:bg-red-50" onClick={() => setToCancel(e)}>{t('common:buttons.cancel')}</Button>
                   )}
                 </div>
               </div>
@@ -72,9 +74,9 @@ export function StudentCurriculaPage() {
       </ul>
       <ConfirmDialog
         open={toCancel != null}
-        title="Annuler cette inscription ?"
-        message={`« ${toCancel?.curriculumTitle} » : il faudra une nouvelle validation pour revenir.`}
-        confirmLabel="Annuler l’inscription"
+        title={t('curricula.cancelTitle')}
+        message={t('curricula.cancelMessage', { title: toCancel?.curriculumTitle ?? '' })}
+        confirmLabel={t('curricula.cancelConfirm')}
         loading={cancel.isPending}
         onConfirm={() => toCancel && cancel.mutate(toCancel)}
         onCancel={() => setToCancel(null)}

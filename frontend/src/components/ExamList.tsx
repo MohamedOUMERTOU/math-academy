@@ -6,11 +6,12 @@ import { errorMessage } from '@/services/api';
 import { useToast } from './ui/Toast';
 import { Badge } from './ui/badge';
 import { EmptyState } from './ui/EmptyState';
-import { EXAM_KIND_LABELS, EXAM_SESSION_LABELS } from '@/utils/format';
+import { examKindLabel, examSessionLabel } from '@/utils/format';
 import { openSignedUrl } from '@/utils/openSignedUrl';
 import { Button } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { useTranslation } from 'react-i18next';
 
 type Part = 'subject' | 'solution' | 'video';
 
@@ -20,6 +21,7 @@ type Part = 'subject' | 'solution' | 'video';
  */
 export function ExamList({ exams, canOpen, lockedHint }: { exams: ExamSummary[]; canOpen: boolean; lockedHint?: string }) {
   const toast = useToast();
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
 
   const open = (id: number, part: Part) => {
@@ -28,7 +30,7 @@ export function ExamList({ exams, canOpen, lockedHint }: { exams: ExamSummary[];
   };
 
   if (exams.length === 0) {
-    return <EmptyState icon={FileText} title="Aucun examen pour le moment" description="Les sujets des années précédentes seront ajoutés par les enseignants." />;
+    return <EmptyState icon={FileText} title={t('exams.empty')} description={t('exams.emptyHint')} />;
   }
   const years = [...new Set(exams.map((e) => e.year))].sort((a, b) => b - a);
   return (
@@ -45,23 +47,23 @@ export function ExamList({ exams, canOpen, lockedHint }: { exams: ExamSummary[];
             {exams.filter((e) => e.year === year).map((e) => (
               <li key={e.id} className={cn(cardClasses, 'flex flex-col gap-3 p-4')}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={e.kind === 'NATIONAL' ? 'blue' : 'violet'}>{EXAM_KIND_LABELS[e.kind]}</Badge>
-                  <Badge variant={e.session === 'NORMAL' ? 'green' : 'amber'}>{EXAM_SESSION_LABELS[e.session]}</Badge>
+                  <Badge variant={e.kind === 'NATIONAL' ? 'blue' : 'violet'}>{examKindLabel(e.kind)}</Badge>
+                  <Badge variant={e.session === 'NORMAL' ? 'green' : 'amber'}>{examSessionLabel(e.session)}</Badge>
                 </div>
                 <p className="font-semibold">{e.title}</p>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={!canOpen || !e.hasSubject || busy}
                     onClick={() => open(e.id, 'subject')}>
-                    {canOpen ? <FileText className="size-4 text-red-500" /> : <Lock className="size-4" />} Sujet
+                    {canOpen ? <FileText className="size-4 text-red-500" /> : <Lock className="size-4" />} {t('exams.subject')}
                   </Button>
                   <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={!canOpen || !e.hasSolution || busy}
                     onClick={() => open(e.id, 'solution')}>
-                    {canOpen ? <FileCheck2 className="size-4 text-emerald-600" /> : <Lock className="size-4" />} Corrigé
+                    {canOpen ? <FileCheck2 className="size-4 text-emerald-600" /> : <Lock className="size-4" />} {t('exams.solution')}
                   </Button>
                   {e.hasSolutionVideo && (
                     <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={!canOpen || busy}
                       onClick={() => open(e.id, 'video')}>
-                      {canOpen ? <PlayCircle className="size-4 text-violet-500" /> : <Lock className="size-4" />} Correction vidéo
+                      {canOpen ? <PlayCircle className="size-4 text-violet-500" /> : <Lock className="size-4" />} {t('exams.video')}
                     </Button>
                   )}
                 </div>

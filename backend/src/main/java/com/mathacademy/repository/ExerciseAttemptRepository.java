@@ -1,5 +1,6 @@
 package com.mathacademy.repository;
 
+import java.util.Collection;
 import com.mathacademy.entity.ExerciseAttempt;
 import com.mathacademy.enums.AttemptStatus;
 import org.springframework.data.domain.Page;
@@ -31,4 +32,11 @@ public interface ExerciseAttemptRepository extends JpaRepository<ExerciseAttempt
                  and t.teacher.id = :teacherId and t.revokedAt is null))
             """)
     Page<ExerciseAttempt> findAwaitingCorrection(@Param("teacherId") Long teacherId, Pageable pageable);
+
+    /** A student's attempts at some exercises in one status (progress). */
+    List<ExerciseAttempt> findByStudentIdAndExerciseIdInAndStatus(Long studentId, Collection<Long> exerciseIds,
+                                                                  AttemptStatus status);
+
+    /** Every submitted attempt at an exercise, oldest first (statistics for the teacher). */
+    List<ExerciseAttempt> findByExerciseIdAndSubmittedAtNotNullOrderBySubmittedAtAsc(Long exerciseId);
 }

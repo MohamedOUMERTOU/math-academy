@@ -17,5 +17,11 @@ public record LessonViewDto(
         String previousLessonTitle,
         Long nextLessonId,
         String nextLessonTitle,
-        boolean completed) {
+        /** Students: the lesson was marked as read. */
+        boolean read,
+        /** Students: the lesson counts towards progress (its quizzes and exercises are passed, or it has none). */
+        boolean mastered,
+        /** Published quizzes + exercises of the lesson, and how many of them the student passed. */
+        int assessments,
+        int passedAssessments) {
 }

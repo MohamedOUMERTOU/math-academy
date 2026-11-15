@@ -341,6 +341,15 @@ class AcademyFlowIntegrationTest {
                 .andExpect(jsonPath("$.score").value(3.0))
                 .andExpect(jsonPath("$.answers[3].awaitingCorrection").value(true)));
         long attemptId = result.get("id").asLong();
+        // mastery: an exercise waiting for correction does not count, even after the lesson is read
+        mvc.perform(post("/api/learning/lessons/{id}/complete", lessonId).with(student))
+                .andExpect(jsonPath("$.lessonMastered").value(false))
+                .andExpect(jsonPath("$.progressPercent").value(0));
+        mvc.perform(get("/api/learning/lessons/{id}", lessonId).with(student))
+                .andExpect(jsonPath("$.read").value(true))
+                .andExpect(jsonPath("$.mastered").value(false))
+                .andExpect(jsonPath("$.assessments").value(1))
+                .andExpect(jsonPath("$.passedAssessments").value(0));
 
         // exercise with attempts is locked
         putJson("/api/teacher/exercises/{id}", teacher, exerciseJson(), exerciseId).andExpect(status().isConflict());
@@ -355,6 +364,10 @@ class AcademyFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("GRADED"))
                 .andExpect(jsonPath("$.score").value(5.0));
+        // graded at 5/5 → the lesson (its only one) is mastered and the curriculum completed
+        mvc.perform(get("/api/learning/curricula/{id}", curriculumId).with(student))
+                .andExpect(jsonPath("$.progressPercent").value(100))
+                .andExpect(jsonPath("$.outline.categories[0].chapters[0].lessons[0].state").value("MASTERED"));
 
         // ---- quiz: no TEXT allowed, one attempt, answers hidden until the last attempt
         postJson("/api/teacher/lessons/{id}/quizzes", teacher, quizJson("TEXT", 1), lessonId).andExpect(status().isBadRequest());
@@ -370,6 +383,11 @@ class AcademyFlowIntegrationTest {
         mvc.perform(get("/api/learning/lessons/{id}", lessonId).with(student))
                 .andExpect(jsonPath("$.exercises.length()").value(1))
                 .andExpect(jsonPath("$.quizzes[0].attemptsUsed").value(0));
+        // a newly published quiz has to be passed too
+        mvc.perform(get("/api/learning/lessons/{id}", lessonId).with(student))
+                .andExpect(jsonPath("$.mastered").value(false))
+                .andExpect(jsonPath("$.assessments").value(2))
+                .andExpect(jsonPath("$.passedAssessments").value(1));
 
         JsonNode started = body(mvc.perform(post("/api/learning/quizzes/{id}/attempts", quizId).with(student))
                 .andExpect(status().isOk())
@@ -398,6 +416,31 @@ class AcademyFlowIntegrationTest {
                 .andExpect(jsonPath("$.passed").value(true))
                 .andExpect(jsonPath("$.answersVisible").value(true))
                 .andExpect(jsonPath("$.answers[0].expectedAnswer").value("6"));
+        mvc.perform(get("/api/learning/lessons/{id}", lessonId).with(student))
+                .andExpect(jsonPath("$.mastered").value(true))
+                .andExpect(jsonPath("$.passedAssessments").value(2));
+
+        // ---- statistics for the teacher: first attempt of each student, question by question
+        mvc.perform(get("/api/teacher/quizzes/{id}/stats", quizId).with(teacher))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.students").value(1))
+                .andExpect(jsonPath("$.attempts").value(2))
+                .andExpect(jsonPath("$.averageFirstPct").value(0))
+                .andExpect(jsonPath("$.passedStudents").value(1))
+                .andExpect(jsonPath("$.questions[0].answered").value(1))
+                .andExpect(jsonPath("$.questions[0].correct").value(0))
+                .andExpect(jsonPath("$.questions[0].successPct").value(0));
+        mvc.perform(get("/api/teacher/exercises/{id}/stats", exerciseId).with(teacher))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.students").value(1))
+                .andExpect(jsonPath("$.averageFirstPct").value(100))
+                .andExpect(jsonPath("$.questions[0].options[1].correct").value(true))
+                .andExpect(jsonPath("$.questions[0].options[1].chosen").value(1))
+                .andExpect(jsonPath("$.questions[0].options[0].chosen").value(0))
+                .andExpect(jsonPath("$.questions[3].correct").value(1))
+                .andExpect(jsonPath("$.questions[3].awaitingCorrection").value(0));
+        mvc.perform(get("/api/teacher/quizzes/{id}/stats", quizId).with(otherTeacher)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/teacher/quizzes/{id}/stats", quizId).with(student)).andExpect(status().isForbidden());
         mvc.perform(post("/api/learning/quizzes/{id}/attempts", quizId).with(student)).andExpect(status().isBadRequest());
 
         mvc.perform(get("/api/learning/results").with(student))

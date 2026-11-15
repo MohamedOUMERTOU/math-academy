@@ -1,0 +1,142 @@
+{
+  "home": {
+    "badge": "École privée de mathématiques",
+    "titleStart": "Les maths, ",
+    "titleHighlight": "enfin claires.",
+    "intro": "Des programmes conformes au système marocain, du collège au 2ème Bac, par niveau et par filière. Cours, exercices, quiz et examens nationaux corrigés.",
+    "chooseLevel": "Choisir mon niveau",
+    "createAccount": "Créer un compte gratuit",
+    "statStudents": "Élèves",
+    "statCurricula": "Programmes",
+    "statTeachers": "Enseignants",
+    "demoLesson": "Leçon 2 · Dérivation",
+    "demoProgress": "67 % du programme terminé",
+    "demoExam": "Examen national 2024",
+    "demoExamHint": "Sujet et corrigé disponibles",
+    "levelsEyebrow": "Système marocain",
+    "levelsTitle": "Trouvez votre niveau et votre filière",
+    "allLevels": "Tous les niveaux →",
+    "featuredEyebrow": "À la une",
+    "featuredTitle": "Programmes à la une",
+    "allCurricula": "Tous les programmes →",
+    "featuredEmpty": "Les programmes arrivent bientôt",
+    "featuredEmptyHint": "L’académie prépare les premiers programmes.",
+    "whyEyebrow": "Pourquoi Math Academy",
+    "whyTitle": "Une pédagogie complète",
+    "benefits": {
+      "understand": {
+        "title": "Comprendre, pas réciter",
+        "text": "Chaque leçon construit d’abord l’intuition, puis la rigueur, avec des exemples corrigés à chaque étape."
+      },
+      "exercises": {
+        "title": "Exercices et quiz corrigés",
+        "text": "Correction immédiate des réponses, et vos réponses rédigées sont corrigées par l’enseignant."
+      },
+      "exams": {
+        "title": "Examens nationaux",
+        "text": "Les sujets des examens nationaux et régionaux des années précédentes, avec leurs corrigés."
+      },
+      "progress": {
+        "title": "Progression visible",
+        "text": "Une leçon compte quand ses exercices et quiz sont réussis : la progression mesure ce qui est vraiment acquis."
+      }
+    },
+    "teamEyebrow": "Notre équipe",
+    "teamTitle": "Nos enseignants",
+    "teamEmpty": "Nos enseignants seront bientôt présentés.",
+    "lessonsTaught_one": "{{count}} leçon enseignée",
+    "lessonsTaught_other": "{{count}} leçons enseignées",
+    "testimonialsTitle": "Ils en parlent",
+    "testimonials": {
+      "salma": {
+        "name": "Salma, 2ème Bac Sciences économiques",
+        "text": "Les probabilités ont enfin du sens. Les exercices sont exactement au niveau de l’examen."
+      },
+      "karim": {
+        "name": "Karim, parent",
+        "text": "Mon fils suit lui-même sa progression. La structure fait vraiment la différence."
+      },
+      "ines": {
+        "name": "Inès, 1ère année Bac",
+        "text": "Les quiz chronométrés m’ont appris à gérer mon temps avant les contrôles."
+      }
+    },
+    "ctaTitle": "Commencez dès aujourd’hui",
+    "ctaText": "Créez votre compte élève gratuit et demandez votre inscription à un programme en quelques minutes.",
+    "ctaAccount": "Créer mon compte",
+    "ctaLevels": "Voir les niveaux"
+  },
+  "about": {
+    "title": "À propos de Math Academy",
+    "intro": "Fondée à Rabat par des professeurs de mathématiques, Math Academy accompagne les élèves du primaire au supérieur avec des programmes structurés selon le système marocain et une pédagogie exigeante et bienveillante.",
+    "values": {
+      "mission": {
+        "title": "Notre mission",
+        "text": "Donner à chaque élève la méthode et la confiance pour réussir en mathématiques, quel que soit son niveau de départ."
+      },
+      "method": {
+        "title": "Notre méthode",
+        "text": "Des leçons courtes, des exemples concrets, des exercices progressifs et un suivi régulier des enseignants."
+      },
+      "commitment": {
+        "title": "Notre engagement",
+        "text": "Des enseignants validés par l’académie et un suivi transparent pour les élèves et les parents."
+      }
+    },
+    "team": "L’équipe pédagogique",
+    "defaultBio": "Professeur de mathématiques",
+    "teachWithUs": "Vous souhaitez enseigner avec nous ? <link>Contactez-nous</link> ou créez un compte et demandez le rôle d’enseignant depuis votre profil."
+  },
+  "contact": {
+    "title": "Contactez-nous",
+    "intro": "Une question sur un programme, une inscription ou un paiement ? Notre équipe répond sous un jour ouvré.",
+    "address": "Avenue Mohammed V, Rabat, Maroc",
+    "hours": "Lun–sam, 9 h–19 h",
+    "sentTitle": "Message envoyé",
+    "sentText": "Merci ! Nous vous répondrons très vite.",
+    "sendAnother": "Envoyer un autre message",
+    "fullName": "Nom complet",
+    "subject": "Objet",
+    "send": "Envoyer le message",
+    "errors": {
+      "name": "Veuillez saisir votre nom",
+      "email": "Veuillez saisir un e-mail valide",
+      "subject": "Veuillez indiquer un objet",
+      "message": "Votre message est trop court",
+      "tooLong": "Texte trop long"
+    }
+  },
+  "levels": {
+    "eyebrow": "Système éducatif marocain",
+    "title": "Niveaux et filières",
+    "intro": "Choisissez votre niveau puis votre filière pour trouver le programme de mathématiques correspondant : cours, exercices, quiz et examens nationaux corrigés."
+  },
+  "catalog": {
+    "eyebrow": "Programmes",
+    "all": "Tous les programmes",
+    "intro": "Chaque programme suit le découpage officiel en catégories, chapitres et leçons. Après validation de votre inscription par l’académie, vous accédez aux leçons, exercices, quiz et examens corrigés.",
+    "searchPlaceholder": "Rechercher un programme",
+    "allLevels": "Tous les niveaux",
+    "allStreams": "Toutes les filières",
+    "noStream": "Pas de filière à ce niveau",
+    "empty": "Aucun programme trouvé",
+    "emptyHint": "Essayez un autre niveau, une autre filière ou une autre recherche."
+  },
+  "curriculum": {
+    "requestSent": "Demande envoyée. L’académie va l’examiner rapidement.",
+    "loginToEnroll": "Se connecter pour s’inscrire",
+    "studentsOnly": "Connectez-vous avec un compte élève pour vous inscrire.",
+    "pending": "Votre demande attend la validation de l’académie.",
+    "enroll": "Demander mon inscription",
+    "tabProgramme": "Programme",
+    "tabExams": "Examens nationaux",
+    "examsLocked": "Les sujets et corrigés sont réservés aux élèves inscrits à ce programme.",
+    "approvalNote": "Chaque inscription est validée par l’académie avant l’ouverture des leçons."
+  },
+  "status": {
+    "notFoundTitle": "Cette page n’existe pas",
+    "notFoundText": "Comme une division par zéro, elle n’est pas définie.",
+    "forbiddenTitle": "Accès restreint",
+    "forbiddenText": "Votre compte n’a pas le rôle requis pour cette page. Si un administrateur vient de valider votre demande, déconnectez-vous puis reconnectez-vous."
+  }
+}

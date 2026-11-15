@@ -12,9 +12,12 @@ import { InlineError } from '@/components/ui/ErrorState';
 import { useToast } from '@/components/ui/Toast';
 import type { AnswerInput, QuizAttemptStart } from '@/types';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from 'react-i18next';
+import { Trans } from 'react-i18next';
 
 /** Starts (or resumes) an attempt, shows a countdown to the server deadline and submits automatically at 0. */
 export function QuizPage() {
+  const { t } = useTranslation(['student', 'common']);
   const quizId = Number(useParams().quizId);
   const [attempt, setAttempt] = useState<QuizAttemptStart | null>(null);
   const [answers, setAnswers] = useState<Record<number, AnswerInput>>({});
@@ -47,7 +50,7 @@ export function QuizPage() {
   useEffect(() => {
     if (remaining === 0 && attempt && !autoSubmitted.current) {
       autoSubmitted.current = true;
-      toast.info('Temps écoulé : vos réponses ont été envoyées.');
+      toast.info(t('quiz.timeUp'));
       submit.mutate();
     }
   }, [remaining, attempt, submit, toast]);
@@ -55,13 +58,13 @@ export function QuizPage() {
   if (!attempt) {
     return (
       <div className="mx-auto max-w-2xl space-y-6">
-        <Button variant="ghost" className="-ml-3 text-sm" onClick={() => navigate(-1)}><ArrowLeft className="size-4" /> Retour</Button>
-        <PageHeader title="Quiz" description="Le chronomètre tourne sur le serveur dès le début : il continue même si vous quittez la page." />
+        <Button variant="ghost" className="-ms-3 text-sm" onClick={() => navigate(-1)}><ArrowLeft className="size-4 rtl:-scale-x-100" /> {t('common:buttons.back')}</Button>
+        <PageHeader title={t('quiz.title')} description={t('quiz.timerNote')} />
         <InlineError message={start.error ? errorMessage(start.error) : null} />
         <Button disabled={start.isPending} onClick={() => start.mutate()}>
-          <PlayCircle className="size-4" /> {start.isPending ? 'Démarrage…' : 'Commencer (ou reprendre) le quiz'}
+          <PlayCircle className="size-4" /> {start.isPending ? t('quiz.starting') : t('quiz.start')}
         </Button>
-        <p className="text-sm text-slate-500">Déjà terminé ? Consultez <Link to="/student/results" className="link">mes résultats</Link>.</p>
+        <p className="text-sm text-slate-500"><Trans t={t} i18nKey="quiz.alreadyDone" components={{ link: <Link to="/student/results" className="link" /> }} /></p>
       </div>
     );
   }
@@ -71,9 +74,9 @@ export function QuizPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="sticky top-16 z-10 -mx-4 flex items-center justify-between border-b border-slate-200 bg-slate-50/95 px-4 py-3 backdrop-blur">
-        <p className="font-semibold">{attempt.title} · tentative {attempt.attemptNumber}</p>
+        <p className="font-semibold">{t('quiz.attemptTitle', { title: attempt.title, number: attempt.attemptNumber })}</p>
         {remaining != null && (
-          <p className={`inline-flex items-center gap-2 font-mono text-lg font-bold ${remaining < 60 ? 'text-red-600' : 'text-slate-800'}`} aria-live="polite">
+          <p className={`inline-flex items-center gap-2 font-mono text-lg font-bold ${remaining < 60 ? 'text-red-600' : 'text-slate-800'}`} aria-live="polite" aria-label={t('quiz.timeLeft')} dir="ltr">
             <Timer className="size-5" /> {minutes}:{seconds}
           </p>
         )}
@@ -84,14 +87,14 @@ export function QuizPage() {
           <AnswerField key={q.id} index={i} question={q} value={answers[q.id] ?? { questionId: q.id }}
             onChange={(a) => setAnswers((all) => ({ ...all, [q.id]: a }))} />
         ))}
-        <Button type="submit" disabled={submit.isPending}><Send className="size-4" /> Envoyer le quiz</Button>
+        <Button type="submit" disabled={submit.isPending}><Send className="size-4" /> {t('quiz.submit')}</Button>
       </form>
       <ConfirmDialog
         open={confirm}
         tone="primary"
-        title="Envoyer vos réponses ?"
-        message="Vous ne pourrez plus les modifier."
-        confirmLabel="Envoyer"
+        title={t('quiz.confirmTitle')}
+        message={t('quiz.confirmMessage')}
+        confirmLabel={t('quiz.confirm')}
         loading={submit.isPending}
         onConfirm={() => { setConfirm(false); submit.mutate(); }}
         onCancel={() => setConfirm(false)}

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Award, BookOpenCheck, Brain, ChartLine, FileText, Quote, Sparkles, Users } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, Brain, ChartLine, FileText, Play } from 'lucide-react';
 import { useFeaturedCurricula, usePublicStats, useTeachers } from '@/hooks/queries';
 import { CurriculumCard } from '@/components/CurriculumCard';
 import { LevelGrid } from '@/components/LevelGrid';
@@ -8,7 +8,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useAuth } from '@/auth/AuthContext';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, cardClasses } from '@/components/ui/card';
+import { cardClasses } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 
@@ -19,7 +19,17 @@ const BENEFITS = [
   { icon: ChartLine, key: 'progress' },
 ] as const;
 
-const TESTIMONIALS = ['salma', 'karim', 'ines'] as const;
+const STEPS = ['choose', 'enroll', 'learn'] as const;
+
+/** Section heading: small indigo eyebrow + display title. */
+function SectionTitle({ eyebrow, title, center }: { eyebrow?: string; title: string; center?: boolean }) {
+  return (
+    <div className={cn(center && 'mx-auto max-w-2xl text-center')}>
+      {eyebrow && <p className="text-sm font-bold tracking-wider text-brand-700 uppercase">{eyebrow}</p>}
+      <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink-950 sm:text-4xl">{title}</h2>
+    </div>
+  );
+}
 
 export function HomePage() {
   const { register } = useAuth();
@@ -31,74 +41,100 @@ export function HomePage() {
   return (
     <>
       {/* Accroche */}
-      <section className="gradient-hero relative overflow-hidden">
-        <div className="math-grid absolute inset-0 opacity-60" aria-hidden />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:py-28">
+      <section className="ink-band relative overflow-hidden text-white">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 pt-16 pb-24 sm:px-6 lg:grid-cols-2 lg:pt-20">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/70 px-3 py-1 text-xs font-semibold text-brand-700">
-              <Sparkles className="size-3.5" aria-hidden /> {t('home.badge')}
+            <span className="inline-flex items-center gap-2 rounded-full border border-ink-600 px-3 py-1.5 text-sm text-brand-200">
+              <span aria-hidden className="size-2 rounded-full bg-amber-500" /> {t('home.badge')}
             </span>
-            <h1 className="mt-6 text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-              {t('home.titleStart')}<span className="bg-gradient-to-r from-brand-600 to-violet-600 bg-clip-text text-transparent">{t('home.titleHighlight')}</span>
+            <h1 className="mt-6 text-[2.5rem] leading-[1.04] font-extrabold tracking-tight text-white sm:text-6xl">
+              {t('home.titleStart')}<span className="text-brand-300">{t('home.titleHighlight')}</span>
             </h1>
-            <p className="mt-6 max-w-xl text-lg text-slate-600">{t('home.intro')}</p>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-brand-200">{t('home.intro')}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/niveaux" className={cn(buttonVariants(), 'px-6 py-3 text-base')}>
+              <Link to="/niveaux" className={buttonVariants({ size: 'lg' })}>
                 {t('home.chooseLevel')} <ArrowRight className="size-4 rtl:-scale-x-100" />
               </Link>
-              <Button onClick={register} variant="outline" className="px-6 py-3 text-base">{t('home.createAccount')}</Button>
+              <Button onClick={register} variant="outline" size="lg" className="border-ink-600 bg-transparent text-white hover:border-brand-300 hover:bg-ink-800">
+                {t('home.createAccount')}
+              </Button>
             </div>
             {stats.data && (
-              <dl className="mt-10 grid max-w-md grid-cols-3 gap-6">
+              <dl className="mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-ink-700 pt-6">
                 {[
                   { label: t('home.statStudents'), value: stats.data.students },
                   { label: t('home.statCurricula'), value: stats.data.curricula },
                   { label: t('home.statTeachers'), value: stats.data.teachers },
                 ].map((s) => (
                   <div key={s.label}>
-                    <dt className="text-sm text-slate-500">{s.label}</dt>
-                    <dd className="font-display text-3xl font-extrabold text-slate-900">{s.value}</dd>
+                    <dt className="text-sm text-brand-200">{s.label}</dt>
+                    <dd className="font-display text-3xl font-extrabold text-white">{s.value}</dd>
                   </div>
                 ))}
               </dl>
             )}
           </div>
-          <div className="relative hidden lg:block" aria-hidden>
-            <Card className="relative mx-auto max-w-md rotate-1 p-8">
-              <p className="text-sm font-semibold text-violet-600">{t('home.demoLesson')}</p>
-              <p className="mt-4 font-serif text-3xl text-slate-800" dir="ltr">f′(x) = lim<sub className="text-base">h→0</sub> <span className="inline-block align-middle text-2xl">(f(x+h) − f(x)) / h</span></p>
-              <div className="mt-6 h-2 rounded-full bg-slate-100"><div className="h-2 w-2/3 rounded-full bg-gradient-to-r from-brand-500 to-violet-500" /></div>
-              <p className="mt-2 text-xs text-slate-500">{t('home.demoProgress')}</p>
-            </Card>
-            <Card className="absolute -bottom-8 -start-2 flex items-center gap-3 p-4">
-              <Award className="size-8 text-amber-500" />
-              <div><p className="text-sm font-semibold">{t('home.demoExam')}</p><p className="text-xs text-slate-500">{t('home.demoExamHint')}</p></div>
-            </Card>
+
+          {/* A lesson as students see it: the board, the player bar, the mastery ring */}
+          <div className="relative hidden pb-10 lg:block" aria-hidden>
+            <div className="overflow-hidden rounded-[20px] bg-white text-slate-900 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.5)]">
+              <div className="relative aspect-video bg-ink-900">
+                <svg className="absolute inset-0 h-full w-full" viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice">
+                  <path d="M40 230H450M240 20V250" stroke="#2b3b78" strokeWidth="1.5" />
+                  <path d="M90 40Q240 380 390 40" fill="none" stroke="#818cf8" strokeWidth="3.5" strokeLinecap="round" />
+                  <circle cx="240" cy="210" r="7" fill="#f59e0b" />
+                </svg>
+                <p dir="ltr" className="absolute start-6 top-5 font-formula text-2xl text-white">f(x) = a(x − α)² + β</p>
+                <span className="absolute start-1/2 top-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-brand-600 rtl:translate-x-1/2">
+                  <Play className="size-7 fill-current" />
+                </span>
+                <span className="absolute inset-x-0 bottom-0 h-1 bg-white/20"><span className="block h-full w-[38%] bg-amber-500" /></span>
+              </div>
+              <div className="flex items-center justify-between gap-3 px-5 py-4">
+                <p className="font-display font-bold">{t('home.demoLesson')}</p>
+                <p className="text-sm text-slate-600">{t('home.demoProgress')}</p>
+              </div>
+            </div>
+            <div className="absolute -start-4 bottom-0 flex items-center gap-3 rounded-2xl bg-white p-4 text-slate-900 shadow-[0_20px_40px_-12px_rgba(0,0,0,0.45)]">
+              <svg width="44" height="44" viewBox="0 0 44 44">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="#eef0ff" strokeWidth="6" />
+                <circle cx="22" cy="22" r="18" fill="none" stroke="#f59e0b" strokeWidth="6" strokeLinecap="round" strokeDasharray="79 34" transform="rotate(-90 22 22)" />
+              </svg>
+              <div><p className="text-sm font-bold">{t('home.demoExam')}</p><p className="text-sm text-slate-600">{t('home.demoExamHint')}</p></div>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Niveaux */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-        <div className="mb-10 flex items-end justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold tracking-wider text-brand-600 uppercase">{t('home.levelsEyebrow')}</p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight">{t('home.levelsTitle')}</h2>
-          </div>
-          <Link to="/niveaux" className="link hidden sm:inline">{t('home.allLevels')}</Link>
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+          <SectionTitle eyebrow={t('home.levelsEyebrow')} title={t('home.levelsTitle')} />
+          <Link to="/niveaux" className="link">{t('home.allLevels')}</Link>
         </div>
         <LevelGrid />
       </section>
 
+      {/* Comment ça marche */}
+      <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
+        <SectionTitle title={t('home.stepsTitle')} />
+        <ol className="mt-10 grid gap-5 md:grid-cols-3">
+          {STEPS.map((key, i) => (
+            <li key={key} className="rounded-2xl bg-paper p-7">
+              <span className="font-display text-5xl leading-none font-extrabold text-brand-200">{String(i + 1).padStart(2, '0')}</span>
+              <h3 className="mt-4 text-xl font-bold">{t(`home.steps.${key}.title`)}</h3>
+              <p className="mt-2 leading-relaxed text-slate-600">{t(`home.steps.${key}.text`)}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       {/* Programmes à la une */}
-      <section className="bg-slate-50 py-20">
+      <section className="bg-paper py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="mb-10 flex items-end justify-between gap-4">
-            <div>
-              <p className="text-sm font-semibold tracking-wider text-brand-600 uppercase">{t('home.featuredEyebrow')}</p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight">{t('home.featuredTitle')}</h2>
-            </div>
-            <Link to="/curricula" className="link hidden sm:inline">{t('home.allCurricula')}</Link>
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <SectionTitle eyebrow={t('home.featuredEyebrow')} title={t('home.featuredTitle')} />
+            <Link to="/curricula" className="link">{t('home.allCurricula')}</Link>
           </div>
           {featured.isLoading && <PageSpinner />}
           {featured.error && <ErrorState error={featured.error} onRetry={() => featured.refetch()} />}
@@ -111,67 +147,50 @@ export function HomePage() {
 
       {/* Atouts */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold tracking-wider text-brand-600 uppercase">{t('home.whyEyebrow')}</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight">{t('home.whyTitle')}</h2>
-        </div>
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <SectionTitle eyebrow={t('home.whyEyebrow')} title={t('home.whyTitle')} center />
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {BENEFITS.map((b) => (
-            <Card key={b.key} className="p-6">
-              <div className="mb-4 inline-flex rounded-xl bg-gradient-to-br from-brand-50 to-violet-50 p-3 text-brand-600"><b.icon className="size-6" aria-hidden /></div>
-              <h3 className="font-semibold">{t(`home.benefits.${b.key}.title`)}</h3>
-              <p className="mt-2 text-sm text-slate-600">{t(`home.benefits.${b.key}.text`)}</p>
-            </Card>
+            <div key={b.key} className="rounded-2xl border border-slate-200 p-6">
+              <div className="inline-grid size-11 place-items-center rounded-xl bg-brand-50 text-brand-700"><b.icon className="size-5" aria-hidden /></div>
+              <h3 className="mt-4 text-lg font-bold">{t(`home.benefits.${b.key}.title`)}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-slate-600">{t(`home.benefits.${b.key}.text`)}</p>
+            </div>
           ))}
         </div>
       </section>
 
       {/* Enseignants */}
-      <section className="bg-gradient-to-b from-white to-brand-50/50 py-20">
+      <section className="bg-paper py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-sm font-semibold tracking-wider text-brand-600 uppercase">{t('home.teamEyebrow')}</p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight">{t('home.teamTitle')}</h2>
-          </div>
+          <SectionTitle eyebrow={t('home.teamEyebrow')} title={t('home.teamTitle')} center />
           <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {teachers.data?.length === 0 && <p className="col-span-full text-center text-slate-500">{t('home.teamEmpty')}</p>}
+            {teachers.data?.length === 0 && <p className="col-span-full text-center text-slate-600">{t('home.teamEmpty')}</p>}
             {teachers.data?.map((teacher) => (
-              <Card key={teacher.id} className="p-6 text-center">
-                <div className="mx-auto grid size-16 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-violet-500 text-2xl font-bold text-white">
-                  {teacher.fullName.charAt(0)}
+              <div key={teacher.id} className={cn(cardClasses, 'flex gap-4 p-6')}>
+                <div className="grid size-16 shrink-0 place-items-center rounded-2xl bg-ink-950 font-display text-xl font-extrabold text-white">
+                  {teacher.fullName.split(' ').map((w) => w.charAt(0)).slice(0, 2).join('')}
                 </div>
-                <h3 className="mt-4 font-semibold">{teacher.fullName}</h3>
-                <p className="text-sm text-brand-600">{t('home.lessonsTaught', { count: teacher.assignedLessons })}</p>
-                {teacher.bio && <p className="mt-3 text-sm text-slate-600" dir="auto">{teacher.bio}</p>}
-              </Card>
+                <div className="min-w-0">
+                  <h3 className="font-bold"><bdi>{teacher.fullName}</bdi></h3>
+                  <p className="text-sm font-medium text-brand-700">{t('home.lessonsTaught', { count: teacher.assignedLessons })}</p>
+                  {teacher.bio && <p className="mt-2 text-sm text-slate-600" dir="auto">{teacher.bio}</p>}
+                </div>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Témoignages */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-        <h2 className="text-center text-3xl font-bold tracking-tight">{t('home.testimonialsTitle')}</h2>
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {TESTIMONIALS.map((key) => (
-            <figure key={key} className={cn(cardClasses, 'p-6')}>
-              <Quote className="size-6 text-violet-400" aria-hidden />
-              <blockquote className="mt-3 text-slate-700">{t(`home.testimonials.${key}.text`)}</blockquote>
-              <figcaption className="mt-4 text-sm font-semibold text-slate-900">{t(`home.testimonials.${key}.name`)}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
-
       {/* Appel à l'action */}
-      <section className="px-4 pb-20 sm:px-6">
-        <div className="mx-auto max-w-5xl overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-600 to-violet-600 px-8 py-14 text-center text-white shadow-xl shadow-brand-900/20">
-          <Users className="mx-auto size-10 opacity-80" aria-hidden />
-          <h2 className="mt-4 text-3xl font-bold text-white sm:text-4xl">{t('home.ctaTitle')}</h2>
-          <p className="mx-auto mt-3 max-w-xl text-brand-100">{t('home.ctaText')}</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Button onClick={register} className="bg-white text-brand-700 shadow-none hover:bg-brand-50">{t('home.ctaAccount')}</Button>
-            <Link to="/niveaux" className={cn(buttonVariants({ variant: 'outline' }), 'border-white/40 bg-transparent text-white hover:border-white/60 hover:bg-white/10')}>{t('home.ctaLevels')}</Link>
+      <section className="px-4 py-20 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-6 rounded-3xl bg-brand-50 px-8 py-12 sm:px-12">
+          <div className="max-w-2xl">
+            <h2 className="text-3xl font-extrabold tracking-tight text-ink-950">{t('home.ctaTitle')}</h2>
+            <p className="mt-2 text-lg text-brand-800">{t('home.ctaText')}</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={register} size="lg">{t('home.ctaAccount')}</Button>
+            <Link to="/niveaux" className={buttonVariants({ variant: 'outline', size: 'lg' })}>{t('home.ctaLevels')}</Link>
           </div>
         </div>
       </section>

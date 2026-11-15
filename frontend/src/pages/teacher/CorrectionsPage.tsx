@@ -91,7 +91,7 @@ function CorrectionForm({ attemptId, answer }: { attemptId: number; answer: Answ
     onError: (e) => toast.error(errorMessage(e)),
   });
   return (
-    <form className="mt-4 grid gap-3 rounded-xl border border-violet-200 bg-violet-50/40 p-4 sm:grid-cols-[8rem_1fr_auto] sm:items-end"
+    <form className="mt-4 grid gap-3 rounded-xl border border-brand-200 bg-brand-50/40 p-4 sm:grid-cols-[8rem_1fr_auto] sm:items-end"
       onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <label className="block"><span className={labelClasses}>{t('corrections.pointsOf', { max: Number(answer.maxPoints) })}</span>
         <Input type="number" min={0} max={Number(answer.maxPoints)} step={0.25} required value={points} onChange={(e) => setPoints(e.target.value)} />

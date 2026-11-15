@@ -36,19 +36,22 @@ export function CatalogPage() {
   const streams = level ? LEVEL_STREAMS[level] : [];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-      <div className="mb-8">
-        <p className="text-sm font-semibold tracking-wider text-brand-600 uppercase">{t('catalog.eyebrow')}</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-          {level ? levelLabel(level) : t('catalog.all')}{stream ? ` · ${streamLabel(stream)}` : ''}
-        </h1>
-        <p className="mt-2 max-w-2xl text-slate-600">{t('catalog.intro')}</p>
+    <div className="bg-paper">
+      <div className="ink-band text-white">
+        <div className="mx-auto max-w-7xl px-4 pt-10 pb-20 sm:px-6">
+          <p className="text-sm font-bold tracking-wider text-brand-300 uppercase">{t('catalog.eyebrow')}</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-[2.75rem]">
+            {level ? levelLabel(level) : t('catalog.all')}{stream ? ` · ${streamLabel(stream)}` : ''}
+          </h1>
+          <p className="mt-2 max-w-2xl text-lg text-brand-200">{t('catalog.intro')}</p>
+        </div>
       </div>
-      <Card className="mb-8 grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_13rem_17rem]">
+    <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+      <Card className="relative -mt-10 mb-8 grid gap-3 p-4 shadow-[0_24px_48px_-12px_rgba(11,21,51,0.22)] md:grid-cols-[minmax(0,1fr)_13rem_17rem]">
         <label className="relative">
           <span className="sr-only">{t('common:buttons.search')}</span>
-          <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-slate-400" />
-          <Input className="ps-9" placeholder={t('catalog.searchPlaceholder')} value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} />
+          <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-slate-500" />
+          <Input className="h-11 ps-9" placeholder={t('catalog.searchPlaceholder')} value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} />
         </label>
         <NativeSelect aria-label={t('common:labels.level')} value={level ?? ''} onChange={(e) => setFilter({ level: e.target.value })}>
           <option value="">{t('catalog.allLevels')}</option>
@@ -73,6 +76,7 @@ export function CatalogPage() {
           <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />
         </>
       )}
+    </div>
     </div>
   );
 }

@@ -191,7 +191,7 @@ export function LessonWorkspacePage() {
       {/* ---- resources */}
       <section className={cn(cardClasses, 'p-6')}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-lg font-bold"><FileUp className="size-5 text-violet-600" /> {t('workspace.files')}</h2>
+          <h2 className="flex items-center gap-2 text-lg font-bold"><FileUp className="size-5 text-brand-600" /> {t('workspace.files')}</h2>
           <Button variant="outline" disabled={!editable} onClick={() => setLinkModal(true)}><Link2 className="size-4" /> {t('workspace.addLink')}</Button>
         </div>
         <div className="mb-5 grid gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
@@ -231,7 +231,7 @@ export function LessonWorkspacePage() {
           onDelete={(e) => setToDelete({ kind: 'exercise', id: e.id, title: e.title })}
         />
         <ItemsSection
-          title={t('workspace.quizzes')} icon={<Timer className="size-5 text-violet-600" />}
+          title={t('workspace.quizzes')} icon={<Timer className="size-5 text-brand-600" />}
           newLink={`/teacher/lessons/${lessonId}/quizzes/new`}
           items={data.quizzes}
           editLink={(q) => `/teacher/lessons/${lessonId}/quizzes/${q.id}`}

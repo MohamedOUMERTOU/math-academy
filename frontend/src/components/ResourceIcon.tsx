@@ -6,7 +6,7 @@ export function ResourceIcon({ type, className = 'size-5' }: { type: ResourceTyp
     case 'PDF':
       return <FileText className={`${className} text-red-500`} aria-hidden />;
     case 'VIDEO':
-      return <Film className={`${className} text-violet-500`} aria-hidden />;
+      return <Film className={`${className} text-brand-600`} aria-hidden />;
     case 'IMAGE':
       return <Image className={`${className} text-emerald-500`} aria-hidden />;
     case 'LINK':

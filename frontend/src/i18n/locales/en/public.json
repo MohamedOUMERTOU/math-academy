@@ -46,25 +46,25 @@
     "teamEmpty": "Our teachers will be introduced soon.",
     "lessonsTaught_one": "{{count}} lesson taught",
     "lessonsTaught_other": "{{count}} lessons taught",
-    "testimonialsTitle": "What they say",
-    "testimonials": {
-      "salma": {
-        "name": "Salma, 2nd year Bac Economics",
-        "text": "Probability finally makes sense. The exercises are exactly at exam level."
-      },
-      "karim": {
-        "name": "Karim, parent",
-        "text": "My son tracks his own progress. The structure really makes a difference."
-      },
-      "ines": {
-        "name": "Inès, 1st year Bac",
-        "text": "The timed quizzes taught me to manage my time before tests."
-      }
-    },
     "ctaTitle": "Start today",
     "ctaText": "Create your free student account and request a place in a programme in minutes.",
     "ctaAccount": "Create my account",
-    "ctaLevels": "See the levels"
+    "ctaLevels": "See the levels",
+    "stepsTitle": "How it works",
+    "steps": {
+      "choose": {
+        "title": "Choose your programme",
+        "text": "Filter by level and stream, then look through the whole programme: chapters, lessons and exams."
+      },
+      "enroll": {
+        "title": "Enrol",
+        "text": "Create your account and request enrolment. The school’s administration approves your access."
+      },
+      "learn": {
+        "title": "Learn and progress",
+        "text": "Lessons, corrected exercises and quizzes. A lesson is mastered once you pass its assessments."
+      }
+    }
   },
   "about": {
     "title": "About Math Academy",

@@ -19,7 +19,7 @@ function SheetContent({
   const physical = side === 'top' ? 'top' : (side === 'start') !== rtl ? 'left' : 'right';
   return (
     <SheetPrimitive.Portal>
-      <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-900/40 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
+      <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-ink-950/55 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
@@ -32,7 +32,7 @@ function SheetContent({
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className="absolute top-4 end-4 rounded-lg p-1.5 text-slate-500 hover:bg-accent hover:text-slate-900 focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none">
+        <SheetPrimitive.Close className="absolute top-3 end-3 grid size-11 place-items-center rounded-lg opacity-80 hover:bg-current/10 hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none">
           <X className="size-5" />
           <span className="sr-only"><CloseLabel /></span>
         </SheetPrimitive.Close>

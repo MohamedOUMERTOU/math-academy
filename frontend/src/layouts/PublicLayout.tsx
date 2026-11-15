@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { LayoutDashboard, Mail, MapPin, Menu, Phone } from 'lucide-react';
-import { Logo } from '@/components/Logo';
+import { Logo, LogoMark } from '@/components/Logo';
 import { useAuth, homePathFor } from '@/auth/AuthContext';
 import { cn } from '@/utils/cn';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -27,9 +27,9 @@ export function PublicLayout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-white focus:p-2">
         {t('app.skipToContent')}
       </a>
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <Logo />
+      <header className="sticky top-0 z-40 border-b border-ink-800 bg-ink-950 text-white">
+        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Logo onDark />
           <nav className="hidden items-center gap-1 md:flex" aria-label={t('nav.main')}>
             {NAV.map((n) => (
               <NavLink
@@ -37,7 +37,7 @@ export function PublicLayout() {
                 to={n.to}
                 end={n.end}
                 className={({ isActive }) =>
-                  cn('rounded-lg px-3 py-2 text-sm font-medium transition', isActive ? 'text-brand-700' : 'text-slate-600 hover:text-slate-900')
+                  cn('rounded-lg px-3 py-2.5 text-[15px] font-medium transition', isActive ? 'bg-ink-800 font-semibold text-white' : 'text-brand-200 hover:text-white')
                 }
               >
                 {t(n.label)}
@@ -45,21 +45,21 @@ export function PublicLayout() {
             ))}
           </nav>
           <div className="hidden items-center gap-2 md:flex">
-            <LanguageSwitcher />
+            <LanguageSwitcher className="text-brand-100 hover:bg-ink-800 hover:text-white" />
             {authenticated ? (
               <Link to={homePathFor(primaryRole)} className={buttonVariants()}>
                 <LayoutDashboard className="size-4" /> {t('buttons.myArea')}
               </Link>
             ) : (
               <>
-                <Button variant="ghost" onClick={() => login()}>{t('buttons.login')}</Button>
+                <Button variant="ghost" className="text-white hover:bg-ink-800 hover:text-white" onClick={() => login()}>{t('buttons.login')}</Button>
                 <Button onClick={register}>{t('buttons.register')}</Button>
               </>
             )}
           </div>
           <div className="flex items-center gap-1 md:hidden">
-            <LanguageSwitcher compact />
-            <Button variant="ghost" className="p-2" onClick={() => setOpen(true)} aria-label={t('buttons.openMenu')} aria-expanded={open}>
+            <LanguageSwitcher compact className="text-brand-100 hover:bg-ink-800 hover:text-white" />
+            <Button variant="ghost" className="size-11 p-0 text-brand-100 hover:bg-ink-800 hover:text-white" onClick={() => setOpen(true)} aria-label={t('buttons.openMenu')} aria-expanded={open}>
               <Menu className="size-6" />
             </Button>
           </div>
@@ -70,7 +70,8 @@ export function PublicLayout() {
           <SheetTitle className="sr-only">{t('nav.menu')}</SheetTitle>
           <nav className="flex flex-col gap-1" aria-label={t('nav.mobile')}>
             {NAV.map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.end} onClick={() => setOpen(false)} className="rounded-lg px-3 py-2.5 font-medium text-slate-700 hover:bg-slate-50">
+              <NavLink key={n.to} to={n.to} end={n.end} onClick={() => setOpen(false)}
+                className={({ isActive }) => cn('rounded-lg px-3 py-3 font-medium', isActive ? 'bg-brand-50 font-semibold text-brand-800' : 'text-slate-700 hover:bg-slate-50')}>
                 {t(n.label)}
               </NavLink>
             ))}
@@ -92,14 +93,14 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-slate-200 bg-slate-950 text-slate-300">
+      <footer className="bg-ink-950 text-brand-200">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-4">
           <div className="md:col-span-2">
             <div className="flex items-center gap-2.5">
-              <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-500 font-serif text-xl font-bold text-white">∑</span>
+              <LogoMark />
               <span className="font-display text-lg font-extrabold text-white">{t('app.name')}</span>
             </div>
-            <p className="mt-4 max-w-sm text-sm text-slate-400">{t('footer.tagline')}</p>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed">{t('footer.tagline')}</p>
           </div>
           <div>
             <h2 className="text-sm font-semibold text-white">{t('footer.explore')}</h2>
@@ -112,14 +113,14 @@ export function PublicLayout() {
           </div>
           <div>
             <h2 className="text-sm font-semibold text-white">{t('footer.contact')}</h2>
-            <ul className="mt-4 space-y-2 text-sm text-slate-400">
+            <ul className="mt-4 space-y-2 text-sm">
               <li className="flex items-center gap-2"><MapPin className="size-4" aria-hidden /> {t('footer.city')}</li>
               <li className="flex items-center gap-2"><Mail className="size-4" aria-hidden /> contact@mathacademy.local</li>
               <li className="flex items-center gap-2"><Phone className="size-4" aria-hidden /> <span dir="ltr">+212 5 37 00 00 00</span></li>
             </ul>
           </div>
         </div>
-        <div className="border-t border-white/10 py-6 text-center text-xs text-slate-500">
+        <div className="border-t border-ink-800 py-6 text-center text-xs text-brand-200">
           {t('footer.rights', { year: new Date().getFullYear() })}
         </div>
       </footer>

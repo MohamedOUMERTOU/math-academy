@@ -11,7 +11,6 @@ import { CurriculumOutlineView } from '@/components/CurriculumOutlineView';
 import { ExamList } from '@/components/ExamList';
 import { EnrollmentStatusBadge } from '@/components/StatusBadges';
 import { Markdown } from '@/components/Markdown';
-import { Badge } from '@/components/ui/badge';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useToast } from '@/components/ui/Toast';
@@ -77,25 +76,30 @@ export function CurriculumDetailsPage() {
 
   const examCount = exams.data?.length ?? 0;
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-      <Link to={`/curricula?level=${c.level}${c.stream ? `&stream=${c.stream}` : ''}`} className="link text-sm">
-        <span className="inline-block rtl:-scale-x-100">←</span> {levelLabel(c.level)}{c.stream ? ` · ${streamLabel(c.stream)}` : ''}
-      </Link>
-      <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div>
-          <div className="mb-3 flex flex-wrap gap-2">
-            <Badge variant="violet">{levelLabel(c.level)}</Badge>
-            {c.stream && <Badge variant="blue">{streamLabel(c.stream)}</Badge>}
+    <div className="bg-paper">
+      <div className="ink-band text-white">
+        <div className="mx-auto max-w-7xl px-4 pt-8 pb-14 sm:px-6 lg:pe-[25rem]">
+          <Link to={`/curricula?level=${c.level}${c.stream ? `&stream=${c.stream}` : ''}`} className="text-sm font-medium text-brand-200 hover:text-white">
+            <span className="inline-block rtl:-scale-x-100">←</span> {levelLabel(c.level)}{c.stream ? ` · ${streamLabel(c.stream)}` : ''}
+          </Link>
+          <div className="mt-6 mb-4 flex flex-wrap gap-2">
+            <span className="rounded-md bg-white px-2.5 py-1 text-xs font-bold text-ink-950">{levelLabel(c.level)}</span>
+            {c.stream && <span className="rounded-md border border-ink-600 px-2.5 py-1 text-xs font-semibold text-brand-100">{streamLabel(c.stream)}</span>}
           </div>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl"><bdi>{c.title}</bdi></h1>
-          <div className="mt-4"><Markdown>{data.description}</Markdown></div>
-          <div className="mt-6 flex flex-wrap gap-6 text-sm text-slate-600">
-            <span className="inline-flex items-center gap-1.5"><Layers className="size-4" /> {countLabel('categories', c.categoryCount)} · {countLabel('chapters', c.chapterCount)}</span>
-            <span className="inline-flex items-center gap-1.5"><BookOpen className="size-4" /> {countLabel('lessons', c.lessonCount)}</span>
-            <span className="inline-flex items-center gap-1.5"><Users className="size-4" /> {countLabel('students', data.enrolledStudents)}</span>
+          <h1 className="text-3xl leading-tight font-extrabold tracking-tight text-white sm:text-5xl"><bdi>{c.title}</bdi></h1>
+          <div className="mt-6 flex flex-wrap gap-x-7 gap-y-2 text-[15px] text-brand-100">
+            <span className="inline-flex items-center gap-1.5"><Layers className="size-4" aria-hidden /> {countLabel('categories', c.categoryCount)} · {countLabel('chapters', c.chapterCount)}</span>
+            <span className="inline-flex items-center gap-1.5"><BookOpen className="size-4" aria-hidden /> {countLabel('lessons', c.lessonCount)}</span>
+            <span className="inline-flex items-center gap-1.5"><Users className="size-4" aria-hidden /> {countLabel('students', data.enrolledStudents)}</span>
           </div>
+        </div>
+      </div>
+    <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="pt-8">
+          <Card className="p-6 sm:p-8"><Markdown>{data.description}</Markdown></Card>
 
-          <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="mt-10">
+          <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="mt-8">
             <TabsList className="mb-6">
               <TabsTrigger value="programme"><ListTree /> {t('curriculum.tabProgramme')}</TabsTrigger>
               <TabsTrigger value="examens"><FileText /> {t('curriculum.tabExams')}{examCount ? ` (${examCount})` : ''}</TabsTrigger>
@@ -109,17 +113,18 @@ export function CurriculumDetailsPage() {
             </TabsContent>
           </Tabs>
         </div>
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <Card className="overflow-hidden">
+        <aside className="lg:sticky lg:top-24 lg:-mt-56 lg:self-start">
+          <Card className="overflow-hidden shadow-[0_24px_48px_-12px_rgba(11,21,51,0.22)]">
             <div className="aspect-[16/9]"><CurriculumThumbnail url={c.thumbnailUrl} title={c.title} id={c.id} /></div>
             <div className="space-y-4 p-6">
-              <p className="font-display text-3xl font-bold">{formatPrice(c.price)}</p>
+              <p className="font-display text-3xl font-extrabold text-ink-950">{formatPrice(c.price)}</p>
               {action}
-              <p className="text-xs text-slate-500">{t('curriculum.approvalNote')}</p>
+              <p className="text-center text-xs leading-relaxed text-slate-600">{t('curriculum.approvalNote')}</p>
             </div>
           </Card>
         </aside>
       </div>
+    </div>
     </div>
   );
 }

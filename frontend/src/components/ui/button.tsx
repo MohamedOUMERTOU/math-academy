@@ -9,15 +9,16 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: 'bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-brand-700',
-        destructive: 'bg-destructive text-destructive-foreground hover:bg-red-700',
+        destructive: 'bg-destructive text-destructive-foreground hover:bg-red-800',
+        ink: 'bg-ink-950 text-white hover:bg-ink-800',
         outline: 'border border-border bg-secondary text-secondary-foreground hover:border-slate-300 hover:bg-slate-50',
         ghost: 'text-slate-600 hover:bg-accent hover:text-accent-foreground',
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {
-        default: 'px-4 py-2.5',
+        default: 'min-h-10 px-4 py-2.5',
         sm: 'rounded-lg px-3 py-1.5 text-xs',
-        lg: 'px-6 py-3 text-base',
+        lg: 'min-h-12 px-6 py-3 text-base',
         icon: 'size-10',
       },
     },

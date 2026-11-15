@@ -46,25 +46,25 @@
     "teamEmpty": "Nos enseignants seront bientôt présentés.",
     "lessonsTaught_one": "{{count}} leçon enseignée",
     "lessonsTaught_other": "{{count}} leçons enseignées",
-    "testimonialsTitle": "Ils en parlent",
-    "testimonials": {
-      "salma": {
-        "name": "Salma, 2ème Bac Sciences économiques",
-        "text": "Les probabilités ont enfin du sens. Les exercices sont exactement au niveau de l’examen."
-      },
-      "karim": {
-        "name": "Karim, parent",
-        "text": "Mon fils suit lui-même sa progression. La structure fait vraiment la différence."
-      },
-      "ines": {
-        "name": "Inès, 1ère année Bac",
-        "text": "Les quiz chronométrés m’ont appris à gérer mon temps avant les contrôles."
-      }
-    },
     "ctaTitle": "Commencez dès aujourd’hui",
     "ctaText": "Créez votre compte élève gratuit et demandez votre inscription à un programme en quelques minutes.",
     "ctaAccount": "Créer mon compte",
-    "ctaLevels": "Voir les niveaux"
+    "ctaLevels": "Voir les niveaux",
+    "stepsTitle": "Comment ça marche",
+    "steps": {
+      "choose": {
+        "title": "Choisissez votre programme",
+        "text": "Filtrez par niveau et par filière, puis consultez le programme complet : chapitres, leçons et examens."
+      },
+      "enroll": {
+        "title": "Inscrivez-vous",
+        "text": "Créez votre compte et demandez votre inscription. L’administration de l’école valide votre accès."
+      },
+      "learn": {
+        "title": "Apprenez et progressez",
+        "text": "Cours, exercices corrigés et quiz. Une leçon est maîtrisée quand vous réussissez ses évaluations."
+      }
+    }
   },
   "about": {
     "title": "À propos de Math Academy",

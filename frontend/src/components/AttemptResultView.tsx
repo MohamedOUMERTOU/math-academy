@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { CheckCircle2, Clock, EyeOff, XCircle } from 'lucide-react';
 import type { AnswerResult, AttemptResult } from '@/types';
 import { Markdown } from './Markdown';
+import { SolutionSteps } from './SolutionSteps';
 import { AttemptStatusBadge } from './StatusBadges';
 import { Badge } from './ui/badge';
 import { formatDate } from '@/utils/format';
@@ -91,7 +92,7 @@ export function AttemptResultView({ result, renderExtra }: { result: AttemptResu
                   <p className="mt-3 rounded-xl bg-violet-50 px-3 py-2 text-sm text-violet-900"><strong>{t('result.teacher')}</strong> {a.correctorComment}</p>
                 )}
                 {a.explanation && (
-                  <div className="mt-3 rounded-xl bg-slate-50 px-4 py-2 text-sm"><Markdown compact>{a.explanation}</Markdown></div>
+                  <div className="mt-3 rounded-xl bg-slate-50 px-4 py-2 text-sm"><SolutionSteps text={a.explanation} stepwise={a.correct === false} /></div>
                 )}
                 {renderExtra?.(a)}
               </div>

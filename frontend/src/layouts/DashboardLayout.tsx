@@ -4,7 +4,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import {
   Bell, BookOpen, ClipboardCheck, ClipboardList, FileSearch, FolderTree, Home, LayoutDashboard, LibraryBig, LogOut, Mail,
-  Menu, FileText, ScrollText, Settings, Users, UserCircle,
+  Menu, MessageCircleQuestion, NotebookPen, FileText, ScrollText, Settings, Users, UserCircle,
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { NotificationBell } from '@/components/NotificationBell';
@@ -23,7 +23,7 @@ interface NavItem {
   end?: boolean;
 }
 
-type NavLabel = 'nav.dashboard' | 'nav.myCurricula' | 'nav.myResults' | 'nav.browseCurricula' | 'nav.myLessons' | 'nav.exams'
+type NavLabel = 'nav.dashboard' | 'nav.myCurricula' | 'nav.myResults' | 'nav.mistakes' | 'nav.questions' | 'nav.browseCurricula' | 'nav.myLessons' | 'nav.exams'
   | 'nav.corrections' | 'nav.overview' | 'nav.adminCurricula' | 'nav.reviews' | 'nav.enrollments' | 'nav.users' | 'nav.settings'
   | 'nav.audit' | 'nav.messages' | 'nav.notifications' | 'nav.profile' | 'nav.publicSite';
 
@@ -33,6 +33,7 @@ const NAV_BY_ROLE: Record<UserRole, { items: NavItem[] }> = {
       { to: '/student', label: 'nav.dashboard', icon: LayoutDashboard, end: true },
       { to: '/student/enrollments', label: 'nav.myCurricula', icon: BookOpen },
       { to: '/student/results', label: 'nav.myResults', icon: ClipboardCheck },
+      { to: '/student/mistakes', label: 'nav.mistakes', icon: NotebookPen },
       { to: '/curricula', label: 'nav.browseCurricula', icon: LibraryBig },
     ],
   },
@@ -42,6 +43,7 @@ const NAV_BY_ROLE: Record<UserRole, { items: NavItem[] }> = {
       { to: '/teacher/lessons', label: 'nav.myLessons', icon: BookOpen },
       { to: '/teacher/exams', label: 'nav.exams', icon: FileText },
       { to: '/teacher/corrections', label: 'nav.corrections', icon: ClipboardCheck },
+      { to: '/teacher/questions', label: 'nav.questions', icon: MessageCircleQuestion },
     ],
   },
   ADMIN: {

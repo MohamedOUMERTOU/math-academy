@@ -124,7 +124,8 @@
     "notFound": "Not found.",
     "conflict": "This action is not possible in the current state.",
     "invalidRequest": "Some information is invalid. Please check the form.",
-    "pageLoadError": "This page could not be loaded"
+    "pageLoadError": "This page could not be loaded",
+    "heavyFile": "Heavy file ({{size}}): it will be slow to open on a phone. Compress it if you can."
   },
   "validation": {
     "required": "This field is required",
@@ -178,7 +179,9 @@
     "profile": "Profile",
     "publicSite": "Public site",
     "notificationsUnread_one": "Notifications ({{count}} unread)",
-    "notificationsUnread_other": "Notifications ({{count}} unread)"
+    "notificationsUnread_other": "Notifications ({{count}} unread)",
+    "mistakes": "Error notebook",
+    "questions": "Student questions"
   },
   "footer": {
     "tagline": "A private mathematics school supporting students from primary school to university, following the official Moroccan curriculum.",
@@ -318,7 +321,9 @@
     "copies_one": "{{count}} submission",
     "copies_other": "{{count}} submissions",
     "answersToGrade_one": "{{count}} answer to grade, not counted above.",
-    "answersToGrade_other": "{{count}} answers to grade, not counted above."
+    "answersToGrade_other": "{{count}} answers to grade, not counted above.",
+    "exercises_one": "{{count}} exercise",
+    "exercises_other": "{{count}} exercises"
   },
   "pagination": {
     "label": "Pagination",
@@ -341,7 +346,8 @@
     "emptyHint": "Past papers will be added by the teachers.",
     "subject": "Paper",
     "solution": "Solution",
-    "video": "Video solution"
+    "video": "Video solution",
+    "practice": "Practise"
   },
   "resources": {
     "empty": "No resources for this lesson.",
@@ -392,7 +398,10 @@
     "deleteOption": "Delete option {{number}}",
     "addOption": "Add an option",
     "true": "True",
-    "false": "False"
+    "false": "False",
+    "hint": "Hint (optional, the student can reveal it before answering)",
+    "hintPlaceholder": "A lead, without giving the answer",
+    "explanationHelp": "Write one step per paragraph (blank line between two): after a mistake, the student reveals them one at a time."
   },
   "curriculumForm": {
     "description": "Description (Markdown)",
@@ -421,5 +430,43 @@
     "chosenAnswers": "Answers chosen",
     "rightAnswer": "Correct answer",
     "trap": "Common mistake"
+  },
+  "hint": {
+    "show": "Show a hint",
+    "hide": "Hide the hint"
+  },
+  "solution": {
+    "show": "Show the solution",
+    "hide": "Hide the solution",
+    "next": "Next step ({{shown}} / {{total}})",
+    "showAll": "Show everything"
+  },
+  "examExercise": {
+    "seeSubject": "The statement is in the exam paper (PDF).",
+    "solutionLocked": "The solution will appear when the mock exam is over."
+  },
+  "discussion": {
+    "title": "Questions about this lesson",
+    "subtitle": "Something unclear? Ask your question: the teacher and the other students can answer.",
+    "askLabel": "Your question",
+    "askPlaceholder": "For example: I don’t understand step 3…",
+    "ask": "Ask the question",
+    "mathHelp": "Formulas between dollar signs:",
+    "empty": "No questions yet",
+    "emptyHint": "Be the first to ask one.",
+    "answered": "Answered",
+    "waiting": "Waiting for the teacher",
+    "teacher": "Teacher",
+    "you": "You",
+    "reply": "Reply",
+    "replyLabel": "Your answer",
+    "replyPlaceholder": "Write your answer…",
+    "sendReply": "Send the answer",
+    "posted": "Question sent",
+    "replied": "Answer sent",
+    "deleted": "Message deleted",
+    "deleteQuestion": "Delete the question",
+    "deleteAnswer": "Delete the answer",
+    "deleteMessage": "This message will no longer be visible. This cannot be undone."
   }
 }

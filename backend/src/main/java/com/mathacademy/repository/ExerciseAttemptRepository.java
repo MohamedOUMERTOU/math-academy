@@ -37,6 +37,9 @@ public interface ExerciseAttemptRepository extends JpaRepository<ExerciseAttempt
     List<ExerciseAttempt> findByStudentIdAndExerciseIdInAndStatus(Long studentId, Collection<Long> exerciseIds,
                                                                   AttemptStatus status);
 
+    /** All the attempts of a student in one status, newest first (error notebook). */
+    List<ExerciseAttempt> findByStudentIdAndStatusOrderBySubmittedAtDesc(Long studentId, AttemptStatus status);
+
     /** Every submitted attempt at an exercise, oldest first (statistics for the teacher). */
     List<ExerciseAttempt> findByExerciseIdAndSubmittedAtNotNullOrderBySubmittedAtAsc(Long exerciseId);
 }

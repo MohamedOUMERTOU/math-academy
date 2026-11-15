@@ -5,6 +5,7 @@ import com.mathacademy.enums.ExamKind;
 import com.mathacademy.enums.ExamSession;
 
 import java.time.Instant;
+import java.util.List;
 
 /** Exam as seen by teachers and administrators (all statuses). */
 public record ExamDto(
@@ -24,5 +25,7 @@ public record ExamDto(
         ContentStatus status,
         String reviewComment,
         String authorName,
-        Instant updatedAt) {
+        Instant updatedAt,
+        Integer durationMinutes,
+        List<ExamExerciseDto> exercises) {
 }

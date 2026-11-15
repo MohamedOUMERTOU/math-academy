@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { FileCheck2, FileText, Lock, PlayCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { FileCheck2, FileText, Lock, PlayCircle, Timer } from 'lucide-react';
 import type { ExamSummary } from '@/types';
 import { learningApi } from '@/services/learningApi';
 import { errorMessage } from '@/services/api';
 import { useToast } from './ui/Toast';
 import { Badge } from './ui/badge';
 import { EmptyState } from './ui/EmptyState';
-import { examKindLabel, examSessionLabel } from '@/utils/format';
+import { countLabel, examKindLabel, examSessionLabel, formatBytes, formatDuration } from '@/utils/format';
 import { openSignedUrl } from '@/utils/openSignedUrl';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -49,16 +50,20 @@ export function ExamList({ exams, canOpen, lockedHint }: { exams: ExamSummary[];
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={e.kind === 'NATIONAL' ? 'blue' : 'violet'}>{examKindLabel(e.kind)}</Badge>
                   <Badge variant={e.session === 'NORMAL' ? 'green' : 'amber'}>{examSessionLabel(e.session)}</Badge>
+                  {e.durationMinutes != null && <Badge><Timer className="size-3" /> {formatDuration(e.durationMinutes)}</Badge>}
+                  {e.exerciseCount > 0 && <Badge>{countLabel('exercises', e.exerciseCount)}</Badge>}
                 </div>
                 <p className="font-semibold">{e.title}</p>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={!canOpen || !e.hasSubject || busy}
                     onClick={() => open(e.id, 'subject')}>
                     {canOpen ? <FileText className="size-4 text-red-500" /> : <Lock className="size-4" />} {t('exams.subject')}
+                    {e.subjectSizeBytes != null && <span className="text-xs text-slate-400">{formatBytes(e.subjectSizeBytes)}</span>}
                   </Button>
                   <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={!canOpen || !e.hasSolution || busy}
                     onClick={() => open(e.id, 'solution')}>
                     {canOpen ? <FileCheck2 className="size-4 text-emerald-600" /> : <Lock className="size-4" />} {t('exams.solution')}
+                    {e.solutionSizeBytes != null && <span className="text-xs text-slate-400">{formatBytes(e.solutionSizeBytes)}</span>}
                   </Button>
                   {e.hasSolutionVideo && (
                     <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={!canOpen || busy}
@@ -67,6 +72,11 @@ export function ExamList({ exams, canOpen, lockedHint }: { exams: ExamSummary[];
                     </Button>
                   )}
                 </div>
+                {canOpen && (
+                  <Link to={`/student/exams/${e.id}`} className={cn(buttonVariants(), 'self-start px-3 py-1.5 text-sm')}>
+                    <Timer className="size-4" /> {t('exams.practice')}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

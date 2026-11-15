@@ -25,6 +25,10 @@ export const qk = {
   learningLesson: (id: number) => ['student', 'lesson', id] as const,
   exercise: (id: number) => ['student', 'exercise', id] as const,
   results: ['student', 'results'] as const,
+  exam: (id: number) => ['student', 'exam', id] as const,
+  examExercises: (curriculumId: number) => ['student', 'exam-exercises', curriculumId] as const,
+  mistakes: ['student', 'mistakes'] as const,
+  lessonQuestions: (lessonId: number) => ['questions', 'lesson', lessonId] as const,
   // teacher
   teacherDashboard: ['teacher', 'dashboard'] as const,
   teacherLessons: ['teacher', 'lessons'] as const,
@@ -34,6 +38,8 @@ export const qk = {
   corrections: (page: number) => ['teacher', 'corrections', page] as const,
   teacherExams: ['teacher', 'exams'] as const,
   teacherCurricula: ['teacher', 'curricula'] as const,
+  teacherChapters: (curriculumId: number) => ['teacher', 'chapters', curriculumId] as const,
+  teacherQuestions: ['questions', 'teacher'] as const,
   // admin
   adminStats: ['admin', 'stats'] as const,
   adminUsers: (p: object) => ['admin', 'users', p] as const,
@@ -83,6 +89,13 @@ export const useLessonView = (id: number) =>
 export const useStudentExercise = (id: number) =>
   useQuery({ queryKey: qk.exercise(id), queryFn: () => learningApi.exercise(id), enabled: validId(id), retry: false });
 export const useMyResults = () => useQuery({ queryKey: qk.results, queryFn: learningApi.results });
+export const useExamPractice = (id: number) =>
+  useQuery({ queryKey: qk.exam(id), queryFn: () => learningApi.exam(id), enabled: validId(id), retry: false });
+export const useExamExercises = (curriculumId: number) =>
+  useQuery({ queryKey: qk.examExercises(curriculumId), queryFn: () => learningApi.examExercises(curriculumId), enabled: validId(curriculumId), retry: false });
+export const useMistakes = () => useQuery({ queryKey: qk.mistakes, queryFn: learningApi.mistakes });
+export const useLessonQuestions = (lessonId: number) =>
+  useQuery({ queryKey: qk.lessonQuestions(lessonId), queryFn: () => learningApi.questions(lessonId), enabled: validId(lessonId) });
 
 // ---- teacher
 export const useTeacherDashboard = () => useQuery({ queryKey: qk.teacherDashboard, queryFn: teacherApi.dashboard });
@@ -98,6 +111,9 @@ export const useCorrections = (page: number) =>
 
 export const useTeacherExams = () => useQuery({ queryKey: qk.teacherExams, queryFn: teacherApi.exams });
 export const useTeacherCurricula = () => useQuery({ queryKey: qk.teacherCurricula, queryFn: teacherApi.curricula });
+export const useTeacherChapters = (curriculumId: number) =>
+  useQuery({ queryKey: qk.teacherChapters(curriculumId), queryFn: () => teacherApi.chapters(curriculumId), enabled: validId(curriculumId) });
+export const useTeacherQuestions = () => useQuery({ queryKey: qk.teacherQuestions, queryFn: teacherApi.questions });
 
 // ---- admin
 export const useAdminStats = () => useQuery({ queryKey: qk.adminStats, queryFn: adminApi.stats });

@@ -14,5 +14,6 @@ public record ExamRequest(
         @NotNull @Min(1990) @Max(2100) Integer year,
         @NotNull ExamSession session,
         @Size(max = 200) String title,
-        @Size(max = 1000) @Pattern(regexp = "^$|^https?://.+", message = "doit être une URL http(s)") String solutionVideoUrl) {
+        @Size(max = 1000) @Pattern(regexp = "^$|^https?://.+", message = "doit être une URL http(s)") String solutionVideoUrl,
+        @Min(10) @Max(600) Integer durationMinutes) {
 }

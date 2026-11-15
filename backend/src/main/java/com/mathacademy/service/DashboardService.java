@@ -117,7 +117,8 @@ public class DashboardService {
                 enrolled.stream().mapToLong(CurriculumProgressDto::completedLessons).sum(), average,
                 exerciseAttemptRepository.countDistinctExercises(me.getId()), quizAttempts.size(), averageQuiz, enrolled,
                 recommended, results.stream().limit(5).toList(), recentActivities(me, enrollments),
-                notificationRepository.countByRecipientIdAndReadFalse(me.getId()));
+                notificationRepository.countByRecipientIdAndReadFalse(me.getId()),
+                exerciseService.mistakes().stream().filter(m -> m.due()).count());
     }
 
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")

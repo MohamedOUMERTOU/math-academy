@@ -75,7 +75,7 @@ export function ExerciseEditorPage() {
                   onChange={(e) => setForm({ ...form, instructions: e.target.value })} />
               </div>
             </Card>
-            <QuestionEditor allowText value={form.questions} onChange={(questions) => setForm({ ...form, questions })} />
+            <QuestionEditor allowText hints value={form.questions} onChange={(questions) => setForm({ ...form, questions })} />
             <InlineError message={save.error ? errorMessage(save.error) : null} />
             <Button type="submit" disabled={save.isPending}><Save className="size-4" /> {save.isPending ? t('common:buttons.saving') : t('workspace.saveDraft')}</Button>
           </form>
@@ -97,7 +97,7 @@ export function ExerciseEditorPage() {
                       onChange={(e) => setForm({ ...form, instructions: e.target.value })} />
                   </div>
                 </Card>
-                <QuestionEditor allowText value={form.questions} onChange={(questions) => setForm({ ...form, questions })} />
+                <QuestionEditor allowText hints value={form.questions} onChange={(questions) => setForm({ ...form, questions })} />
                 <InlineError message={save.error ? errorMessage(save.error) : null} />
                 <Button type="submit" disabled={save.isPending}><Save className="size-4" /> {save.isPending ? t('common:buttons.saving') : t('workspace.saveDraft')}</Button>
               </form>

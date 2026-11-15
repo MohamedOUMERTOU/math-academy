@@ -27,6 +27,7 @@ export function emptyQuestion(type: QuestionType = 'MULTIPLE_CHOICE'): QuestionI
     expectedText: null,
     expectedExpression: null,
     explanation: null,
+    hint: null,
     options: type === 'TRUE_FALSE' ? trueFalse() : type === 'MULTIPLE_CHOICE'
       ? [{ label: '', correct: true }, { label: '', correct: false }] : [],
   };
@@ -43,6 +44,7 @@ export function toQuestionInput(q: Question): QuestionInput {
     expectedText: q.expectedText,
     expectedExpression: q.expectedExpression,
     explanation: q.explanation,
+    hint: q.hint,
     options: q.options.map((o) => ({ label: o.label, correct: !!o.correct })),
   };
 }
@@ -50,11 +52,13 @@ export function toQuestionInput(q: Question): QuestionInput {
 /**
  * Edits the questions of an exercise or quiz. Prompts, options and explanations accept Markdown with $…$ formulas.
  * {@code allowText}: open (TEXT) questions exist in exercises only — quizzes are scored automatically.
+ * {@code hints}: exercises also take a hint the student may reveal before answering.
  */
-export function QuestionEditor({ value, onChange, allowText }: {
+export function QuestionEditor({ value, onChange, allowText, hints }: {
   value: QuestionInput[];
   onChange: (questions: QuestionInput[]) => void;
   allowText: boolean;
+  hints?: boolean;
 }) {
   const { t } = useTranslation();
   const types = QUESTION_TYPES.filter((type) => allowText || type !== 'TEXT');
@@ -79,7 +83,7 @@ export function QuestionEditor({ value, onChange, allowText }: {
               value={q.type}
               onChange={(e) => {
                 const type = e.target.value as QuestionType;
-                update(i, { ...emptyQuestion(type), prompt: q.prompt, points: q.points, explanation: q.explanation });
+                update(i, { ...emptyQuestion(type), prompt: q.prompt, points: q.points, explanation: q.explanation, hint: q.hint });
               }}
             >
               {types.map((type) => <option key={type} value={type}>{questionTypeLabel(type)}</option>)}
@@ -142,9 +146,16 @@ export function QuestionEditor({ value, onChange, allowText }: {
             )}
           </div>
 
+          {hints && (
+            <label className="mt-4 block"><span className={labelClasses}>{t('questionEditor.hint')}</span>
+              <Textarea rows={2} dir="auto" value={q.hint ?? ''} placeholder={t('questionEditor.hintPlaceholder')}
+                onChange={(e) => update(i, { hint: e.target.value })} />
+            </label>
+          )}
           <label className="mt-4 block"><span className={labelClasses}>{t('questionEditor.explanation')}</span>
-            <Textarea rows={2} value={q.explanation ?? ''}
+            <Textarea rows={3} dir="auto" value={q.explanation ?? ''}
               onChange={(e) => update(i, { explanation: e.target.value })} />
+            <span className="mt-1.5 block text-xs text-slate-500">{t('questionEditor.explanationHelp')}</span>
           </label>
         </fieldset>
       ))}

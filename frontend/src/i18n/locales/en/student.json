@@ -33,7 +33,10 @@
       "congrats": "Congratulations!",
       "lessonRead": "Lesson read: {{name}}",
       "lessonOpened": "Lesson opened: {{name}}"
-    }
+    },
+    "mistakes_one": "{{count}} mistake to review",
+    "mistakes_other": "{{count}} mistakes to review",
+    "mistakesHint": "Open your error notebook and try these questions again."
   },
   "curricula": {
     "title": "My programmes",
@@ -113,5 +116,51 @@
     "noTimeLimit": "no time limit",
     "attemptsUsed": "{{used}}/{{max}} attempts",
     "markRead": "Mark as read"
+  },
+  "revision": {
+    "link": "Revise by chapter",
+    "title": "Exam exercises by chapter",
+    "subtitle": "Choose a chapter, work on the exercise, then compare with the solution.",
+    "allChapters": "All chapters",
+    "noChapter": "No chapter",
+    "empty": "No exam exercises yet",
+    "emptyHint": "Teachers add the exercises of past exams over time."
+  },
+  "exam": {
+    "modeTitle": "Mock exam",
+    "modeIntro": "Work on paper for {{duration}}, as on exam day. The solutions stay hidden until the end.",
+    "modeIntroNoLimit": "Work on paper, as on exam day. The solutions stay hidden until you have finished.",
+    "start": "Start the mock exam",
+    "restart": "Start a new mock exam",
+    "previewOnly": "Preview: only students take the mock exam.",
+    "timeLeft": "Time left",
+    "elapsed": "Time elapsed",
+    "timeUp": "Time is up. The solutions are about to appear.",
+    "solutionAfter": "The solutions will appear when you have finished.",
+    "finish": "I have finished",
+    "finishTitle": "Finish the mock exam?",
+    "finishMessage": "The timer stops and the solutions appear. You will not be able to resume this mock exam.",
+    "exercises": "Exercises",
+    "noExercises": "The exercises of this exam have not been entered yet: open the paper (PDF).",
+    "selfTitle": "Mark yourself",
+    "selfIntro": "Compare your paper with the solutions and give yourself a mark for each exercise.",
+    "selfTotal": "Total: {{score}} / {{max}}",
+    "selfSave": "Save my mark",
+    "selfSaved": "Mark saved",
+    "history": "My mock exams",
+    "notScored": "Not marked"
+  },
+  "mistakes": {
+    "title": "Error notebook",
+    "subtitle": "The questions you missed last time. Do the exercise again without mistakes to remove them from the list.",
+    "dueTitle": "To review now",
+    "dueHint": "A few days have passed: this is the right time to try again.",
+    "recentTitle": "Recent mistakes",
+    "recentHint": "They will come back to the top of the list in a few days.",
+    "empty": "No mistakes to review",
+    "emptyHint": "Questions you miss in exercises will appear here.",
+    "yourAnswer": "Your answer:",
+    "noAnswer": "no answer",
+    "redo": "Do the exercise again"
   }
 }

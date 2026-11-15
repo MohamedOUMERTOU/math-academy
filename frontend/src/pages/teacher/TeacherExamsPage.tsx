@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { FileText, FileUp, MessageSquareWarning, Pencil, Plus, Send, Trash2, Undo2 } from 'lucide-react';
-import { qk, useTeacherCurricula, useTeacherExams } from '@/hooks/queries';
+import { FileText, FileUp, ListOrdered, MessageSquareWarning, Pencil, Plus, Send, Trash2, Undo2 } from 'lucide-react';
+import { qk, useTeacherChapters, useTeacherCurricula, useTeacherExams } from '@/hooks/queries';
 import { teacherApi } from '@/services/teacherApi';
 import { errorMessage } from '@/services/api';
 import { ContentStatusBadge } from '@/components/StatusBadges';
@@ -12,11 +12,11 @@ import { ErrorState, InlineError } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { SelectField, TextField } from '@/components/ui/FormField';
+import { SelectField, TextAreaField, TextField } from '@/components/ui/FormField';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/Toast';
-import { examKindLabel, examSessionLabel, formatBytes, levelAndStream } from '@/utils/format';
-import type { CurriculumRef, Exam, ExamKind, ExamRequest, ExamSession } from '@/types';
+import { examKindLabel, examSessionLabel, formatBytes, isHeavyDocument, levelAndStream } from '@/utils/format';
+import type { CurriculumRef, Exam, ExamExerciseInput, ExamKind, ExamRequest, ExamSession } from '@/types';
 import { Button } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -33,6 +33,7 @@ export function TeacherExamsPage() {
   const curricula = useTeacherCurricula();
   const [editing, setEditing] = useState<Exam | 'new' | null>(null);
   const [toDelete, setToDelete] = useState<Exam | null>(null);
+  const [exercisesOf, setExercisesOf] = useState<Exam | null>(null);
   const toast = useToast();
   const { t } = useTranslation(['teacher', 'common']);
   const queryClient = useQueryClient();
@@ -53,6 +54,7 @@ export function TeacherExamsPage() {
   });
   const upload = useMutation({
     mutationFn: ({ exam, part, file }: { exam: Exam; part: 'subject' | 'solution'; file: File }) => teacherApi.uploadExamFile(exam.id, part, file),
+    onMutate: ({ file }) => { if (isHeavyDocument(file)) toast.info(t('common:messages.heavyFile', { size: formatBytes(file.size) })); },
     onSuccess: () => { toast.success(t('exams.fileSaved')); refresh(); },
     onError,
   });
@@ -105,6 +107,11 @@ export function TeacherExamsPage() {
                 {exam.status !== 'PENDING' && (
                   <Button variant="ghost" className="px-2 py-1 text-sm" onClick={() => setEditing(exam)}><Pencil className="size-4" /> {t('common:buttons.edit')}</Button>
                 )}
+                {exam.status !== 'PENDING' && (
+                  <Button variant="ghost" className="px-2 py-1 text-sm" onClick={() => setExercisesOf(exam)}>
+                    <ListOrdered className="size-4" /> {t('exams.exercises', { count: exam.exercises.length })}
+                  </Button>
+                )}
                 {(exam.status === 'DRAFT' || exam.status === 'REJECTED') && (
                   <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={!exam.subjectFilename || action.isPending}
                     onClick={() => action.mutate({ exam, kind: 'submit' })}><Send className="size-4" /> {t('common:buttons.submit')}</Button>
@@ -124,6 +131,10 @@ export function TeacherExamsPage() {
       {editing && (
         <ExamModal exam={editing === 'new' ? null : editing} curricula={curricula.data ?? []} onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); refresh(); }} />
+      )}
+      {exercisesOf && (
+        <ExercisesModal exam={exercisesOf} onClose={() => setExercisesOf(null)}
+          onSaved={() => { setExercisesOf(null); toast.success(t('exams.exercisesSaved')); refresh(); }} />
       )}
       <ConfirmDialog
         open={toDelete != null}
@@ -176,6 +187,7 @@ function ExamModal({ exam, curricula, onClose, onSaved }: {
     session: exam?.session ?? 'NORMAL',
     title: exam?.customTitle ?? '',
     solutionVideoUrl: exam?.solutionVideoUrl ?? '',
+    durationMinutes: exam?.durationMinutes ?? null,
   });
   const save = useMutation({
     mutationFn: () => (exam ? teacherApi.updateExam(exam.id, form) : teacherApi.createExam(curriculumId, form)),
@@ -209,6 +221,61 @@ function ExamModal({ exam, curricula, onClose, onSaved }: {
           value={form.title ?? ''} onChange={(e) => setForm({ ...form, title: e.target.value })} />
         <TextField label={t('exams.videoLink')} dir="ltr" placeholder="https://www.youtube.com/watch?v=…"
           value={form.solutionVideoUrl ?? ''} onChange={(e) => setForm({ ...form, solutionVideoUrl: e.target.value })} />
+        <TextField label={t('exams.duration')} type="number" min={10} max={600} step={5} hint={t('exams.durationHint')}
+          value={form.durationMinutes ?? ''} onChange={(e) => setForm({ ...form, durationMinutes: e.target.value === '' ? null : Number(e.target.value) })} />
+        <InlineError message={save.error ? errorMessage(save.error) : null} />
+      </div>
+    </Modal>
+  );
+}
+
+const emptyExercise = (n: number, label: string): ExamExerciseInput => ({ title: `${label} ${n}`, chapterId: null, points: null, statement: '', solution: '' });
+
+/** The exercises of a paper, each tagged with its chapter, so students can revise chapter by chapter. */
+function ExercisesModal({ exam, onClose, onSaved }: { exam: Exam; onClose: () => void; onSaved: () => void }) {
+  const { t } = useTranslation(['teacher', 'common']);
+  const chapters = useTeacherChapters(exam.curriculumId);
+  const [items, setItems] = useState<ExamExerciseInput[]>(() => exam.exercises.map((x) => ({
+    title: x.title, chapterId: x.chapterId, points: x.points == null ? null : Number(x.points), statement: x.statement ?? '', solution: x.solution ?? '',
+  })));
+  const update = (i: number, change: Partial<ExamExerciseInput>) => setItems(items.map((x, j) => (j === i ? { ...x, ...change } : x)));
+  const save = useMutation({ mutationFn: () => teacherApi.saveExamExercises(exam.id, items), onSuccess: onSaved });
+  return (
+    <Modal open onClose={onClose} size="lg" title={t('exams.exercisesTitle')}
+      description={exam.status === 'PUBLISHED' ? t('exams.exercisesIntroPublished') : t('exams.exercisesIntro')}
+      footer={<>
+        <Button variant="outline" onClick={onClose}>{t('common:buttons.cancel')}</Button>
+        <Button disabled={save.isPending || items.some((x) => !x.title.trim())} onClick={() => save.mutate()}>
+          {save.isPending ? t('common:buttons.saving') : t('common:buttons.save')}
+        </Button>
+      </>}>
+      <div className="space-y-4">
+        {items.map((x, i) => (
+          <fieldset key={i} className="space-y-3 rounded-2xl border border-slate-200 p-4">
+            <legend className="sr-only">{t('exams.exerciseNumber', { number: i + 1 })}</legend>
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_6rem_auto]">
+              <TextField label={t('common:labels.title')} value={x.title} maxLength={200} onChange={(e) => update(i, { title: e.target.value })} />
+              <TextField label={t('common:labels.points')} type="number" min={0} max={100} step={0.25} value={x.points ?? ''}
+                onChange={(e) => update(i, { points: e.target.value === '' ? null : Number(e.target.value) })} />
+              <Button variant="ghost" className="self-end p-2 text-red-600 hover:bg-red-50" aria-label={t('exams.removeExercise', { number: i + 1 })}
+                onClick={() => setItems(items.filter((_, j) => j !== i))}><Trash2 className="size-4" /></Button>
+            </div>
+            <SelectField label={t('common:labels.chapter')} value={x.chapterId ?? ''}
+              onChange={(e) => update(i, { chapterId: e.target.value === '' ? null : Number(e.target.value) })}>
+              <option value="">{t('exams.noChapter')}</option>
+              {(chapters.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.categoryName} — {c.title}</option>)}
+            </SelectField>
+            <TextAreaField label={t('exams.statement')} rows={3} dir="auto" className="font-mono" placeholder={t('exams.statementPlaceholder')}
+              value={x.statement ?? ''} onChange={(e) => update(i, { statement: e.target.value })} />
+            <TextAreaField label={t('exams.solutionText')} rows={3} dir="auto" className="font-mono"
+              value={x.solution ?? ''} onChange={(e) => update(i, { solution: e.target.value })} />
+          </fieldset>
+        ))}
+        {items.length < 30 && (
+          <Button variant="outline" onClick={() => setItems([...items, emptyExercise(items.length + 1, t('exams.exerciseDefault'))])}>
+            <Plus className="size-4" /> {t('exams.addExercise')}
+          </Button>
+        )}
         <InlineError message={save.error ? errorMessage(save.error) : null} />
       </div>
     </Modal>

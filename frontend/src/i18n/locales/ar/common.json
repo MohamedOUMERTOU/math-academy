@@ -124,7 +124,8 @@
     "notFound": "العنصر غير موجود.",
     "conflict": "لا يمكن القيام بهذا الإجراء في الوضع الحالي.",
     "invalidRequest": "بعض المعطيات غير صالحة. يرجى مراجعة الاستمارة.",
-    "pageLoadError": "تعذّر تحميل هذه الصفحة"
+    "pageLoadError": "تعذّر تحميل هذه الصفحة",
+    "heavyFile": "ملف ثقيل ({{size}}): سيكون فتحه بطيئًا على الهاتف. اضغطه إن أمكن."
   },
   "validation": {
     "required": "هذا الحقل إلزامي",
@@ -182,7 +183,9 @@
     "notificationsUnread_two": "الإشعارات (إشعاران غير مقروءين)",
     "notificationsUnread_few": "الإشعارات ({{count}} إشعارات غير مقروءة)",
     "notificationsUnread_many": "الإشعارات ({{count}} إشعارًا غير مقروء)",
-    "notificationsUnread_other": "الإشعارات ({{count}} إشعار غير مقروء)"
+    "notificationsUnread_other": "الإشعارات ({{count}} إشعار غير مقروء)",
+    "mistakes": "دفتر الأخطاء",
+    "questions": "أسئلة التلاميذ"
   },
   "footer": {
     "tagline": "مدرسة خاصة للرياضيات ترافق التلاميذ من الابتدائي إلى التعليم العالي، وفق المنهاج الرسمي المغربي.",
@@ -358,7 +361,13 @@
     "answersToGrade_two": "جوابان للتصحيح، غير محتسبين أعلاه.",
     "answersToGrade_few": "{{count}} أجوبة للتصحيح، غير محتسبة أعلاه.",
     "answersToGrade_many": "{{count}} جوابًا للتصحيح، غير محتسب أعلاه.",
-    "answersToGrade_other": "{{count}} جواب للتصحيح، غير محتسب أعلاه."
+    "answersToGrade_other": "{{count}} جواب للتصحيح، غير محتسب أعلاه.",
+    "exercises_zero": "لا تمارين",
+    "exercises_one": "تمرين واحد",
+    "exercises_two": "تمرينان",
+    "exercises_few": "{{count}} تمارين",
+    "exercises_many": "{{count}} تمرينًا",
+    "exercises_other": "{{count}} تمرين"
   },
   "pagination": {
     "label": "ترقيم الصفحات",
@@ -381,7 +390,8 @@
     "emptyHint": "سيضيف الأساتذة مواضيع السنوات السابقة.",
     "subject": "الموضوع",
     "solution": "التصحيح",
-    "video": "التصحيح بالفيديو"
+    "video": "التصحيح بالفيديو",
+    "practice": "تدرَّب"
   },
   "resources": {
     "empty": "لا توجد موارد لهذا الدرس.",
@@ -432,7 +442,10 @@
     "deleteOption": "حذف الاقتراح {{number}}",
     "addOption": "إضافة اقتراح",
     "true": "صحيح",
-    "false": "خطأ"
+    "false": "خطأ",
+    "hint": "تلميح (اختياري، يمكن للتلميذ إظهاره قبل الإجابة)",
+    "hintPlaceholder": "إشارة تساعد دون إعطاء الجواب",
+    "explanationHelp": "اكتب خطوة واحدة في كل فقرة (سطر فارغ بين فقرتين): بعد الخطأ يكتشفها التلميذ واحدة تلو الأخرى."
   },
   "curriculumForm": {
     "description": "الوصف (Markdown)",
@@ -461,5 +474,43 @@
     "chosenAnswers": "الأجوبة المختارة",
     "rightAnswer": "الجواب الصحيح",
     "trap": "خطأ شائع"
+  },
+  "hint": {
+    "show": "إظهار تلميح",
+    "hide": "إخفاء التلميح"
+  },
+  "solution": {
+    "show": "إظهار الحل",
+    "hide": "إخفاء الحل",
+    "next": "الخطوة التالية ({{shown}} / {{total}})",
+    "showAll": "إظهار الكل"
+  },
+  "examExercise": {
+    "seeSubject": "نص التمرين موجود في الموضوع (PDF).",
+    "solutionLocked": "سيظهر الحل عند انتهاء الامتحان التجريبي."
+  },
+  "discussion": {
+    "title": "أسئلة حول الدرس",
+    "subtitle": "هل هناك فقرة غير واضحة؟ اطرح سؤالك: يمكن للأستاذ ولباقي التلاميذ الإجابة.",
+    "askLabel": "سؤالك",
+    "askPlaceholder": "مثلًا: لم أفهم الخطوة 3…",
+    "ask": "طرح السؤال",
+    "mathHelp": "الصيغ بين علامتي الدولار:",
+    "empty": "لا توجد أسئلة حاليًا",
+    "emptyHint": "كن أول من يطرح سؤالًا.",
+    "answered": "تمت الإجابة",
+    "waiting": "في انتظار الأستاذ",
+    "teacher": "الأستاذ",
+    "you": "أنت",
+    "reply": "رد",
+    "replyLabel": "إجابتك",
+    "replyPlaceholder": "اكتب إجابتك…",
+    "sendReply": "إرسال الإجابة",
+    "posted": "تم إرسال السؤال",
+    "replied": "تم إرسال الإجابة",
+    "deleted": "تم حذف الرسالة",
+    "deleteQuestion": "حذف السؤال",
+    "deleteAnswer": "حذف الإجابة",
+    "deleteMessage": "لن تبقى هذه الرسالة ظاهرة. لا يمكن التراجع عن هذا الإجراء."
   }
 }

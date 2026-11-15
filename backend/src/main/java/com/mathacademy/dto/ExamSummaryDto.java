@@ -12,5 +12,9 @@ public record ExamSummaryDto(
         String title,
         boolean hasSubject,
         boolean hasSolution,
-        boolean hasSolutionVideo) {
+        boolean hasSolutionVideo,
+        Long subjectSizeBytes,
+        Long solutionSizeBytes,
+        Integer durationMinutes,
+        int exerciseCount) {
 }

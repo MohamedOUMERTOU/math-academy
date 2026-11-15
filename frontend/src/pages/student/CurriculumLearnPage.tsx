@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import { PlayCircle } from 'lucide-react';
+import { Layers, PlayCircle } from 'lucide-react';
 import { useLearningCurriculum, usePublicExams } from '@/hooks/queries';
 import { httpStatus } from '@/services/api';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -43,7 +43,14 @@ export function CurriculumLearnPage() {
       </Card>
       <CurriculumOutlineView categories={data.outline.categories} lessonLink={(lessonId) => `/student/lessons/${lessonId}`} />
       <section>
-        <h2 className="mb-4 text-xl font-bold">{t('learn.exams')}</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-bold">{t('learn.exams')}</h2>
+          {(exams.data ?? []).some((e) => e.exerciseCount > 0) && (
+            <Link to={`/student/curricula/${id}/exam-exercises`} className={buttonVariants({ variant: 'outline' })}>
+              <Layers className="size-4" /> {t('revision.link')}
+            </Link>
+          )}
+        </div>
         <ExamList exams={exams.data ?? []} canOpen />
       </section>
     </div>

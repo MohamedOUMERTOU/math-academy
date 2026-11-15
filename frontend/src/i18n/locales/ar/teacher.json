@@ -137,7 +137,22 @@
     "makeup": "استدراكية",
     "titleOptional": "العنوان (اختياري)",
     "titlePlaceholder": "يُولَّد تلقائيًا: Examen national 2024 – session normale",
-    "videoLink": "رابط التصحيح بالفيديو (اختياري)"
+    "videoLink": "رابط التصحيح بالفيديو (اختياري)",
+    "duration": "المدة الرسمية (بالدقائق، اختياري)",
+    "durationHint": "تُستعمل كعدٍّ تنازلي في الامتحان التجريبي للتلاميذ.",
+    "exercises": "التمارين ({{count}})",
+    "exercisesTitle": "تمارين الامتحان",
+    "exercisesIntro": "اربط كل تمرين بفصله: سيتمكن التلاميذ من المراجعة فصلًا فصلًا.",
+    "exercisesIntroPublished": "اربط كل تمرين بفصله. هذا الامتحان منشور: بعد الحفظ يعود مسودة ويجب إرساله من جديد.",
+    "exerciseNumber": "التمرين {{number}}",
+    "exerciseDefault": "التمرين",
+    "removeExercise": "حذف التمرين {{number}}",
+    "noChapter": "بدون فصل",
+    "statement": "نص التمرين (اختياري، Markdown وصيغ $…$)",
+    "statementPlaceholder": "اتركه فارغًا إذا كان على التلميذ قراءة الموضوع بصيغة PDF",
+    "solutionText": "الحل (اختياري)",
+    "addExercise": "إضافة تمرين",
+    "exercisesSaved": "تم حفظ التمارين"
   },
   "corrections": {
     "title": "التصحيح",
@@ -154,5 +169,15 @@
     "saved": "تم حفظ التصحيح",
     "pointsOf": "النقط / {{max}}",
     "comment": "تعليق للتلميذ"
+  },
+  "questions": {
+    "title": "أسئلة التلاميذ",
+    "subtitle": "الأسئلة المطروحة تحت دروسك. إجابتك ظاهرة لكل القسم.",
+    "filter": "تصفية الأسئلة",
+    "toAnswer": "تنتظر الإجابة ({{count}})",
+    "all": "الكل ({{count}})",
+    "empty": "لا توجد أسئلة حاليًا",
+    "noneWaiting": "لا توجد أسئلة في الانتظار",
+    "emptyHint": "يطرح التلاميذ أسئلتهم أسفل كل درس."
   }
 }

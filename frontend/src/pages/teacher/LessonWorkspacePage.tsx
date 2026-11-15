@@ -20,7 +20,7 @@ import { SelectField, TextField } from '@/components/ui/FormField';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/Toast';
-import { difficultyLabel, DIFFICULTY_TONE, formatBytes, formatDate, formatDuration, countLabel, resourceTypeLabel } from '@/utils/format';
+import { difficultyLabel, DIFFICULTY_TONE, formatBytes, isHeavyDocument, formatDate, formatDuration, countLabel, resourceTypeLabel } from '@/utils/format';
 import type { Exercise, Quiz, Resource, ResourceType } from '@/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, cardClasses } from '@/components/ui/card';
@@ -92,6 +92,7 @@ export function LessonWorkspacePage() {
   const withdraw = useMutation({ mutationFn: () => teacherApi.withdraw(lessonId), onSuccess: () => { toast.success(t('workspace.backToDraft')); refresh(); }, onError });
   const upload = useMutation({
     mutationFn: (file: File) => teacherApi.uploadResource(lessonId, file, uploadTitle || undefined, setUploadProgress),
+    onMutate: (file) => { if (isHeavyDocument(file)) toast.info(t('common:messages.heavyFile', { size: formatBytes(file.size) })); },
     onSuccess: () => { toast.success(t('workspace.fileAdded')); setUploadTitle(''); refresh(); },
     onError,
     onSettled: () => setUploadProgress(null),

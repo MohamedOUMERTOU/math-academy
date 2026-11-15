@@ -1,5 +1,5 @@
 import { api } from './api';
-import type { AssessmentStats, AssignedLesson, AttemptResult, CorrectionQueueItem, CurriculumRef, Exam, ExamRequest, Exercise, ExerciseRequest, LessonContent, LessonWorkspace, Page, Quiz, QuizRequest, Resource, ResourceType, TeacherDashboard } from '@/types';
+import type { AssessmentStats, AssignedLesson, AttemptResult, ChapterRef, CorrectionQueueItem, CurriculumRef, Exam, ExamExerciseInput, ExamRequest, LessonQuestion, Exercise, ExerciseRequest, LessonContent, LessonWorkspace, Page, Quiz, QuizRequest, Resource, ResourceType, TeacherDashboard } from '@/types';
 
 export const teacherApi = {
   dashboard: () => api.get<TeacherDashboard>('/api/teacher/dashboard').then((r) => r.data),
@@ -59,9 +59,15 @@ export const teacherApi = {
     form.append('file', file);
     return api.post<Exam>(`/api/teacher/exams/${id}/${part}`, form).then((r) => r.data);
   },
+  chapters: (curriculumId: number) => api.get<ChapterRef[]>(`/api/teacher/curricula/${curriculumId}/chapters`).then((r) => r.data),
+  saveExamExercises: (id: number, exercises: ExamExerciseInput[]) =>
+    api.put<Exam>(`/api/teacher/exams/${id}/exercises`, { exercises }).then((r) => r.data),
   submitExam: (id: number) => api.post<Exam>(`/api/teacher/exams/${id}/submit`).then((r) => r.data),
   withdrawExam: (id: number) => api.post<Exam>(`/api/teacher/exams/${id}/withdraw`).then((r) => r.data),
   deleteExam: (id: number) => api.delete(`/api/teacher/exams/${id}`),
+
+  // questions asked by students under my lessons
+  questions: () => api.get<LessonQuestion[]>('/api/teacher/questions').then((r) => r.data),
 
   // corrections
   corrections: (page = 0) =>

@@ -69,6 +69,7 @@ class SecurityRulesWebMvcTest {
     @MockitoBean ExerciseService exerciseService;
     @MockitoBean QuizService quizService;
     @MockitoBean ExamService examService;
+    @MockitoBean com.mathacademy.service.DiscussionService discussionService;
     @MockitoBean AssessmentStatsService assessmentStatsService;
     @MockitoBean EnrollmentService enrollmentService;
     @MockitoBean SettingsService settingsService;

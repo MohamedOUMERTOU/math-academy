@@ -11,7 +11,12 @@
     "rejected": "{{count}} درس يجب تعديله بطلب من الأكاديمية",
     "copiesToGrade": "{{count}} ورقة تمرين للتصحيح",
     "openCorrections": "فتح التصحيح ←",
-    "myLessons": "دروسي"
+    "myLessons": "دروسي",
+    "todo": "مهام",
+    "allClear": "لا شيء في الانتظار حاليًا.",
+    "questionsWaiting": "{{count}} سؤال(أسئلة) من التلاميذ دون جواب",
+    "openQuestions": "الرد على الأسئلة ←",
+    "openLessons": "عرض دروسي ←"
   },
   "lessons": {
     "title": "دروسي",

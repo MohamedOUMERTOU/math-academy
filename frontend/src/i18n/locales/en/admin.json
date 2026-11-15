@@ -22,7 +22,9 @@
     "byStatus": "Enrollments by status",
     "byStatusAria": "Enrollments split by status",
     "top": "Most followed programmes",
-    "noEnrollments": "No enrollments yet."
+    "noEnrollments": "No enrollments yet.",
+    "todo": "To handle",
+    "allClear": "Nothing to handle for now."
   },
   "curricula": {
     "title": "Programmes",

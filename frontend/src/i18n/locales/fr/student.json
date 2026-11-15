@@ -116,7 +116,11 @@
     "bestPct": "Meilleure note {{pct}} %",
     "noTimeLimit": "sans limite de temps",
     "attemptsUsed": "{{used}}/{{max}} tentatives",
-    "markRead": "Marquer comme lue"
+    "markRead": "Marquer comme lue",
+    "inThisCurriculum": "Dans ce programme",
+    "previousLesson": "Leçon précédente",
+    "nextLesson": "Leçon suivante",
+    "curriculumProgress": "Progression du programme"
   },
   "revision": {
     "link": "Réviser par chapitre",

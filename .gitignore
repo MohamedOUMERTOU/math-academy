@@ -3,7 +3,8 @@ node_modules/
 dist/
 coverage/
 target/
-storage/
+/storage/
+/backend/storage/
 .idea/
 .vscode/
 *.iml

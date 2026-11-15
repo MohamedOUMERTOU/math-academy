@@ -1,39 +1,23 @@
+import i18n from '@/i18n';
+import { languageInfo } from '@/i18n/languages';
 import type {
-  AttemptStatus, ContentStatus, CurriculumStatus, EnrollmentStatus, ExamKind, ExamSession, ExerciseDifficulty, MathLevel, QuestionType,
-  ResourceType, Stream, UserRole,
+  AttemptStatus, ContentStatus, CurriculumStatus, EnrollmentStatus, ExamKind, ExamSession, ExerciseDifficulty, LessonState, MathLevel, NotificationType,
+  QuestionType, ResourceType, Stream, UserRole,
 } from '@/types';
+
+/*
+ * Labels and formats follow the current interface language (i18n "common" namespace).
+ * Components re-render on language change (see I18nRoot), so these helpers can read i18n directly.
+ */
+const t = (key: string, options?: Record<string, unknown>) => i18n.t(key as never, { ns: 'common', ...options }) as string;
+const locale = () => languageInfo(i18n.resolvedLanguage).locale;
 
 // ---------------------------------------------------------------- Moroccan school system
 
-export const LEVEL_LABELS: Record<MathLevel, string> = {
-  PRIMARY: 'Primaire',
-  MIDDLE_SCHOOL: 'Collège',
-  COMMON_CORE: 'Tronc commun',
-  FIRST_BAC: '1ère année Bac',
-  SECOND_BAC: '2ème année Bac',
-  UNIVERSITY: 'Supérieur',
-};
+export const MATH_LEVELS: MathLevel[] = ['PRIMARY', 'MIDDLE_SCHOOL', 'COMMON_CORE', 'FIRST_BAC', 'SECOND_BAC', 'UNIVERSITY'];
 
-export const MATH_LEVELS = Object.keys(LEVEL_LABELS) as MathLevel[];
-
-export const STREAM_LABELS: Record<Stream, string> = {
-  TC_SCIENCES: 'Tronc commun Sciences',
-  TC_TECHNOLOGIQUE: 'Tronc commun Technologique',
-  TC_LETTRES: 'Tronc commun Lettres et sciences humaines',
-  SCIENCES_MATHS: 'Sciences mathématiques',
-  SCIENCES_EXPERIMENTALES: 'Sciences expérimentales',
-  SCIENCES_ECO_GESTION: 'Sciences économiques et gestion',
-  SM_A: 'Sciences mathématiques A',
-  SM_B: 'Sciences mathématiques B',
-  PC: 'Sciences physiques (PC)',
-  SVT: 'Sciences de la vie et de la terre (SVT)',
-  SCIENCES_AGRONOMIQUES: 'Sciences agronomiques',
-  SCIENCES_ECONOMIQUES: 'Sciences économiques',
-  SGC: 'Sciences de gestion comptable',
-  STE: 'Sciences et technologies électriques',
-  STM: 'Sciences et technologies mécaniques',
-  LETTRES_SH: 'Lettres et sciences humaines',
-};
+export const levelLabel = (level: MathLevel) => t(`levels.${level}`);
+export const streamLabel = (stream: Stream) => t(`streams.${stream}`);
 
 /** Streams offered at each level (mirrors the backend {@code Stream} enum). Empty = no stream. */
 export const LEVEL_STREAMS: Record<MathLevel, Stream[]> = {
@@ -47,37 +31,24 @@ export const LEVEL_STREAMS: Record<MathLevel, Stream[]> = {
 
 /** "2ème année Bac · Sciences économiques" */
 export function levelAndStream(level: MathLevel, stream: Stream | null | undefined): string {
-  return stream ? `${LEVEL_LABELS[level]} · ${STREAM_LABELS[stream]}` : LEVEL_LABELS[level];
+  return stream ? `${levelLabel(level)} · ${streamLabel(stream)}` : levelLabel(level);
 }
 
-export const EXAM_KIND_LABELS: Record<ExamKind, string> = { NATIONAL: 'Examen national', REGIONAL: 'Examen régional' };
-export const EXAM_SESSION_LABELS: Record<ExamSession, string> = { NORMAL: 'Session normale', MAKEUP: 'Session de rattrapage' };
+export const examKindLabel = (kind: ExamKind) => t(`examKinds.${kind}`);
+export const examSessionLabel = (session: ExamSession) => t(`examSessions.${session}`);
 
 // ---------------------------------------------------------------- statuses and labels
 
-export const ROLE_LABELS: Record<UserRole, string> = { ADMIN: 'Administrateur', TEACHER: 'Enseignant', STUDENT: 'Élève' };
-
-export const CURRICULUM_STATUS_LABELS: Record<CurriculumStatus, string> = { DRAFT: 'Brouillon', PUBLISHED: 'Publié', ARCHIVED: 'Archivé' };
-export const CONTENT_STATUS_LABELS: Record<ContentStatus, string> = {
-  DRAFT: 'Brouillon', PENDING: 'En validation', PUBLISHED: 'Publié', REJECTED: 'Modifications demandées', ARCHIVED: 'Archivé',
-};
-export const ENROLLMENT_STATUS_LABELS: Record<EnrollmentStatus, string> = {
-  PENDING: 'En attente de validation', ACTIVE: 'Active', REJECTED: 'Refusée', CANCELLED: 'Annulée', COMPLETED: 'Terminée',
-};
-export const ATTEMPT_STATUS_LABELS: Record<AttemptStatus, string> = {
-  IN_PROGRESS: 'En cours', SUBMITTED: 'En attente de correction', GRADED: 'Corrigé', EXPIRED: 'Temps écoulé',
-};
-export const DIFFICULTY_LABELS: Record<ExerciseDifficulty, string> = { EASY: 'Facile', MEDIUM: 'Moyen', HARD: 'Difficile' };
-export const RESOURCE_TYPE_LABELS: Record<ResourceType, string> = {
-  PDF: 'PDF', VIDEO: 'Vidéo', DOCUMENT: 'Document', IMAGE: 'Image', LINK: 'Lien',
-};
-export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
-  MULTIPLE_CHOICE: 'Choix multiple',
-  TRUE_FALSE: 'Vrai / faux',
-  NUMERIC: 'Nombre',
-  EXPRESSION: 'Expression mathématique',
-  TEXT: 'Réponse rédigée (corrigée par l’enseignant)',
-};
+export const roleLabel = (role: UserRole) => t(`roles.${role}`);
+export const curriculumStatusLabel = (s: CurriculumStatus) => t(`curriculumStatus.${s}`);
+export const contentStatusLabel = (s: ContentStatus) => t(`contentStatus.${s}`);
+export const enrollmentStatusLabel = (s: EnrollmentStatus) => t(`enrollmentStatus.${s}`);
+export const attemptStatusLabel = (s: AttemptStatus) => t(`attemptStatus.${s}`);
+export const difficultyLabel = (d: ExerciseDifficulty) => t(`difficulty.${d}`);
+export const resourceTypeLabel = (r: ResourceType) => t(`resourceTypes.${r}`);
+export const questionTypeLabel = (q: QuestionType) => t(`questionTypes.${q}`);
+export const lessonStateLabel = (s: LessonState) => t(`lessonState.${s}`);
+export const QUESTION_TYPES: QuestionType[] = ['MULTIPLE_CHOICE', 'TRUE_FALSE', 'NUMERIC', 'EXPRESSION', 'TEXT'];
 
 type Tone = 'blue' | 'violet' | 'green' | 'amber' | 'red' | 'slate';
 
@@ -96,58 +67,61 @@ export const DIFFICULTY_TONE: Record<ExerciseDifficulty, Tone> = { EASY: 'green'
 // ---------------------------------------------------------------- numbers and dates
 
 export function formatPrice(price: number | null | undefined): string {
-  if (price == null || Number(price) === 0) return 'Gratuit';
-  return new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD', maximumFractionDigits: 0 }).format(Number(price));
+  if (price == null || Number(price) === 0) return t('format.free');
+  return new Intl.NumberFormat(locale(), { style: 'currency', currency: 'MAD', maximumFractionDigits: 0 }).format(Number(price));
+}
+
+export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
+  return new Intl.NumberFormat(locale(), options).format(value);
 }
 
 export function formatDate(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(iso));
+  if (!iso) return t('format.none');
+  return new Intl.DateTimeFormat(locale(), { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(iso));
 }
 
 export function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
+  if (!iso) return t('format.none');
+  return new Intl.DateTimeFormat(locale(), { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
 }
 
 export function timeAgo(iso: string, now: Date = new Date()): string {
   const seconds = Math.round((now.getTime() - new Date(iso).getTime()) / 1000);
-  if (seconds < 60) return 'à l’instant';
+  if (seconds < 60) return t('format.justNow');
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `il y a ${minutes} min`;
+  if (minutes < 60) return t('format.minutesAgo', { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `il y a ${hours} h`;
+  if (hours < 24) return t('format.hoursAgo', { count: hours });
   const days = Math.round(hours / 24);
-  if (days < 30) return `il y a ${days} j`;
+  if (days < 30) return t('format.daysAgo', { count: days });
   return formatDate(iso);
 }
 
 export function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return t('format.minutes', { count: minutes });
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+  return m === 0 ? t('format.hours', { count: h }) : t('format.hoursMinutes', { h, m });
 }
 
 export function formatBytes(bytes: number | null | undefined): string {
   if (!bytes) return '';
-  const units = ['o', 'Ko', 'Mo', 'Go'];
+  const units = ['format.bytes', 'format.kilobytes', 'format.megabytes', 'format.gigabytes'];
   let value = bytes;
   let i = 0;
   while (value >= 1024 && i < units.length - 1) {
     value /= 1024;
     i++;
   }
-  return `${value.toFixed(value < 10 && i > 0 ? 1 : 0).replace('.', ',')} ${units[i]}`;
+  const digits = value < 10 && i > 0 ? 1 : 0;
+  return `${formatNumber(value, { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${t(units[i])}`;
 }
 
-/** "3 leçons", "1 leçon" */
-export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
-  return `${count} ${count > 1 ? pluralForm : singular}`;
-}
+export type CountKey = 'lessons' | 'chapters' | 'categories' | 'questions' | 'students' | 'points' | 'copies' | 'attempts';
 
-export function capitalize(value: string): string {
-  return value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, ' ');
+/** "3 leçons" / "3 lessons" / "3 دروس" (plural rules of the current language). */
+export function countLabel(key: CountKey, count: number): string {
+  return t(`count.${key}`, { count });
 }
 
 /** Converts YouTube / Vimeo watch URLs to embeddable URLs; returns null for other hosts. */
@@ -169,3 +143,8 @@ export function toEmbedUrl(url: string | null | undefined): string | null {
   }
   return null;
 }
+
+/** An exercise counts as passed (lesson mastery) from this score, in %. Mirrors ProgressService.EXERCISE_PASS_PCT. */
+export const EXERCISE_PASS_PCT = 50;
+
+export const notificationTypeLabel = (type: NotificationType) => t(`notificationTypes.${type}`);

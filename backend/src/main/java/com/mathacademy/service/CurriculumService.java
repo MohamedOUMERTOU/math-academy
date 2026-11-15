@@ -1,5 +1,6 @@
 package com.mathacademy.service;
 
+import com.mathacademy.enums.LessonState;
 import com.mathacademy.dto.CategoryNodeDto;
 import com.mathacademy.dto.CategoryRequest;
 import com.mathacademy.dto.ChapterNodeDto;
@@ -351,10 +352,11 @@ public class CurriculumService {
 
     /**
      * Builds the curriculum tree. PUBLIC hides inactive elements; ADMIN shows everything with teachers and
-     * content status. {@code completedLessonIds} (students) fills {@link LessonNodeDto#completed()}.
+     * content status. {@code lessonStates} (students) fills {@link LessonNodeDto#completed()} and
+     * {@link LessonNodeDto#state()}.
      */
     @Transactional(readOnly = true)
-    public CurriculumOutlineDto outline(Curriculum c, OutlineView view, Set<Long> completedLessonIds) {
+    public CurriculumOutlineDto outline(Curriculum c, OutlineView view, Map<Long, LessonState> lessonStates) {
         boolean admin = view == OutlineView.ADMIN;
         List<Lesson> allLessons = c.getCategories().stream()
                 .flatMap(ca -> ca.getChapters().stream())
@@ -396,9 +398,10 @@ public class CurriculumService {
                         continue;
                     }
                     TeacherAssignment a = teachers.get(l.getId());
-                    Boolean completed = completedLessonIds == null ? null : completedLessonIds.contains(l.getId());
+                    LessonState state = lessonStates == null ? null
+                            : lessonStates.getOrDefault(l.getId(), LessonState.NOT_STARTED);
                     lessons.add(lessonNode(l, a, published.contains(l.getId()),
-                            admin ? working.get(l.getId()) : null, completed));
+                            admin ? working.get(l.getId()) : null, state));
                 }
                 chapters.add(chapterNode(ch, lessons));
             }
@@ -523,10 +526,10 @@ public class CurriculumService {
     }
 
     private static LessonNodeDto lessonNode(Lesson l, TeacherAssignment a, boolean available,
-                                            ContentStatus workingStatus, Boolean completed) {
+                                            ContentStatus workingStatus, LessonState state) {
         return new LessonNodeDto(l.getId(), l.getTitle(), l.getSummary(), l.getPosition(), l.getEstimatedMinutes(),
                 l.isActive(), a == null ? null : UserMapper.toTeacherSummary(a.getTeacher()), available, workingStatus,
-                completed);
+                state == null ? null : state == LessonState.MASTERED, state);
     }
 
     private static String trimToNull(String value) {

@@ -1,20 +1,22 @@
 import { AlertTriangle } from 'lucide-react';
 import { errorMessage } from '@/services/api';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from 'react-i18next';
 
-export function ErrorState({ error, onRetry, title = 'Impossible de charger cette page' }: {
+export function ErrorState({ error, onRetry, title }: {
   error: unknown;
   onRetry?: () => void;
   title?: string;
 }) {
+  const { t } = useTranslation();
   return (
     <div role="alert" className="flex flex-col items-center rounded-2xl border border-red-200 bg-red-50/60 px-6 py-10 text-center">
       <AlertTriangle className="mb-3 size-7 text-red-500" aria-hidden />
-      <h3 className="font-semibold text-red-900">{title}</h3>
+      <h3 className="font-semibold text-red-900">{title ?? t('messages.pageLoadError')}</h3>
       <p className="mt-1 max-w-md text-sm text-red-700">{errorMessage(error)}</p>
       {onRetry && (
         <Button variant="outline" className="mt-5" onClick={onRetry}>
-          Réessayer
+          {t('buttons.retry')}
         </Button>
       )}
     </div>

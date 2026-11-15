@@ -1,5 +1,6 @@
 package com.mathacademy.repository;
 
+import java.util.Collection;
 import com.mathacademy.entity.Quiz;
 import com.mathacademy.enums.ContentStatus;
 import org.springframework.data.domain.Page;
@@ -22,4 +23,7 @@ public interface QuizRepository extends JpaRepository<Quiz, Long> {
     Page<Quiz> findByStatus(ContentStatus status, Pageable pageable);
 
     long countByStatus(ContentStatus status);
+
+    /** Published quizzes of several lessons (progress: what a student must pass). */
+    List<Quiz> findByLessonIdInAndStatus(Collection<Long> lessonIds, ContentStatus status);
 }

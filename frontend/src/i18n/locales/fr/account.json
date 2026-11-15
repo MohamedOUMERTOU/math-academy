@@ -1,0 +1,40 @@
+{
+  "profile": {
+    "title": "Mon profil",
+    "subtitle": "Gérez vos informations personnelles et votre compte.",
+    "personalInfo": "Informations personnelles",
+    "emailHint": "L’e-mail se gère dans votre compte Keycloak.",
+    "about": "À propos de moi",
+    "updated": "Profil mis à jour",
+    "account": "Compte",
+    "active": "Actif",
+    "suspended": "Suspendu",
+    "memberSince": "Membre depuis",
+    "security": "Mot de passe et sécurité",
+    "refreshAccess": "Actualiser mes accès",
+    "accessRefreshed": "Accès actualisés",
+    "roleTitle": "Enseigner ou administrer",
+    "rolePending": "Votre demande de rôle <strong>{{role}}</strong> attend un administrateur.",
+    "roleApproved": "Votre dernière demande a été acceptée. Utilisez « Actualiser mes accès » si des menus manquent.",
+    "roleRejected": "Votre dernière demande a été refusée.",
+    "roleNote": "Les comptes enseignant et administrateur doivent être validés par l’académie.",
+    "requestedRole": "Rôle demandé",
+    "message": "Message (facultatif)",
+    "messagePlaceholder": "Vos diplômes, votre expérience…",
+    "sendRequest": "Envoyer la demande",
+    "requestSent": "Demande envoyée aux administrateurs",
+    "errors": {
+      "required": "Obligatoire",
+      "phone": "Numéro de téléphone invalide",
+      "tooLong": "Texte trop long"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAll": "Tout marquer comme lu",
+    "empty": "Aucune notification",
+    "emptyHint": "Vous êtes à jour.",
+    "unread": "Non lue",
+    "markRead": "Marquer comme lue"
+  }
+}

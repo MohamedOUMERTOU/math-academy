@@ -4,7 +4,7 @@ Full-stack platform for a private mathematics school. Administrators define the 
 
 | Layer | Stack |
 |---|---|
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui (Radix, sonner), React Router 7, TanStack Query 5, Axios, react-markdown + KaTeX, Lucide, keycloak-js |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui (Radix, sonner), i18next (FR / EN / AR, RTL), React Router 7, TanStack Query 5, Axios, react-markdown + KaTeX, Lucide, keycloak-js |
 | Backend | Java 21, Spring Boot 3.5, Spring Security (OAuth2 Resource Server), Spring Data JPA / Hibernate, Flyway, PostgreSQL, springdoc |
 | Identity | Keycloak 26 (OIDC, Authorization Code + PKCE, JWT) |
 | Infra | Docker Compose (dev and prod), Nginx, MinIO (file storage), Mailpit (dev SMTP) |
@@ -106,7 +106,21 @@ npm run e2e:report                     # HTML report; full-page screenshots are 
 
 `E2E_BASE_URL=http://localhost:5173` runs them against `npm run dev` instead.
 
-## 5. Configuration
+### Languages (French, English, Arabic)
+
+The interface is translated with **i18next / react-i18next** (frontend only; lesson content and API messages are not translated).
+
+- Files: `frontend/src/i18n/locales/{fr,en,ar}/{common,public,account,student,teacher,admin}.json`. French is the default and the
+  fallback; `t('…')` keys are type-checked against the French files, and `locales.test.ts` fails if English or Arabic is missing a key.
+- In components: `const { t } = useTranslation(['student', 'common'])`, then `t('lesson.markRead')` or `t('common:buttons.save')`.
+  Labels of enums, dates, prices and plurals come from `utils/format.ts` (`levelLabel`, `countLabel`, `formatDate`…).
+- `LanguageSwitcher` (header of the public site and of the dashboards) changes the language without reloading and stores it in
+  `localStorage` (`mathacademy.language`). `<html lang dir>` follow it: Arabic is right to left.
+- RTL: use logical Tailwind classes (`ms-`, `pe-`, `start-`, `text-start`, `border-s`…), never `ml-`/`right-`…; add
+  `rtl:-scale-x-100` to directional icons. Formulas (KaTeX) always stay left to right.
+- To add a text: add the key to the three JSON files of the namespace, then use it with `t()`.
+
+## 5. Configuration 
 
 All settings come from environment variables (see `.env.example`). The important ones:
 

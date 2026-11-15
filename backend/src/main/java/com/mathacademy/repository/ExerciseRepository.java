@@ -1,5 +1,6 @@
 package com.mathacademy.repository;
 
+import java.util.Collection;
 import com.mathacademy.entity.Exercise;
 import com.mathacademy.enums.ContentStatus;
 import org.springframework.data.domain.Page;
@@ -22,4 +23,7 @@ public interface ExerciseRepository extends JpaRepository<Exercise, Long> {
     Page<Exercise> findByStatus(ContentStatus status, Pageable pageable);
 
     long countByStatus(ContentStatus status);
+
+    /** Published exercises of several lessons (progress: what a student must pass). */
+    List<Exercise> findByLessonIdInAndStatus(Collection<Long> lessonIds, ContentStatus status);
 }

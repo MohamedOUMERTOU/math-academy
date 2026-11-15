@@ -1,0 +1,40 @@
+{
+  "profile": {
+    "title": "My profile",
+    "subtitle": "Manage your personal information and your account.",
+    "personalInfo": "Personal information",
+    "emailHint": "Your email is managed in your Keycloak account.",
+    "about": "About me",
+    "updated": "Profile updated",
+    "account": "Account",
+    "active": "Active",
+    "suspended": "Suspended",
+    "memberSince": "Member since",
+    "security": "Password and security",
+    "refreshAccess": "Refresh my access",
+    "accessRefreshed": "Access refreshed",
+    "roleTitle": "Teach or administer",
+    "rolePending": "Your request for the <strong>{{role}}</strong> role is waiting for an administrator.",
+    "roleApproved": "Your last request was accepted. Use “Refresh my access” if menus are missing.",
+    "roleRejected": "Your last request was declined.",
+    "roleNote": "Teacher and administrator accounts must be approved by the academy.",
+    "requestedRole": "Requested role",
+    "message": "Message (optional)",
+    "messagePlaceholder": "Your degrees, your experience…",
+    "sendRequest": "Send request",
+    "requestSent": "Request sent to the administrators",
+    "errors": {
+      "required": "Required",
+      "phone": "Invalid phone number",
+      "tooLong": "Text too long"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAll": "Mark all as read",
+    "empty": "No notifications",
+    "emptyHint": "You are all caught up.",
+    "unread": "Unread",
+    "markRead": "Mark as read"
+  }
+}

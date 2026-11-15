@@ -28,6 +28,7 @@ export const qk = {
   // teacher
   teacherDashboard: ['teacher', 'dashboard'] as const,
   teacherLessons: ['teacher', 'lessons'] as const,
+  assessmentStats: (kind: string, id: number) => ['teacher', 'stats', kind, id] as const,
   workspace: (lessonId: number) => ['teacher', 'workspace', lessonId] as const,
   versions: (lessonId: number) => ['teacher', 'versions', lessonId] as const,
   corrections: (page: number) => ['teacher', 'corrections', page] as const,
@@ -85,6 +86,8 @@ export const useMyResults = () => useQuery({ queryKey: qk.results, queryFn: lear
 
 // ---- teacher
 export const useTeacherDashboard = () => useQuery({ queryKey: qk.teacherDashboard, queryFn: teacherApi.dashboard });
+export const useAssessmentStats = (kind: 'quizzes' | 'exercises', id: number) =>
+  useQuery({ queryKey: qk.assessmentStats(kind, id), queryFn: () => teacherApi.stats(kind, id), enabled: validId(id) });
 export const useTeacherLessons = () => useQuery({ queryKey: qk.teacherLessons, queryFn: teacherApi.lessons });
 export const useWorkspace = (lessonId: number) =>
   useQuery({ queryKey: qk.workspace(lessonId), queryFn: () => teacherApi.workspace(lessonId), enabled: validId(lessonId), retry: false });

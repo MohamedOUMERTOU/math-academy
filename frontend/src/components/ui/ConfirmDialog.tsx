@@ -2,6 +2,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from './alert-dialog';
 import { buttonVariants } from './button';
+import { useTranslation } from 'react-i18next';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -15,7 +16,8 @@ interface ConfirmDialogProps {
 }
 
 /** Confirmation built on the shadcn/ui AlertDialog. The dialog stays open until the parent closes it. */
-export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirmer', tone = 'danger', loading, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, message, confirmLabel, tone = 'danger', loading, onConfirm, onCancel }: ConfirmDialogProps) {
+  const { t } = useTranslation();
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && !loading && onCancel()}>
       <AlertDialogContent>
@@ -24,7 +26,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirmer'
           <AlertDialogDescription>{message}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>Annuler</AlertDialogCancel>
+          <AlertDialogCancel disabled={loading}>{t('buttons.cancel')}</AlertDialogCancel>
           <AlertDialogAction
             className={buttonVariants({ variant: tone === 'danger' ? 'destructive' : 'default' })}
             disabled={loading}
@@ -33,7 +35,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirmer'
               onConfirm();
             }}
           >
-            {loading ? 'Veuillez patienter…' : confirmLabel}
+            {loading ? t('buttons.pleaseWait') : (confirmLabel ?? t('buttons.confirm'))}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

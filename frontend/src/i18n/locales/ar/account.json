@@ -1,0 +1,40 @@
+{
+  "profile": {
+    "title": "ملفي الشخصي",
+    "subtitle": "دبّر معلوماتك الشخصية وحسابك.",
+    "personalInfo": "المعلومات الشخصية",
+    "emailHint": "يُدبَّر البريد الإلكتروني من حسابك في Keycloak.",
+    "about": "نبذة عني",
+    "updated": "تم تحديث الملف الشخصي",
+    "account": "الحساب",
+    "active": "نشط",
+    "suspended": "موقوف",
+    "memberSince": "عضو منذ",
+    "security": "كلمة المرور والأمان",
+    "refreshAccess": "تحديث صلاحياتي",
+    "accessRefreshed": "تم تحديث الصلاحيات",
+    "roleTitle": "التدريس أو الإدارة",
+    "rolePending": "طلبك لدور <strong>{{role}}</strong> في انتظار مسؤول.",
+    "roleApproved": "تم قبول طلبك الأخير. استعمل «تحديث صلاحياتي» إذا كانت بعض القوائم ناقصة.",
+    "roleRejected": "تم رفض طلبك الأخير.",
+    "roleNote": "يجب أن تصادق الأكاديمية على حسابات الأساتذة والمسؤولين.",
+    "requestedRole": "الدور المطلوب",
+    "message": "رسالة (اختياري)",
+    "messagePlaceholder": "شهاداتك، خبرتك…",
+    "sendRequest": "إرسال الطلب",
+    "requestSent": "تم إرسال الطلب إلى المسؤولين",
+    "errors": {
+      "required": "إلزامي",
+      "phone": "رقم هاتف غير صالح",
+      "tooLong": "النص طويل جدًا"
+    }
+  },
+  "notifications": {
+    "title": "الإشعارات",
+    "markAll": "تعليم الكل كمقروء",
+    "empty": "لا توجد إشعارات",
+    "emptyHint": "لا جديد لديك.",
+    "unread": "غير مقروء",
+    "markRead": "تعليم كمقروء"
+  }
+}

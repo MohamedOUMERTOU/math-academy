@@ -13,44 +13,47 @@ import type { UserRole } from '@/types';
 import { cn } from '@/utils/cn';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { useTranslation } from 'react-i18next';
 
 interface NavItem {
   to: string;
-  label: string;
+  label: NavLabel;
   icon: LucideIcon;
   end?: boolean;
 }
 
-const NAV_BY_ROLE: Record<UserRole, { title: string; items: NavItem[] }> = {
+type NavLabel = 'nav.dashboard' | 'nav.myCurricula' | 'nav.myResults' | 'nav.browseCurricula' | 'nav.myLessons' | 'nav.exams'
+  | 'nav.corrections' | 'nav.overview' | 'nav.adminCurricula' | 'nav.reviews' | 'nav.enrollments' | 'nav.users' | 'nav.settings'
+  | 'nav.audit' | 'nav.messages' | 'nav.notifications' | 'nav.profile' | 'nav.publicSite';
+
+const NAV_BY_ROLE: Record<UserRole, { items: NavItem[] }> = {
   STUDENT: {
-    title: 'Élève',
     items: [
-      { to: '/student', label: 'Tableau de bord', icon: LayoutDashboard, end: true },
-      { to: '/student/enrollments', label: 'Mes programmes', icon: BookOpen },
-      { to: '/student/results', label: 'Mes résultats', icon: ClipboardCheck },
-      { to: '/curricula', label: 'Parcourir les programmes', icon: LibraryBig },
+      { to: '/student', label: 'nav.dashboard', icon: LayoutDashboard, end: true },
+      { to: '/student/enrollments', label: 'nav.myCurricula', icon: BookOpen },
+      { to: '/student/results', label: 'nav.myResults', icon: ClipboardCheck },
+      { to: '/curricula', label: 'nav.browseCurricula', icon: LibraryBig },
     ],
   },
   TEACHER: {
-    title: 'Enseignant',
     items: [
-      { to: '/teacher', label: 'Tableau de bord', icon: LayoutDashboard, end: true },
-      { to: '/teacher/lessons', label: 'Mes leçons', icon: BookOpen },
-      { to: '/teacher/exams', label: 'Examens nationaux', icon: FileText },
-      { to: '/teacher/corrections', label: 'Corrections', icon: ClipboardCheck },
+      { to: '/teacher', label: 'nav.dashboard', icon: LayoutDashboard, end: true },
+      { to: '/teacher/lessons', label: 'nav.myLessons', icon: BookOpen },
+      { to: '/teacher/exams', label: 'nav.exams', icon: FileText },
+      { to: '/teacher/corrections', label: 'nav.corrections', icon: ClipboardCheck },
     ],
   },
   ADMIN: {
-    title: 'Administration',
     items: [
-      { to: '/admin', label: 'Vue d’ensemble', icon: LayoutDashboard, end: true },
-      { to: '/admin/curricula', label: 'Programmes', icon: FolderTree },
-      { to: '/admin/reviews', label: 'Validations', icon: FileSearch },
-      { to: '/admin/enrollments', label: 'Inscriptions', icon: ClipboardList },
-      { to: '/admin/users', label: 'Utilisateurs', icon: Users },
-      { to: '/admin/settings', label: 'Paramètres', icon: Settings },
-      { to: '/admin/audit', label: 'Journal d’audit', icon: ScrollText },
-      { to: '/admin/messages', label: 'Messages', icon: Mail },
+      { to: '/admin', label: 'nav.overview', icon: LayoutDashboard, end: true },
+      { to: '/admin/curricula', label: 'nav.adminCurricula', icon: FolderTree },
+      { to: '/admin/reviews', label: 'nav.reviews', icon: FileSearch },
+      { to: '/admin/enrollments', label: 'nav.enrollments', icon: ClipboardList },
+      { to: '/admin/users', label: 'nav.users', icon: Users },
+      { to: '/admin/settings', label: 'nav.settings', icon: Settings },
+      { to: '/admin/audit', label: 'nav.audit', icon: ScrollText },
+      { to: '/admin/messages', label: 'nav.messages', icon: Mail },
     ],
   },
 };
@@ -60,18 +63,19 @@ const ROLE_ORDER: UserRole[] = ['ADMIN', 'TEACHER', 'STUDENT'];
 export function DashboardLayout() {
   const { roles, displayName, email, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { t } = useTranslation();
 
-  const sections = ROLE_ORDER.filter((r) => roles.includes(r)).map((r) => NAV_BY_ROLE[r]);
+  const sections = ROLE_ORDER.filter((r) => roles.includes(r)).map((r) => ({ role: r, ...NAV_BY_ROLE[r] }));
 
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center px-5">
         <Logo />
       </div>
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label="Espace">
+      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label={t('nav.workspace')}>
         {sections.map((section) => (
-          <div key={section.title}>
-            <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">{section.title}</p>
+          <div key={section.role}>
+            <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">{t(`nav.groups.${section.role}`)}</p>
             <ul className="space-y-1">
               {section.items.map((item) => (
                 <li key={item.to}>
@@ -87,7 +91,7 @@ export function DashboardLayout() {
                     }
                   >
                     <item.icon className="size-[18px]" aria-hidden />
-                    {item.label}
+                    {t(item.label)}
                   </NavLink>
                 </li>
               ))}
@@ -95,12 +99,12 @@ export function DashboardLayout() {
           </div>
         ))}
         <div>
-          <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">Compte</p>
+          <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">{t('nav.groups.account')}</p>
           <ul className="space-y-1">
             {[
-              { to: '/notifications', label: 'Notifications', icon: Bell },
-              { to: '/profile', label: 'Profil', icon: UserCircle },
-              { to: '/', label: 'Site public', icon: Home },
+              { to: '/notifications', label: 'nav.notifications' as const, icon: Bell },
+              { to: '/profile', label: 'nav.profile' as const, icon: UserCircle },
+              { to: '/', label: 'nav.publicSite' as const, icon: Home },
             ].map((item) => (
               <li key={item.to}>
                 <NavLink
@@ -115,7 +119,7 @@ export function DashboardLayout() {
                   }
                 >
                   <item.icon className="size-[18px]" aria-hidden />
-                  {item.label}
+                  {t(item.label)}
                 </NavLink>
               </li>
             ))}
@@ -131,8 +135,8 @@ export function DashboardLayout() {
             <p className="truncate text-sm font-semibold text-slate-800">{displayName}</p>
             <p className="truncate text-xs text-slate-500">{email}</p>
           </div>
-          <Button onClick={logout} variant="ghost" className="p-2" aria-label="Se déconnecter" title="Se déconnecter">
-            <LogOut className="size-4" />
+          <Button onClick={logout} variant="ghost" className="p-2" aria-label={t('buttons.logout')} title={t('buttons.logout')}>
+            <LogOut className="size-4 rtl:-scale-x-100" />
           </Button>
         </div>
       </div>
@@ -141,26 +145,27 @@ export function DashboardLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-white lg:block">{sidebar}</aside>
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 border-e border-slate-200 bg-white lg:block">{sidebar}</aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="lg:hidden" aria-describedby={undefined}>
-          <SheetTitle className="sr-only">Menu</SheetTitle>
+        <SheetContent side="start" className="lg:hidden" aria-describedby={undefined}>
+          <SheetTitle className="sr-only">{t('nav.menu')}</SheetTitle>
           {sidebar}
         </SheetContent>
       </Sheet>
 
-      <div className="lg:pl-64">
+      <div className="lg:ps-64">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/85 px-4 backdrop-blur sm:px-6">
-          <Button variant="ghost" className="p-2 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Ouvrir le menu">
+          <Button variant="ghost" className="p-2 lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t('buttons.openMenu')}>
             <Menu className="size-5" />
           </Button>
           <Link to="/curricula" className="hidden text-sm text-slate-500 hover:text-slate-800 sm:block">
-            Explorer les programmes →
+            {t('nav.explore')}
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <LanguageSwitcher compact />
             <NotificationBell />
-            <Link to="/profile" className={cn(buttonVariants({ variant: 'ghost' }), 'p-2')} aria-label="Profil">
+            <Link to="/profile" className={cn(buttonVariants({ variant: 'ghost' }), 'p-2')} aria-label={t('nav.profile')}>
               <UserCircle className="size-5" />
             </Link>
           </div>

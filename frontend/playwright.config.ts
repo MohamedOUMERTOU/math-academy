@@ -27,6 +27,7 @@ export default defineConfig({
     { name: 'setup', testMatch: /auth\.setup\.ts/, use: { ...devices['Desktop Chrome'], channel } },
     { name: 'public', testMatch: /public\.spec\.ts/, use: { ...devices['Desktop Chrome'], channel } },
     { name: 'mobile', testMatch: /mobile\.spec\.ts/, use: { ...devices['Pixel 7'], channel } },
+    { name: 'i18n', testMatch: /i18n\.spec\.ts/, dependencies: ['setup'], use: { ...devices['Desktop Chrome'], channel } },
     {
       name: 'student',
       testMatch: /student\.spec\.ts/,

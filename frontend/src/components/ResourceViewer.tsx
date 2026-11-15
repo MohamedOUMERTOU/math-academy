@@ -7,10 +7,11 @@ import { ResourceIcon } from './ResourceIcon';
 import { Spinner } from './ui/Spinner';
 import { InlineError } from './ui/ErrorState';
 import { errorMessage } from '@/services/api';
-import { formatBytes, RESOURCE_TYPE_LABELS, toEmbedUrl } from '@/utils/format';
+import { formatBytes, resourceTypeLabel, toEmbedUrl } from '@/utils/format';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Lists lesson resources. Protected files are opened through short-lived signed URLs
@@ -18,7 +19,8 @@ import { cn } from '@/lib/utils';
  */
 export function ResourceViewer({ resources }: { resources: Resource[] }) {
   const [openId, setOpenId] = useState<number | null>(null);
-  if (resources.length === 0) return <p className="text-sm text-slate-500">Aucune ressource pour cette leçon.</p>;
+  const { t } = useTranslation();
+  if (resources.length === 0) return <p className="text-sm text-slate-500">{t('resources.empty')}</p>;
   return (
     <ul className="space-y-3">
       {resources.map((r) => (
@@ -28,12 +30,12 @@ export function ResourceViewer({ resources }: { resources: Resource[] }) {
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium text-slate-800">{r.title}</p>
               <p className="text-xs text-slate-500">
-                {RESOURCE_TYPE_LABELS[r.type]}
+                {resourceTypeLabel(r.type)}
                 {r.sizeBytes ? ` · ${formatBytes(r.sizeBytes)}` : ''}
               </p>
             </div>
             <Button variant="outline" className="px-3 py-2" onClick={() => setOpenId(openId === r.id ? null : r.id)} aria-expanded={openId === r.id}>
-              <Eye className="size-4" /> {openId === r.id ? 'Fermer' : 'Ouvrir'}
+              <Eye className="size-4" /> {openId === r.id ? t('buttons.close') : t('buttons.open')}
             </Button>
           </div>
           {openId === r.id && <ResourcePreview resource={r} />}
@@ -49,8 +51,9 @@ function ResourcePreview({ resource }: { resource: Resource }) {
     queryFn: () => learningApi.accessUrl(resource.id),
     staleTime: 5 * 60_000, // signed URLs are valid ~10 min
   });
+  const { t } = useTranslation();
 
-  if (isLoading) return <div className="border-t border-slate-100 p-4"><Spinner label="Préparation du lien sécurisé…" /></div>;
+  if (isLoading) return <div className="border-t border-slate-100 p-4"><Spinner label={t('resources.preparingLink')} /></div>;
   if (error || !data) return <div className="border-t border-slate-100 p-4"><InlineError message={errorMessage(error)} /></div>;
 
   const embed = resource.type === 'VIDEO' || resource.type === 'LINK' ? toEmbedUrl(data.url) : null;
@@ -71,7 +74,7 @@ function ResourcePreview({ resource }: { resource: Resource }) {
       <div className="mt-3 flex justify-end">
         <a href={data.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'outline' })}>
           {resource.type === 'LINK' ? <ExternalLink className="size-4" /> : <Download className="size-4" />}
-          {resource.type === 'LINK' ? 'Ouvrir le lien' : 'Ouvrir dans un nouvel onglet'}
+          {resource.type === 'LINK' ? t('buttons.openLink') : t('buttons.openInNewTab')}
         </a>
       </div>
     </div>

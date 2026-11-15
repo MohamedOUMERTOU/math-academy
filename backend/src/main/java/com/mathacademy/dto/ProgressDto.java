@@ -5,5 +5,7 @@ public record ProgressDto(
         int completedLessons,
         int totalLessons,
         int progressPercent,
-        boolean curriculumCompleted) {
+        boolean curriculumCompleted,
+        /** The lesson just read is mastered (false: its quiz or exercises still have to be passed). */
+        boolean lessonMastered) {
 }

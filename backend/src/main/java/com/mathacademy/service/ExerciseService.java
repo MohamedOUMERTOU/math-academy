@@ -69,6 +69,7 @@ public class ExerciseService {
     private final PublicationWorkflow workflow;
     private final NotificationService notificationService;
     private final AuditService auditService;
+    private final ProgressService progressService;
 
     // ------------------------------------------------------------------ teacher authoring
 
@@ -234,6 +235,9 @@ public class ExerciseService {
         attempt.setStatus(manual ? AttemptStatus.SUBMITTED : AttemptStatus.GRADED);
         rescore(attempt);
         attemptRepository.saveAndFlush(attempt);
+        if (attempt.getStatus() == AttemptStatus.GRADED) {
+            progressService.refresh(me, e.getLesson());
+        }
         return toResult(attempt);
     }
 
@@ -307,6 +311,7 @@ public class ExerciseService {
         rescore(attempt);
         attemptRepository.saveAndFlush(attempt);
         if (wasPending && attempt.getStatus() == AttemptStatus.GRADED) {
+            progressService.refresh(attempt.getStudent(), attempt.getExercise().getLesson());
             notificationService.notify(attempt.getStudent(), NotificationType.CONTENT, "Exercice corrigé",
                     "Vos réponses à « " + attempt.getExercise().getTitle() + " » ont été corrigées.",
                     "/student/exercise-attempts/" + attempt.getId());

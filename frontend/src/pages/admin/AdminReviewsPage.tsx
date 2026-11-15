@@ -13,42 +13,44 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/Toast';
-import { EXAM_KIND_LABELS, EXAM_SESSION_LABELS, formatBytes, formatDate, QUESTION_TYPE_LABELS } from '@/utils/format';
+import { examKindLabel, examSessionLabel, formatBytes, formatDate, questionTypeLabel } from '@/utils/format';
 import type { Exam, Exercise, LessonContent, Quiz, ReviewQueueItem } from '@/types';
 import { ExamFileButton } from '@/components/ExamFileButton';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { labelClasses } from '@/components/ui/label';
+import { countLabel } from '@/utils/format';
+import { useTranslation } from 'react-i18next';
 
-const KIND_LABEL = { CONTENT: 'Contenu de leçon', EXERCISE: 'Exercice', QUIZ: 'Quiz', EXAM: 'Examen' } as const;
 
 export function AdminReviewsPage() {
+  const { t } = useTranslation(['admin', 'common']);
   const { data, isLoading, error, refetch } = useReviewQueue();
   const [open, setOpen] = useState<ReviewQueueItem | null>(null);
   return (
     <div>
-      <PageHeader title="Validations" description="Les soumissions des enseignants en attente. Les élèves ne voient que le contenu validé." />
+      <PageHeader title={t('reviews.title')} description={t('reviews.subtitle')} />
       {isLoading && <PageSpinner />}
       {error && <ErrorState error={error} onRetry={() => refetch()} />}
-      {data && data.length === 0 && <EmptyState icon={FileSearch} title="Rien à valider" description="Les nouvelles soumissions apparaîtront ici." />}
+      {data && data.length === 0 && <EmptyState icon={FileSearch} title={t('reviews.empty')} description={t('reviews.emptyHint')} />}
       {data && data.length > 0 && (
         <Card className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="w-full min-w-[760px] text-start text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500 uppercase">
-              <tr><th className="px-4 py-3">Élément</th><th className="px-4 py-3">Leçon / programme</th><th className="px-4 py-3">Enseignant</th><th className="px-4 py-3">Soumis le</th><th className="px-4 py-3" /></tr>
+              <tr><th className="px-4 py-3">{t('reviews.item')}</th><th className="px-4 py-3">{t('reviews.lessonCurriculum')}</th><th className="px-4 py-3">{t('reviews.teacher')}</th><th className="px-4 py-3">{t('reviews.submittedOn')}</th><th className="px-4 py-3" /></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {data.map((r) => (
                 <tr key={`${r.kind}-${r.id}`}>
                   <td className="px-4 py-3">
-                    <Badge variant={r.kind === 'CONTENT' ? 'blue' : r.kind === 'EXERCISE' ? 'green' : r.kind === 'QUIZ' ? 'violet' : 'amber'}>{KIND_LABEL[r.kind]}</Badge>
+                    <Badge variant={r.kind === 'CONTENT' ? 'blue' : r.kind === 'EXERCISE' ? 'green' : r.kind === 'QUIZ' ? 'violet' : 'amber'}>{t(`reviews.kinds.${r.kind}`)}</Badge>
                     <p className="mt-1 font-medium">{r.title}{r.version != null && <span className="text-slate-500"> · v{r.version}</span>}</p>
                   </td>
-                  <td className="px-4 py-3"><p>{r.kind === 'EXAM' ? 'Examens' : r.lesson.lessonTitle}</p><p className="text-xs text-slate-500">{r.lesson.curriculumTitle}{r.lesson.chapterTitle ? ` · ${r.lesson.chapterTitle}` : ''}</p></td>
+                  <td className="px-4 py-3"><p>{r.kind === 'EXAM' ? t('reviews.exams') : r.lesson.lessonTitle}</p><p className="text-xs text-slate-500">{r.lesson.curriculumTitle}{r.lesson.chapterTitle ? ` · ${r.lesson.chapterTitle}` : ''}</p></td>
                   <td className="px-4 py-3">{r.authorName}</td>
                   <td className="px-4 py-3 text-slate-500">{formatDate(r.submittedAt)}</td>
-                  <td className="px-4 py-3 text-right"><Button variant="outline" className="px-3 py-1.5" onClick={() => setOpen(r)}>Examiner</Button></td>
+                  <td className="px-4 py-3 text-end"><Button variant="outline" className="px-3 py-1.5" onClick={() => setOpen(r)}>{t('reviews.review')}</Button></td>
                 </tr>
               ))}
             </tbody>
@@ -63,6 +65,7 @@ export function AdminReviewsPage() {
 function ReviewModal({ item, onClose }: { item: ReviewQueueItem; onClose: () => void }) {
   const [comment, setComment] = useState('');
   const toast = useToast();
+  const { t } = useTranslation(['admin', 'common']);
   const queryClient = useQueryClient();
   const detail = useQuery({
     queryKey: ['admin', 'review-detail', item.kind, item.id],
@@ -78,31 +81,31 @@ function ReviewModal({ item, onClose }: { item: ReviewQueueItem; onClose: () => 
   const decide = useMutation({
     mutationFn: (approve: boolean) => (approve ? adminApi.approve(item.kind, item.id) : adminApi.reject(item.kind, item.id, comment)),
     onSuccess: (_, approve) => {
-      toast.success(approve ? 'Validé et publié' : 'Renvoyé à l’enseignant');
+      toast.success(approve ? t('reviews.approved') : t('reviews.sentBack'));
       void queryClient.invalidateQueries({ queryKey: ['admin'] });
       onClose();
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
   return (
-    <Modal open onClose={onClose} size="lg" title={`${KIND_LABEL[item.kind]}: ${item.title}`}
-      description={`${item.lesson.curriculumTitle}${item.kind === 'EXAM' ? '' : ` · ${item.lesson.lessonTitle}`} · par ${item.authorName}`}
+    <Modal open onClose={onClose} size="lg" title={`${t(`reviews.kinds.${item.kind}`)} : ${item.title}`}
+      description={`${item.lesson.curriculumTitle}${item.kind === 'EXAM' ? '' : ` · ${item.lesson.lessonTitle}`}${t('reviews.by', { name: item.authorName })}`}
       footer={<>
         <Button variant="outline" disabled={!comment.trim() || decide.isPending} onClick={() => decide.mutate(false)}>
-          <XCircle className="size-4 text-red-600" /> Demander des modifications
+          <XCircle className="size-4 text-red-600" /> {t('reviews.requestChanges')}
         </Button>
         <Button disabled={decide.isPending} onClick={() => decide.mutate(true)}>
-          <CheckCircle2 className="size-4" /> Valider et publier
+          <CheckCircle2 className="size-4" /> {t('reviews.approve')}
         </Button>
       </>}>
-      {detail.isLoading && <Spinner label="Chargement…" />}
+      {detail.isLoading && <Spinner label={t('common:messages.loading')} />}
       {detail.error && <InlineError message={errorMessage(detail.error)} />}
       {detail.data && item.kind === 'CONTENT' && <ContentPreview content={detail.data as LessonContent} />}
       {detail.data && (item.kind === 'EXERCISE' || item.kind === 'QUIZ') && <QuestionsPreview item={detail.data as Exercise | Quiz} />}
       {detail.data && item.kind === 'EXAM' && <ExamPreview exam={detail.data as Exam} />}
       <label className="mt-6 block">
-        <span className={labelClasses}>Commentaire pour l’enseignant (obligatoire pour demander des modifications)</span>
-        <Textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} />
+        <span className={labelClasses}>{t('reviews.comment')}</span>
+        <Textarea rows={2} dir="auto" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} />
       </label>
     </Modal>
   );
@@ -125,20 +128,21 @@ function ContentPreview({ content }: { content: LessonContent }) {
 }
 
 function QuestionsPreview({ item }: { item: Exercise | Quiz }) {
+  const { t } = useTranslation(['admin', 'common']);
   return (
     <ol className="space-y-4">
       {item.questions.map((q, i) => (
         <li key={q.id} className="rounded-xl border border-slate-200 p-4">
-          <p className="mb-1 text-xs font-semibold text-slate-400 uppercase">{i + 1}. {QUESTION_TYPE_LABELS[q.type]} · {Number(q.points)} pt</p>
+          <p className="mb-1 text-xs font-semibold text-slate-400 uppercase">{i + 1}. {questionTypeLabel(q.type)} · {countLabel('points', Number(q.points))}</p>
           <Markdown compact>{q.prompt}</Markdown>
           {q.options.length > 0 && (
             <ul className="mt-2 space-y-1 text-sm">
               {q.options.map((o) => <li key={o.id} className={o.correct ? 'font-semibold text-emerald-700' : 'text-slate-600'}>{o.correct ? '✓ ' : '· '}{o.label}</li>)}
             </ul>
           )}
-          {q.expectedNumeric != null && <p className="mt-2 text-sm">Attendu : <code>{Number(q.expectedNumeric)}</code>{q.tolerance ? ` ± ${Number(q.tolerance)}` : ''}</p>}
-          {q.expectedExpression && <p className="mt-2 text-sm">Attendu : <code>{q.expectedExpression}</code></p>}
-          {q.expectedText && <p className="mt-2 text-sm">Réponse modèle : {q.expectedText}</p>}
+          {q.expectedNumeric != null && <p className="mt-2 text-sm">{t('reviews.expected')}<code dir="ltr">{Number(q.expectedNumeric)}</code>{q.tolerance ? ` ± ${Number(q.tolerance)}` : ''}</p>}
+          {q.expectedExpression && <p className="mt-2 text-sm">{t('reviews.expected')}<code dir="ltr">{q.expectedExpression}</code></p>}
+          {q.expectedText && <p className="mt-2 text-sm">{t('reviews.modelAnswer')}{q.expectedText}</p>}
         </li>
       ))}
     </ol>
@@ -146,19 +150,20 @@ function QuestionsPreview({ item }: { item: Exercise | Quiz }) {
 }
 
 function ExamPreview({ exam }: { exam: Exam }) {
+  const { t } = useTranslation(['admin', 'common']);
   return (
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
-      <div><dt className="text-slate-500">Type</dt><dd className="font-medium">{EXAM_KIND_LABELS[exam.kind]}</dd></div>
-      <div><dt className="text-slate-500">Session</dt><dd className="font-medium">{exam.year} · {EXAM_SESSION_LABELS[exam.session]}</dd></div>
-      <div><dt className="text-slate-500">Sujet</dt><dd className="font-medium">{exam.subjectFilename ?? '—'} <span className="text-slate-400">{formatBytes(exam.subjectSizeBytes)}</span></dd></div>
-      <div><dt className="text-slate-500">Corrigé</dt><dd className="font-medium">{exam.solutionFilename ?? '—'} <span className="text-slate-400">{formatBytes(exam.solutionSizeBytes)}</span></dd></div>
+      <div><dt className="text-slate-500">{t('reviews.type')}</dt><dd className="font-medium">{examKindLabel(exam.kind)}</dd></div>
+      <div><dt className="text-slate-500">{t('reviews.session')}</dt><dd className="font-medium">{exam.year} · {examSessionLabel(exam.session)}</dd></div>
+      <div><dt className="text-slate-500">{t('reviews.subject')}</dt><dd className="font-medium">{exam.subjectFilename ?? '—'} <span className="text-slate-400">{formatBytes(exam.subjectSizeBytes)}</span></dd></div>
+      <div><dt className="text-slate-500">{t('reviews.solution')}</dt><dd className="font-medium">{exam.solutionFilename ?? '—'} <span className="text-slate-400">{formatBytes(exam.solutionSizeBytes)}</span></dd></div>
       {exam.solutionVideoUrl && (
-        <div className="sm:col-span-2"><dt className="text-slate-500">Correction vidéo</dt>
+        <div className="sm:col-span-2"><dt className="text-slate-500">{t('reviews.video')}</dt>
           <dd><a className="link break-all" href={exam.solutionVideoUrl} target="_blank" rel="noopener noreferrer">{exam.solutionVideoUrl}</a></dd></div>
       )}
       <div className="flex flex-wrap gap-2 sm:col-span-2">
-        <ExamFileButton examId={exam.id} part="subject" label="Ouvrir le sujet" disabled={!exam.subjectFilename} />
-        <ExamFileButton examId={exam.id} part="solution" label="Ouvrir le corrigé" disabled={!exam.solutionFilename} />
+        <ExamFileButton examId={exam.id} part="subject" label={t('reviews.openSubject')} disabled={!exam.subjectFilename} />
+        <ExamFileButton examId={exam.id} part="solution" label={t('reviews.openSolution')} disabled={!exam.solutionFilename} />
       </div>
     </dl>
   );

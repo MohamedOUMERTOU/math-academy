@@ -33,3 +33,9 @@ export async function visit(page: Page, path: string, heading: string | RegExp) 
 export async function snap(page: Page, name: string) {
   await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
 }
+
+/** The page must not scroll sideways (a wide table or card has to scroll inside its own box). */
+export async function expectNoHorizontalOverflow(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, 'débordement horizontal de la page (px)').toBeLessThanOrEqual(1);
+}

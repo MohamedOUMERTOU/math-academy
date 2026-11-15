@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, BarChart3, Pencil, Save } from 'lucide-react';
 import { qk, useWorkspace } from '@/hooks/queries';
 import { teacherApi } from '@/services/teacherApi';
 import { errorMessage } from '@/services/api';
@@ -15,6 +15,10 @@ import type { ExerciseDifficulty, ExerciseRequest } from '@/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { AssessmentStatsPanel } from '@/components/AssessmentStatsPanel';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { difficultyLabel } from '@/utils/format';
+import { useTranslation } from 'react-i18next';
 
 /** Create (exerciseId = "new") or edit an exercise of an assigned lesson. Saving always leaves it as a draft. */
 export function ExerciseEditorPage() {
@@ -22,10 +26,13 @@ export function ExerciseEditorPage() {
   const lessonId = Number(params.lessonId);
   const isNew = params.exerciseId === 'new';
   const exerciseId = Number(params.exerciseId);
+  const [search, setSearch] = useSearchParams();
+  const tab = !isNew && search.get('onglet') === 'resultats' ? 'resultats' : 'contenu';
   const { data, isLoading, error, refetch } = useWorkspace(lessonId);
   const [form, setForm] = useState<ExerciseRequest>({ title: '', instructions: '', difficulty: 'MEDIUM', questions: [emptyQuestion()] });
   const [loaded, setLoaded] = useState(isNew);
   const toast = useToast();
+  const { t } = useTranslation(['teacher', 'common']);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -42,7 +49,7 @@ export function ExerciseEditorPage() {
   const save = useMutation({
     mutationFn: () => (isNew ? teacherApi.createExercise(lessonId, form) : teacherApi.updateExercise(exerciseId, form)),
     onSuccess: () => {
-      toast.success('Exercice enregistré en brouillon');
+      toast.success(t('editor.exerciseSaved'));
       void queryClient.invalidateQueries({ queryKey: qk.workspace(lessonId) });
       navigate(`/teacher/lessons/${lessonId}`);
     },
@@ -50,27 +57,54 @@ export function ExerciseEditorPage() {
 
   if (isLoading) return <PageSpinner />;
   if (error || !data) return <ErrorState error={error} onRetry={() => refetch()} />;
-  if (!loaded) return <ErrorState error={null} title="Exercice introuvable" />;
+  if (!loaded) return <ErrorState error={null} title={t('editor.exerciseNotFound')} />;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <Link to={`/teacher/lessons/${lessonId}`} className={cn(buttonVariants({ variant: 'ghost' }), '-ml-3 text-sm')}><ArrowLeft className="size-4" /> {data.lesson.lessonTitle}</Link>
-      <PageHeader title={isNew ? 'Nouvel exercice' : 'Modifier l’exercice'} description="Les réponses à choix, numériques et les expressions sont corrigées automatiquement ; les réponses rédigées sont corrigées par vous." />
-      <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-        <Card className="grid gap-4 p-6 sm:grid-cols-[1fr_12rem]">
-          <TextField label="Titre" required maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-          <SelectField label="Difficulté" value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: e.target.value as ExerciseDifficulty })}>
-            <option value="EASY">Facile</option><option value="MEDIUM">Moyen</option><option value="HARD">Difficile</option>
-          </SelectField>
-          <div className="sm:col-span-2">
-            <TextAreaField label="Consigne (facultative, Markdown)" rows={2} value={form.instructions ?? ''}
-              onChange={(e) => setForm({ ...form, instructions: e.target.value })} />
-          </div>
-        </Card>
-        <QuestionEditor allowText value={form.questions} onChange={(questions) => setForm({ ...form, questions })} />
-        <InlineError message={save.error ? errorMessage(save.error) : null} />
-        <Button type="submit" disabled={save.isPending}><Save className="size-4" /> {save.isPending ? 'Enregistrement…' : 'Enregistrer le brouillon'}</Button>
-      </form>
+      <Link to={`/teacher/lessons/${lessonId}`} className={cn(buttonVariants({ variant: 'ghost' }), '-ms-3 text-sm')}><ArrowLeft className="size-4 rtl:-scale-x-100" /> {data.lesson.lessonTitle}</Link>
+      <PageHeader title={isNew ? t('editor.newExercise') : t('editor.editExercise')} description={t('editor.exerciseHint')} />
+      {isNew ? (
+          <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+            <Card className="grid gap-4 p-6 sm:grid-cols-[minmax(0,1fr)_12rem]">
+              <TextField label={t('common:labels.title')} required maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+              <SelectField label={t('common:labels.difficulty')} value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: e.target.value as ExerciseDifficulty })}>
+                <option value="EASY">{difficultyLabel('EASY')}</option><option value="MEDIUM">{difficultyLabel('MEDIUM')}</option><option value="HARD">{difficultyLabel('HARD')}</option>
+              </SelectField>
+              <div className="sm:col-span-2">
+                <TextAreaField label={t('editor.instructions')} rows={2} value={form.instructions ?? ''}
+                  onChange={(e) => setForm({ ...form, instructions: e.target.value })} />
+              </div>
+            </Card>
+            <QuestionEditor allowText value={form.questions} onChange={(questions) => setForm({ ...form, questions })} />
+            <InlineError message={save.error ? errorMessage(save.error) : null} />
+            <Button type="submit" disabled={save.isPending}><Save className="size-4" /> {save.isPending ? t('common:buttons.saving') : t('workspace.saveDraft')}</Button>
+          </form>
+      ) : (
+        <Tabs value={tab} onValueChange={(v) => setSearch(v === 'resultats' ? { onglet: 'resultats' } : {}, { replace: true })}>
+          <TabsList className="mb-6">
+            <TabsTrigger value="contenu"><Pencil /> {t('editor.tabContent')}</TabsTrigger>
+            <TabsTrigger value="resultats"><BarChart3 /> {t('editor.tabResults')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="contenu">
+              <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+                <Card className="grid gap-4 p-6 sm:grid-cols-[minmax(0,1fr)_12rem]">
+                  <TextField label={t('common:labels.title')} required maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+                  <SelectField label={t('common:labels.difficulty')} value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: e.target.value as ExerciseDifficulty })}>
+                    <option value="EASY">{difficultyLabel('EASY')}</option><option value="MEDIUM">{difficultyLabel('MEDIUM')}</option><option value="HARD">{difficultyLabel('HARD')}</option>
+                  </SelectField>
+                  <div className="sm:col-span-2">
+                    <TextAreaField label={t('editor.instructions')} rows={2} value={form.instructions ?? ''}
+                      onChange={(e) => setForm({ ...form, instructions: e.target.value })} />
+                  </div>
+                </Card>
+                <QuestionEditor allowText value={form.questions} onChange={(questions) => setForm({ ...form, questions })} />
+                <InlineError message={save.error ? errorMessage(save.error) : null} />
+                <Button type="submit" disabled={save.isPending}><Save className="size-4" /> {save.isPending ? t('common:buttons.saving') : t('workspace.saveDraft')}</Button>
+              </form>
+          </TabsContent>
+          <TabsContent value="resultats"><AssessmentStatsPanel kind="exercises" id={exerciseId} /></TabsContent>
+        </Tabs>
+      )}
     </div>
   );
 }

@@ -18,6 +18,10 @@ import type { Activity } from '@/types';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { cardClasses } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
+import i18n from '@/i18n';
+import { enrollmentStatusLabel } from '@/utils/format';
+import type { EnrollmentStatus } from '@/types';
 
 const ACTIVITY_ICON: Record<Activity['type'], typeof BookOpen> = {
   ENROLLMENT: BookOpen,
@@ -26,7 +30,35 @@ const ACTIVITY_ICON: Record<Activity['type'], typeof BookOpen> = {
   LESSON_OPENED: PlayCircle,
 };
 
+const ENROLLMENT_WORDS: Record<string, EnrollmentStatus> = {
+  'en attente': 'PENDING', validée: 'ACTIVE', refusée: 'REJECTED', annulée: 'CANCELLED', terminée: 'COMPLETED',
+};
+
+/** The API writes activity entries in French ("Leçon lue : X"); rebuild them in the interface language from their type. */
+function activityText(a: Activity): { title: string; description: string } {
+  const t = (key: string, options?: Record<string, unknown>) => i18n.t(key as never, { ns: 'student', ...options }) as string;
+  const name = (prefix: RegExp) => a.title.replace(prefix, '');
+  switch (a.type) {
+    case 'ENROLLMENT': {
+      const status = ENROLLMENT_WORDS[a.description.replace(/^Statut : /, '')];
+      return {
+        title: t('dashboard.activity.enrollment', { name: name(/^Inscription à /) }),
+        description: status ? t('dashboard.activity.status', { status: enrollmentStatusLabel(status).toLowerCase() }) : a.description,
+      };
+    }
+    case 'CURRICULUM_COMPLETED':
+      return { title: t('dashboard.activity.curriculumCompleted', { name: name(/^Programme terminé : /) }), description: t('dashboard.activity.congrats') };
+    case 'LESSON_COMPLETED':
+      return { title: t('dashboard.activity.lessonRead', { name: name(/^Leçon lue : /) }), description: a.description };
+    case 'LESSON_OPENED':
+      return { title: t('dashboard.activity.lessonOpened', { name: name(/^Leçon ouverte : /) }), description: a.description };
+    default:
+      return { title: a.title, description: a.description };
+  }
+}
+
 export function StudentDashboardPage() {
+  const { t } = useTranslation(['student', 'common']);
   const { data, isLoading, error, refetch } = useStudentDashboard();
   if (isLoading) return <PageSpinner />;
   if (error || !data) return <ErrorState error={error} onRetry={() => refetch()} />;
@@ -38,24 +70,24 @@ export function StudentDashboardPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        title={`Bonjour ${firstName} 👋`}
-        description="Voici où vous en êtes. Continuez sur cette lancée !"
-        actions={<Link to="/curricula" className={buttonVariants()}><Compass className="size-4" /> Trouver un programme</Link>}
+        title={t('dashboard.hello', { name: firstName })}
+        description={t('dashboard.subtitle')}
+        actions={<Link to="/curricula" className={buttonVariants()}><Compass className="size-4" /> {t('dashboard.findCurriculum')}</Link>}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={BookOpen} label="Programmes en cours" value={data.activeCurricula} hint={`${data.completedCurricula} terminé(s)`} accent="blue" />
-        <StatCard icon={CheckCircle2} label="Leçons terminées" value={data.completedLessons} hint={`${data.averageProgress} % de progression moyenne`} accent="violet" />
-        <StatCard icon={Target} label="Exercices travaillés" value={data.exercisesAttempted} accent="green" />
-        <StatCard icon={TrendingUp} label="Moyenne aux quiz" value={data.quizzesTaken ? `${data.averageQuizScore} %` : '—'} hint={`${data.quizzesTaken} tentative(s) de quiz`} accent="amber" />
+        <StatCard icon={BookOpen} label={t('dashboard.activeCurricula')} value={data.activeCurricula} hint={t('dashboard.completedCurricula', { count: data.completedCurricula })} accent="blue" />
+        <StatCard icon={CheckCircle2} label={t('dashboard.masteredLessons')} value={data.completedLessons} hint={t('dashboard.averageProgress', { pct: data.averageProgress })} accent="violet" />
+        <StatCard icon={Target} label={t('dashboard.exercisesWorked')} value={data.exercisesAttempted} accent="green" />
+        <StatCard icon={TrendingUp} label={t('dashboard.quizAverage')} value={data.quizzesTaken ? `${data.averageQuizScore} %` : '—'} hint={t('dashboard.quizAttempts', { count: data.quizzesTaken })} accent="amber" />
       </div>
 
-      <div className="grid gap-8 xl:grid-cols-[1fr_22rem]">
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <section>
-          <h2 className="mb-4 text-lg font-bold">Mes apprentissages</h2>
+          <h2 className="mb-4 text-lg font-bold">{t('dashboard.myLearning')}</h2>
           {learning.length === 0 ? (
-            <EmptyState icon={BookOpen} title="Aucun programme en cours" description="Demandez une inscription : les leçons s’ouvrent après validation par l’académie."
-              action={<Link to="/curricula" className={buttonVariants()}>Parcourir les programmes</Link>} />
+            <EmptyState icon={BookOpen} title={t('dashboard.noCurriculum')} description={t('dashboard.noCurriculumHint')}
+              action={<Link to="/curricula" className={buttonVariants()}>{t('curricula.browse')}</Link>} />
           ) : (
             <ul className="space-y-4">
               {learning.map((c) => (
@@ -65,19 +97,19 @@ export function StudentDashboardPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <h3 className="truncate font-semibold">{c.title}</h3>
+                      <h3 dir="auto" className="truncate font-semibold rtl:text-right">{c.title}</h3>
                       <EnrollmentStatusBadge status={c.status} />
                     </div>
                     <div className="mt-3 flex items-center gap-3">
-                      <ProgressBar value={c.progressPercent} label={`Progression : ${c.title}`} />
-                      <span className="w-12 text-right text-sm font-semibold text-slate-700">{c.progressPercent}%</span>
+                      <ProgressBar value={c.progressPercent} label={t('dashboard.progressOf', { title: c.title })} />
+                      <span className="shrink-0 text-end text-sm font-semibold whitespace-nowrap text-slate-700">{c.progressPercent}&nbsp;%</span>
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
-                      {c.completedLessons} / {c.totalLessons} leçons{c.nextLessonTitle ? ` · suivante : ${c.nextLessonTitle}` : ''}
+                      {t('dashboard.lessonsDone', { done: c.completedLessons, total: c.totalLessons })}{c.nextLessonTitle ? t('dashboard.nextLesson', { title: c.nextLessonTitle }) : ''}
                     </p>
                   </div>
                   <Link to={c.nextLessonId ? `/student/lessons/${c.nextLessonId}` : `/student/curricula/${c.curriculumId}`} className={cn(buttonVariants(), 'shrink-0')}>
-                    <PlayCircle className="size-4" /> {c.status === 'COMPLETED' ? 'Revoir' : c.completedLessons === 0 ? 'Commencer' : 'Continuer'}
+                    <PlayCircle className="size-4" /> {c.status === 'COMPLETED' ? t('common:buttons.review') : c.completedLessons === 0 ? t('common:buttons.start') : t('common:buttons.continue')}
                   </Link>
                 </li>
               ))}
@@ -85,7 +117,7 @@ export function StudentDashboardPage() {
           )}
           {pending.length > 0 && (
             <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
-              <p className="flex items-center gap-2 text-sm font-semibold text-amber-900"><Hourglass className="size-4" /> En attente de validation</p>
+              <p className="flex items-center gap-2 text-sm font-semibold text-amber-900"><Hourglass className="size-4" /> {t('dashboard.pending')}</p>
               <ul className="mt-2 list-inside list-disc text-sm text-amber-800">
                 {pending.map((c) => <li key={c.enrollmentId}>{c.title}</li>)}
               </ul>
@@ -94,20 +126,20 @@ export function StudentDashboardPage() {
 
           <div className="mt-10">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-lg font-bold"><ClipboardCheck className="size-5 text-brand-600" /> Derniers résultats</h2>
-              <Link to="/student/results" className="link text-sm">Tous les résultats →</Link>
+              <h2 className="flex items-center gap-2 text-lg font-bold"><ClipboardCheck className="size-5 text-brand-600" /> {t('dashboard.latestResults')}</h2>
+              <Link to="/student/results" className="link text-sm">{t('dashboard.allResults')}</Link>
             </div>
             {data.recentResults.length === 0
-              ? <p className="text-sm text-slate-500">Faites un exercice ou un quiz depuis une leçon.</p>
+              ? <p className="text-sm text-slate-500">{t('dashboard.noResults')}</p>
               : <ResultsTable results={data.recentResults} />}
           </div>
         </section>
 
         <aside className="space-y-8">
           <section className={cn(cardClasses, 'p-5')}>
-            <h2 className="flex items-center gap-2 font-bold"><ActivityIcon className="size-4 text-brand-600" /> Activité récente</h2>
+            <h2 className="flex items-center gap-2 font-bold"><ActivityIcon className="size-4 text-brand-600" /> {t('dashboard.recentActivity')}</h2>
             {data.recentActivities.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-500">Votre activité apparaîtra ici.</p>
+              <p className="mt-3 text-sm text-slate-500">{t('dashboard.noActivity')}</p>
             ) : (
               <ol className="mt-4 space-y-4">
                 {data.recentActivities.map((a, i) => {
@@ -116,8 +148,8 @@ export function StudentDashboardPage() {
                     <li key={i} className="flex gap-3">
                       <Icon className="mt-0.5 size-4 shrink-0 text-violet-500" aria-hidden />
                       <div className="min-w-0">
-                        <Link to={a.link} className="block truncate text-sm font-medium text-slate-800 hover:text-brand-700">{a.title}</Link>
-                        <p className="flex items-center gap-1 text-xs text-slate-500"><Clock className="size-3" />{timeAgo(a.occurredAt)} · {a.description}</p>
+                        <Link to={a.link} className="block truncate text-sm font-medium text-slate-800 hover:text-brand-700">{activityText(a).title}</Link>
+                        <p className="flex items-center gap-1 text-xs text-slate-500"><Clock className="size-3" />{timeAgo(a.occurredAt)} · {activityText(a).description}</p>
                       </div>
                     </li>
                   );
@@ -127,8 +159,8 @@ export function StudentDashboardPage() {
           </section>
           {data.unreadNotifications > 0 && (
             <Link to="/notifications" className={cn(cardClasses, 'block p-5 hover:border-brand-200')}>
-              <p className="font-semibold">Vous avez {data.unreadNotifications} notification{data.unreadNotifications > 1 ? 's' : ''} non lue{data.unreadNotifications > 1 ? 's' : ''}</p>
-              <p className="text-sm text-brand-600">Voir les notifications →</p>
+              <p className="font-semibold">{t('dashboard.unread', { count: data.unreadNotifications })}</p>
+              <p className="text-sm text-brand-600">{t('dashboard.seeNotifications')}</p>
             </Link>
           )}
         </aside>
@@ -136,7 +168,7 @@ export function StudentDashboardPage() {
 
       {data.recommended.length > 0 && (
         <section>
-          <h2 className="mb-4 text-lg font-bold">Autres programmes</h2>
+          <h2 className="mb-4 text-lg font-bold">{t('dashboard.otherCurricula')}</h2>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {data.recommended.map((c) => <CurriculumCard key={c.id} curriculum={c} />)}
           </div>

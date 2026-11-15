@@ -15,12 +15,14 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Pagination } from '@/components/ui/Pagination';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
-import { formatDate, formatPrice, levelAndStream, plural } from '@/utils/format';
+import { formatDate, formatPrice, levelAndStream, countLabel } from '@/utils/format';
 import type { CurriculumStatus } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
+import { curriculumStatusLabel } from '@/utils/format';
+import { useTranslation } from 'react-i18next';
 
 export function AdminCurriculaPage() {
   const [search, setSearch] = useState('');
@@ -30,12 +32,13 @@ export function AdminCurriculaPage() {
   const q = useDebounce(search);
   const { data, isLoading, error, refetch } = useAdminCurricula({ q: q || undefined, status: status || undefined, page });
   const toast = useToast();
+  const { t } = useTranslation(['admin', 'common']);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const create = useMutation({
     mutationFn: adminApi.createCurriculum,
     onSuccess: (c) => {
-      toast.success('Programme créé en brouillon');
+      toast.success(t('curricula.created'));
       void queryClient.invalidateQueries({ queryKey: ['admin'] });
       navigate(`/admin/curricula/${c.id}`);
     },
@@ -44,36 +47,36 @@ export function AdminCurriculaPage() {
   return (
     <div>
       <PageHeader
-        title="Programmes"
-        description="La structure officielle : programme → catégories → chapitres → leçons. Seuls les administrateurs peuvent la modifier."
-        actions={<Button onClick={() => setCreating(true)}><Plus className="size-4" /> Nouveau programme</Button>}
+        title={t('curricula.title')}
+        description={t('curricula.subtitle')}
+        actions={<Button onClick={() => setCreating(true)}><Plus className="size-4" /> {t('curricula.new')}</Button>}
       />
-      <Card className="mb-6 grid gap-3 p-4 sm:grid-cols-[1fr_12rem]">
+      <Card className="mb-6 grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
         <label className="relative">
-          <span className="sr-only">Rechercher</span>
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
-          <Input className="pl-9" placeholder="Rechercher" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} />
+          <span className="sr-only">{t('common:buttons.search')}</span>
+          <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-slate-400" />
+          <Input className="ps-9" placeholder={t('common:buttons.search')} value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} />
         </label>
-        <NativeSelect aria-label="Statut" value={status} onChange={(e) => { setStatus(e.target.value as CurriculumStatus | ''); setPage(0); }}>
-          <option value="">Tous les statuts</option><option value="DRAFT">Brouillon</option><option value="PUBLISHED">Publié</option><option value="ARCHIVED">Archivé</option>
+        <NativeSelect aria-label={t('curricula.status')} value={status} onChange={(e) => { setStatus(e.target.value as CurriculumStatus | ''); setPage(0); }}>
+          <option value="">{t('curricula.allStatuses')}</option><option value="DRAFT">{curriculumStatusLabel('DRAFT')}</option><option value="PUBLISHED">{curriculumStatusLabel('PUBLISHED')}</option><option value="ARCHIVED">{curriculumStatusLabel('ARCHIVED')}</option>
         </NativeSelect>
       </Card>
       {isLoading && <PageSpinner />}
       {error && <ErrorState error={error} onRetry={() => refetch()} />}
-      {data && data.content.length === 0 && <EmptyState icon={LibraryBig} title="Aucun programme" />}
+      {data && data.content.length === 0 && <EmptyState icon={LibraryBig} title={t('curricula.empty')} />}
       {data && data.content.length > 0 && (
         <>
           <Card className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[760px] text-start text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500 uppercase">
-                <tr><th className="px-4 py-3">Programme</th><th className="px-4 py-3">Niveau / filière</th><th className="px-4 py-3">Structure</th><th className="px-4 py-3">Prix</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Créé le</th></tr>
+                <tr><th className="px-4 py-3">{t('curricula.programme')}</th><th className="px-4 py-3">{t('curricula.levelStream')}</th><th className="px-4 py-3">{t('curricula.structure')}</th><th className="px-4 py-3">{t('curricula.price')}</th><th className="px-4 py-3">{t('curricula.status')}</th><th className="px-4 py-3">{t('curricula.createdOn')}</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {data.content.map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3"><Link to={`/admin/curricula/${c.id}`} className="font-medium text-slate-800 hover:text-brand-700">{c.title}</Link>{c.featured && <span className="ml-2 text-xs text-amber-600">★ à la une</span>}</td>
+                    <td className="px-4 py-3"><Link to={`/admin/curricula/${c.id}`} className="font-medium text-slate-800 hover:text-brand-700">{c.title}</Link>{c.featured && <span className="ms-2 text-xs text-amber-600">{t('curricula.featured')}</span>}</td>
                     <td className="px-4 py-3">{levelAndStream(c.level, c.stream)}</td>
-                    <td className="px-4 py-3 text-slate-600">{c.categoryCount} cat. · {c.chapterCount} chap. · {plural(c.lessonCount, 'leçon')}</td>
+                    <td className="px-4 py-3 text-slate-600">{t('curricula.structureLine', { categories: c.categoryCount, chapters: c.chapterCount, lessons: countLabel('lessons', c.lessonCount) })}</td>
                     <td className="px-4 py-3">{formatPrice(c.price)}</td>
                     <td className="px-4 py-3"><CurriculumStatusBadge status={c.status} /></td>
                     <td className="px-4 py-3 text-slate-500">{formatDate(c.createdAt)}</td>
@@ -85,8 +88,8 @@ export function AdminCurriculaPage() {
           <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />
         </>
       )}
-      <Modal open={creating} onClose={() => setCreating(false)} title="Nouveau programme" size="lg">
-        <CurriculumForm submitLabel="Créer" submitting={create.isPending} error={create.error ? errorMessage(create.error) : null}
+      <Modal open={creating} onClose={() => setCreating(false)} title={t('curricula.new')} size="lg">
+        <CurriculumForm submitLabel={t('common:buttons.create')} submitting={create.isPending} error={create.error ? errorMessage(create.error) : null}
           onSubmit={(b) => create.mutate(b)} />
       </Modal>
     </div>

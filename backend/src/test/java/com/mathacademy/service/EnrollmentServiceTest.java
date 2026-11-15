@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -85,7 +86,7 @@ class EnrollmentServiceTest {
     }
 
     private static ProgressService.CurriculumProgress progress(int percent) {
-        return new ProgressService.CurriculumProgress(percent / 10, 10, percent, Set.of(), null);
+        return new ProgressService.CurriculumProgress(percent / 10, 10, percent, Set.of(), null, Map.of());
     }
 
     @Test

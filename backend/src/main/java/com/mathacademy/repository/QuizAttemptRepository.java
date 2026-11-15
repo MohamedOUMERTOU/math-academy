@@ -21,4 +21,11 @@ public interface QuizAttemptRepository extends JpaRepository<QuizAttempt, Long> 
     Page<QuizAttempt> findByStudentIdAndStatusIn(Long studentId, Collection<AttemptStatus> statuses, Pageable pageable);
 
     List<QuizAttempt> findByStudentIdAndStatusIn(Long studentId, Collection<AttemptStatus> statuses);
+
+    /** A student's attempts at some quizzes, in the given statuses (progress). */
+    List<QuizAttempt> findByStudentIdAndQuizIdInAndStatusIn(Long studentId, Collection<Long> quizIds,
+                                                            Collection<AttemptStatus> statuses);
+
+    /** Every finished attempt at a quiz, oldest first (statistics for the teacher). */
+    List<QuizAttempt> findByQuizIdAndStatusInOrderByStudentIdAscAttemptNumberAsc(Long quizId, Collection<AttemptStatus> statuses);
 }

@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { formatBytes, formatDuration, formatPrice, LEVEL_STREAMS, levelAndStream, plural, timeAgo, toEmbedUrl } from './format';
+import { afterEach, describe, expect, it } from 'vitest';
+import i18n from '@/i18n';
+import { countLabel, formatBytes, formatDuration, formatPrice, LEVEL_STREAMS, levelAndStream, levelLabel, timeAgo, toEmbedUrl } from './format';
 
 describe('format utils', () => {
   it('affiche Gratuit pour un prix nul', () => {
@@ -32,8 +33,8 @@ describe('format utils', () => {
     expect(LEVEL_STREAMS.MIDDLE_SCHOOL).toHaveLength(0);
     expect(levelAndStream('SECOND_BAC', 'SCIENCES_ECONOMIQUES')).toBe('2ème année Bac · Sciences économiques');
     expect(levelAndStream('MIDDLE_SCHOOL', null)).toBe('Collège');
-    expect(plural(1, 'leçon')).toBe('1 leçon');
-    expect(plural(3, 'leçon')).toBe('3 leçons');
+    expect(countLabel('lessons', 1)).toBe('1 leçon');
+    expect(countLabel('lessons', 3)).toBe('3 leçons');
   });
 
   it('convertit les URL YouTube et Vimeo et ignore les autres', () => {
@@ -42,5 +43,27 @@ describe('format utils', () => {
     expect(toEmbedUrl('https://vimeo.com/76979871')).toBe('https://player.vimeo.com/video/76979871');
     expect(toEmbedUrl('https://example.com/video.mp4')).toBeNull();
     expect(toEmbedUrl('/api/public/files?key=x')).toBeNull();
+  });
+
+  describe('dans les autres langues', () => {
+    afterEach(() => i18n.changeLanguage('fr'));
+
+    it('anglais', async () => {
+      await i18n.changeLanguage('en');
+      expect(formatPrice(0)).toBe('Free');
+      expect(levelAndStream('SECOND_BAC', 'SCIENCES_ECONOMIQUES')).toBe('2nd year Bac · Economics');
+      expect(countLabel('lessons', 1)).toBe('1 lesson');
+      expect(formatDuration(95)).toBe('1 h 35 min');
+    });
+
+    it('arabe, avec ses formes du pluriel', async () => {
+      await i18n.changeLanguage('ar');
+      expect(levelLabel('SECOND_BAC')).toBe('الثانية باكالوريا');
+      expect(countLabel('lessons', 1)).toBe('درس واحد');
+      expect(countLabel('lessons', 2)).toBe('درسان');
+      expect(countLabel('lessons', 5)).toBe('5 دروس');
+      expect(countLabel('lessons', 11)).toBe('11 درسًا');
+      expect(formatPrice(450)).toMatch(/450/); // Western digits (ar-MA)
+    });
   });
 });

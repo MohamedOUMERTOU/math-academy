@@ -18,7 +18,6 @@ import com.mathacademy.entity.UserProfile;
 import com.mathacademy.enums.ContentStatus;
 import com.mathacademy.enums.CurriculumStatus;
 import com.mathacademy.enums.EnrollmentStatus;
-import com.mathacademy.enums.ProgressStatus;
 import com.mathacademy.enums.RoleRequestStatus;
 import com.mathacademy.enums.UserRole;
 import com.mathacademy.mapper.CurriculumMapper;
@@ -115,7 +114,7 @@ public class DashboardService {
         results.sort(Comparator.comparing(AttemptSummaryDto::submittedAt, Comparator.nullsLast(Comparator.reverseOrder())));
 
         return new StudentDashboardDto(UserMapper.toDto(me), active, completed, pending,
-                progressRepository.countByStudentIdAndStatus(me.getId(), ProgressStatus.COMPLETED), average,
+                enrolled.stream().mapToLong(CurriculumProgressDto::completedLessons).sum(), average,
                 exerciseAttemptRepository.countDistinctExercises(me.getId()), quizAttempts.size(), averageQuiz, enrolled,
                 recommended, results.stream().limit(5).toList(), recentActivities(me, enrollments),
                 notificationRepository.countByRecipientIdAndReadFalse(me.getId()));
@@ -191,7 +190,7 @@ public class DashboardService {
             String curriculumTitle = p.getLesson().getCurriculum().getTitle();
             String link = "/student/lessons/" + p.getLesson().getId();
             if (p.isCompleted() && p.getCompletedAt() != null) {
-                activities.add(new ActivityDto("LESSON_COMPLETED", "Leçon terminée : " + p.getLesson().getTitle(),
+                activities.add(new ActivityDto("LESSON_COMPLETED", "Leçon lue : " + p.getLesson().getTitle(),
                         curriculumTitle, link, p.getCompletedAt()));
             } else {
                 activities.add(new ActivityDto("LESSON_OPENED", "Leçon ouverte : " + p.getLesson().getTitle(),

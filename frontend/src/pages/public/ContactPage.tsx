@@ -9,6 +9,7 @@ import { TextAreaField, TextField } from '@/components/ui/FormField';
 import { InlineError } from '@/components/ui/ErrorState';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { PublicHero } from '@/components/PublicHero';
 import { useTranslation } from 'react-i18next';
 
 /** Messages are translation keys (public namespace), translated when shown. */
@@ -30,18 +31,18 @@ export function ContactPage() {
   const tr = (key?: string) => (key ? t(key as never) : undefined);
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_1.4fr]">
-      <div>
-        <h1 className="text-4xl font-extrabold tracking-tight">{t('contact.title')}</h1>
-        <p className="mt-4 text-slate-600">{t('contact.intro')}</p>
-        <ul className="mt-8 space-y-5 text-slate-700">
-          <li className="flex gap-3"><MapPin className="size-5 text-brand-600" /> {t('contact.address')}</li>
-          <li className="flex gap-3"><Phone className="size-5 text-brand-600" /> <span dir="ltr">+212 5 37 00 00 00</span></li>
-          <li className="flex gap-3"><Mail className="size-5 text-brand-600" /> contact@mathacademy.local</li>
-          <li className="flex gap-3"><Clock className="size-5 text-brand-600" /> {t('contact.hours')}</li>
+    <div className="bg-paper">
+    <PublicHero title={t('contact.title')} intro={t('contact.intro')} overlap />
+    <div className="mx-auto grid max-w-7xl gap-8 px-4 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_1.6fr]">
+      <Card className="-mt-10 h-fit p-6 shadow-[0_24px_48px_-12px_rgba(11,21,51,0.22)]">
+        <ul className="space-y-5 text-slate-700">
+          <li className="flex items-center gap-3"><Icon icon={MapPin} /> {t('contact.address')}</li>
+          <li className="flex items-center gap-3"><Icon icon={Phone} /> <span dir="ltr">+212 5 37 00 00 00</span></li>
+          <li className="flex items-center gap-3"><Icon icon={Mail} /> contact@mathacademy.local</li>
+          <li className="flex items-center gap-3"><Icon icon={Clock} /> {t('contact.hours')}</li>
         </ul>
-      </div>
-      <Card className="p-6 sm:p-8">
+      </Card>
+      <Card className="p-6 shadow-[0_24px_48px_-12px_rgba(11,21,51,0.22)] sm:p-8 lg:-mt-10">
         {send.isSuccess ? (
           <div className="flex flex-col items-center py-10 text-center" role="status">
             <CheckCircle2 className="size-12 text-emerald-500" />
@@ -65,5 +66,10 @@ export function ContactPage() {
         )}
       </Card>
     </div>
+    </div>
   );
+}
+
+function Icon({ icon: I }: { icon: typeof Mail }) {
+  return <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700"><I className="size-4.5" aria-hidden /></span>;
 }

@@ -22,7 +22,9 @@
     "byStatus": "Inscriptions par statut",
     "byStatusAria": "Répartition des inscriptions par statut",
     "top": "Programmes les plus suivis",
-    "noEnrollments": "Aucune inscription pour le moment."
+    "noEnrollments": "Aucune inscription pour le moment.",
+    "todo": "À traiter",
+    "allClear": "Rien à traiter pour le moment."
   },
   "curricula": {
     "title": "Programmes",

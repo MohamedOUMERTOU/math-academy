@@ -11,7 +11,12 @@
     "rejected": "{{count}} leçon(s) à modifier à la demande de l’académie",
     "copiesToGrade": "{{count}} copie(s) d’exercice à corriger",
     "openCorrections": "Ouvrir les corrections →",
-    "myLessons": "Mes leçons"
+    "myLessons": "Mes leçons",
+    "todo": "À faire",
+    "allClear": "Rien en attente pour le moment.",
+    "questionsWaiting": "{{count}} question(s) d’élève sans réponse",
+    "openQuestions": "Répondre aux questions →",
+    "openLessons": "Voir mes leçons →"
   },
   "lessons": {
     "title": "Mes leçons",

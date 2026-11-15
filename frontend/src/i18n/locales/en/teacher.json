@@ -11,7 +11,12 @@
     "rejected": "{{count}} lesson(s) to change at the academy’s request",
     "copiesToGrade": "{{count}} exercise submission(s) to grade",
     "openCorrections": "Open grading →",
-    "myLessons": "My lessons"
+    "myLessons": "My lessons",
+    "todo": "To do",
+    "allClear": "Nothing waiting for now.",
+    "questionsWaiting": "{{count}} student question(s) without an answer",
+    "openQuestions": "Answer the questions →",
+    "openLessons": "See my lessons →"
   },
   "lessons": {
     "title": "My lessons",

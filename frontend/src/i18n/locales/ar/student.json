@@ -124,7 +124,11 @@
     "bestPct": "أفضل نقطة {{pct}}%",
     "noTimeLimit": "بدون حدّ زمني",
     "attemptsUsed": "{{used}}/{{max}} محاولات",
-    "markRead": "تعليم كمقروء"
+    "markRead": "تعليم كمقروء",
+    "inThisCurriculum": "في هذا البرنامج",
+    "previousLesson": "الدرس السابق",
+    "nextLesson": "الدرس التالي",
+    "curriculumProgress": "التقدم في البرنامج"
   },
   "revision": {
     "link": "المراجعة حسب الفصل",

@@ -41,34 +41,34 @@ export function HomePage() {
   return (
     <>
       {/* Accroche */}
-      <section className="ink-band relative overflow-hidden text-white">
+      <section className="ink-band relative overflow-hidden text-ink-950">
         <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 pt-16 pb-24 sm:px-6 lg:grid-cols-2 lg:pt-20">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-ink-600 px-3 py-1.5 text-sm text-brand-200">
+            <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white px-3 py-1.5 text-sm text-slate-700">
               <span aria-hidden className="size-2 rounded-full bg-amber-500" /> {t('home.badge')}
             </span>
-            <h1 className="mt-6 text-[2.5rem] leading-[1.04] font-extrabold tracking-tight text-white sm:text-6xl">
-              {t('home.titleStart')}<span className="text-brand-300">{t('home.titleHighlight')}</span>
+            <h1 className="mt-6 text-[2.5rem] leading-[1.04] font-extrabold tracking-tight text-ink-950 sm:text-6xl">
+              {t('home.titleStart')}<span className="text-brand-600">{t('home.titleHighlight')}</span>
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-brand-200">{t('home.intro')}</p>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600">{t('home.intro')}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/niveaux" className={buttonVariants({ size: 'lg' })}>
                 {t('home.chooseLevel')} <ArrowRight className="size-4 rtl:-scale-x-100" />
               </Link>
-              <Button onClick={register} variant="outline" size="lg" className="border-ink-600 bg-transparent text-white hover:border-brand-300 hover:bg-ink-800">
+              <Button onClick={register} variant="outline" size="lg" className="border-brand-200 bg-white text-ink-950 hover:border-brand-300 hover:bg-brand-50">
                 {t('home.createAccount')}
               </Button>
             </div>
             {stats.data && (
-              <dl className="mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-ink-700 pt-6">
+              <dl className="mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-brand-200 pt-6">
                 {[
                   { label: t('home.statStudents'), value: stats.data.students },
                   { label: t('home.statCurricula'), value: stats.data.curricula },
                   { label: t('home.statTeachers'), value: stats.data.teachers },
                 ].map((s) => (
                   <div key={s.label}>
-                    <dt className="text-sm text-brand-200">{s.label}</dt>
-                    <dd className="font-display text-3xl font-extrabold text-white">{s.value}</dd>
+                    <dt className="text-sm text-slate-600">{s.label}</dt>
+                    <dd className="font-display text-3xl font-extrabold text-ink-950">{s.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -77,7 +77,7 @@ export function HomePage() {
 
           {/* A lesson as students see it: the board, the player bar, the mastery ring */}
           <div className="relative hidden pb-10 lg:block" aria-hidden>
-            <div className="overflow-hidden rounded-[20px] bg-white text-slate-900 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.5)]">
+            <div className="overflow-hidden rounded-[20px] bg-white text-slate-900 shadow-[0_40px_80px_-24px_rgba(11,21,51,0.28)]">
               <div className="relative aspect-video bg-ink-900">
                 <svg className="absolute inset-0 h-full w-full" viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice">
                   <path d="M40 230H450M240 20V250" stroke="#2b3b78" strokeWidth="1.5" />
@@ -95,7 +95,7 @@ export function HomePage() {
                 <p className="text-sm text-slate-600">{t('home.demoProgress')}</p>
               </div>
             </div>
-            <div className="absolute -start-4 bottom-0 flex items-center gap-3 rounded-2xl bg-white p-4 text-slate-900 shadow-[0_20px_40px_-12px_rgba(0,0,0,0.45)]">
+            <div className="absolute -start-4 bottom-0 flex items-center gap-3 rounded-2xl bg-white p-4 text-slate-900 shadow-[0_20px_40px_-12px_rgba(11,21,51,0.25)]">
               <svg width="44" height="44" viewBox="0 0 44 44">
                 <circle cx="22" cy="22" r="18" fill="none" stroke="#eef0ff" strokeWidth="6" />
                 <circle cx="22" cy="22" r="18" fill="none" stroke="#f59e0b" strokeWidth="6" strokeLinecap="round" strokeDasharray="79 34" transform="rotate(-90 22 22)" />

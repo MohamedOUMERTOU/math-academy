@@ -71,18 +71,18 @@ export function StudentDashboardPage() {
 
   return (
     <div className="space-y-10">
-      <section className="ink-band overflow-hidden rounded-[22px] text-white">
+      <section className="ink-band overflow-hidden rounded-[22px] text-ink-950">
         <div className="flex flex-wrap items-center gap-7 p-6 sm:p-8">
           <div className="min-w-0 flex-[1_1_380px]">
-            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-[2.125rem]">{t('dashboard.hello', { name: firstName })}</h1>
-            <p className="mt-2 max-w-xl leading-relaxed text-brand-200">{t('dashboard.subtitle')}</p>
+            <h1 className="text-3xl font-extrabold tracking-tight text-ink-950 sm:text-[2.125rem]">{t('dashboard.hello', { name: firstName })}</h1>
+            <p className="mt-2 max-w-xl leading-relaxed text-slate-600">{t('dashboard.subtitle')}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               {current ? (
-                <Link to={`/student/lessons/${current.nextLessonId}`} className={cn(buttonVariants({ size: 'lg' }), 'bg-white text-ink-950 shadow-none hover:bg-brand-50')}>
+                <Link to={`/student/lessons/${current.nextLessonId}`} className={cn(buttonVariants({ size: 'lg' }), '')}>
                   <PlayCircle className="size-5" /> <span className="truncate"><bdi>{t('dashboard.resume', { title: current.nextLessonTitle })}</bdi></span>
                 </Link>
               ) : (
-                <Link to="/curricula" className={cn(buttonVariants({ size: 'lg' }), 'bg-white text-ink-950 shadow-none hover:bg-brand-50')}>
+                <Link to="/curricula" className={cn(buttonVariants({ size: 'lg' }), '')}>
                   <Compass className="size-5" /> {t('dashboard.findCurriculum')}
                 </Link>
               )}
@@ -90,11 +90,11 @@ export function StudentDashboardPage() {
           </div>
           {current && (
             <Link to={`/student/curricula/${current.curriculumId}`}
-              className="flex min-w-0 flex-[0_1_320px] items-center gap-4 rounded-2xl border border-ink-700 bg-ink-900 p-4 hover:border-ink-600">
-              <ProgressRing value={current.progressPercent} onDark label={t('dashboard.progressOf', { title: current.title })} />
+              className="flex min-w-0 flex-[0_1_320px] items-center gap-4 rounded-2xl border border-brand-100 bg-white p-4 shadow-[0_1px_2px_rgba(11,21,51,0.06)] hover:border-brand-300">
+              <ProgressRing value={current.progressPercent} label={t('dashboard.progressOf', { title: current.title })} />
               <span className="min-w-0">
-                <span dir="auto" className="block font-bold text-white rtl:text-right">{current.title}</span>
-                <span className="mt-1 block text-sm text-brand-200">{t('dashboard.lessonsDone', { done: current.completedLessons, total: current.totalLessons })}</span>
+                <span dir="auto" className="block font-bold text-ink-950 rtl:text-right">{current.title}</span>
+                <span className="mt-1 block text-sm text-slate-600">{t('dashboard.lessonsDone', { done: current.completedLessons, total: current.totalLessons })}</span>
               </span>
             </Link>
           )}

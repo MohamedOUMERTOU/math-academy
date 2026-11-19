@@ -110,12 +110,12 @@
     linear-gradient(to bottom, rgb(79 70 229 / 0.06) 1px, transparent 1px);
   background-size: 28px 28px;
 }
-/* Navy band with its faint grid: hero, sidebar, welcome cards */
+/* Light lavender band with its graph-paper grid: page headers, hero, welcome cards */
 @utility ink-band {
-  background-color: var(--color-ink-950);
+  background-color: #eef0ff;
   background-image:
-    linear-gradient(to right, #18265a 1px, transparent 1px),
-    linear-gradient(to bottom, #18265a 1px, transparent 1px);
+    linear-gradient(to right, rgb(79 70 229 / 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(79 70 229 / 0.08) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 /* A formula written as decoration (always left to right) */

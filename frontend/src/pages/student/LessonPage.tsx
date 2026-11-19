@@ -51,14 +51,14 @@ export function LessonPage() {
 
   return (
     <article className="mx-auto max-w-7xl space-y-8">
-      <header className="ink-band overflow-hidden rounded-[22px] p-6 text-white sm:p-8">
-        <nav className="text-sm text-brand-200" aria-label={t('lesson.breadcrumb')}>
-          <Link to={`/student/curricula/${l.curriculumId}`} className="font-medium text-brand-100 hover:text-white"><bdi>{l.curriculumTitle}</bdi></Link>
+      <header className="ink-band overflow-hidden rounded-[22px] p-6 text-ink-950 sm:p-8">
+        <nav className="text-sm text-slate-600" aria-label={t('lesson.breadcrumb')}>
+          <Link to={`/student/curricula/${l.curriculumId}`} className="font-medium text-brand-700 hover:text-ink-950"><bdi>{l.curriculumTitle}</bdi></Link>
           <span className="mx-2" aria-hidden>/</span><bdi>{l.categoryName}</bdi><span className="mx-2" aria-hidden>/</span><bdi>{l.chapterTitle}</bdi>
         </nav>
-        <h1 className="mt-4 text-3xl leading-tight font-extrabold tracking-tight text-white sm:text-[2.5rem]"><bdi>{l.lessonTitle}</bdi></h1>
-        {l.lessonSummary && <p className="mt-3 max-w-3xl text-lg leading-relaxed text-brand-200"><bdi>{l.lessonSummary}</bdi></p>}
-        <p className="mt-5 flex flex-wrap items-center gap-3 text-sm text-brand-100">
+        <h1 className="mt-4 text-3xl leading-tight font-extrabold tracking-tight text-ink-950 sm:text-[2.5rem]"><bdi>{l.lessonTitle}</bdi></h1>
+        {l.lessonSummary && <p className="mt-3 max-w-3xl text-lg leading-relaxed text-slate-600"><bdi>{l.lessonSummary}</bdi></p>}
+        <p className="mt-5 flex flex-wrap items-center gap-3 text-sm text-slate-700">
           <span className="inline-flex items-center gap-1.5"><Clock className="size-4" aria-hidden /> {formatDuration(data.estimatedMinutes)}</span>
           {data.mastered && <Badge variant="green"><CheckCircle2 className="size-3" /> {t('lesson.badgeMastered')}</Badge>}
           {isStudent && !data.mastered && data.read && <Badge variant="amber"><CircleDashed className="size-3" /> {t('lesson.badgeRead')}</Badge>}

@@ -27,9 +27,9 @@ export function PublicLayout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-white focus:p-2">
         {t('app.skipToContent')}
       </a>
-      <header className="sticky top-0 z-40 border-b border-ink-800 bg-ink-950 text-white">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 text-ink-950 backdrop-blur">
         <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Logo onDark />
+          <Logo />
           <nav className="hidden items-center gap-1 md:flex" aria-label={t('nav.main')}>
             {NAV.map((n) => (
               <NavLink
@@ -37,7 +37,7 @@ export function PublicLayout() {
                 to={n.to}
                 end={n.end}
                 className={({ isActive }) =>
-                  cn('rounded-lg px-3 py-2.5 text-[15px] font-medium transition', isActive ? 'bg-ink-800 font-semibold text-white' : 'text-brand-200 hover:text-white')
+                  cn('rounded-lg px-3 py-2.5 text-[15px] font-medium transition', isActive ? 'bg-brand-50 font-semibold text-brand-800' : 'text-slate-600 hover:bg-slate-100 hover:text-ink-950')
                 }
               >
                 {t(n.label)}
@@ -45,21 +45,21 @@ export function PublicLayout() {
             ))}
           </nav>
           <div className="hidden items-center gap-2 md:flex">
-            <LanguageSwitcher className="text-brand-100 hover:bg-ink-800 hover:text-white" />
+            <LanguageSwitcher className="text-slate-700" />
             {authenticated ? (
               <Link to={homePathFor(primaryRole)} className={buttonVariants()}>
                 <LayoutDashboard className="size-4" /> {t('buttons.myArea')}
               </Link>
             ) : (
               <>
-                <Button variant="ghost" className="text-white hover:bg-ink-800 hover:text-white" onClick={() => login()}>{t('buttons.login')}</Button>
+                <Button variant="ghost" className="text-ink-950" onClick={() => login()}>{t('buttons.login')}</Button>
                 <Button onClick={register}>{t('buttons.register')}</Button>
               </>
             )}
           </div>
           <div className="flex items-center gap-1 md:hidden">
-            <LanguageSwitcher compact className="text-brand-100 hover:bg-ink-800 hover:text-white" />
-            <Button variant="ghost" className="size-11 p-0 text-brand-100 hover:bg-ink-800 hover:text-white" onClick={() => setOpen(true)} aria-label={t('buttons.openMenu')} aria-expanded={open}>
+            <LanguageSwitcher compact className="text-slate-700" />
+            <Button variant="ghost" className="size-11 p-0 text-slate-700" onClick={() => setOpen(true)} aria-label={t('buttons.openMenu')} aria-expanded={open}>
               <Menu className="size-6" />
             </Button>
           </div>
@@ -93,26 +93,26 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="bg-ink-950 text-brand-200">
+      <footer className="border-t border-slate-200 bg-white text-slate-600">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-4">
           <div className="md:col-span-2">
             <div className="flex items-center gap-2.5">
               <LogoMark />
-              <span className="font-display text-lg font-extrabold text-white">{t('app.name')}</span>
+              <span className="font-display text-lg font-extrabold text-ink-950">{t('app.name')}</span>
             </div>
             <p className="mt-4 max-w-sm text-sm leading-relaxed">{t('footer.tagline')}</p>
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">{t('footer.explore')}</h2>
+            <h2 className="text-sm font-semibold text-ink-950">{t('footer.explore')}</h2>
             <ul className="mt-4 space-y-2 text-sm">
-              <li><Link className="hover:text-white" to="/niveaux">{t('footer.levelsAndStreams')}</Link></li>
-              <li><Link className="hover:text-white" to="/curricula">{t('nav.curricula')}</Link></li>
-              <li><Link className="hover:text-white" to="/about">{t('nav.about')}</Link></li>
-              <li><Link className="hover:text-white" to="/contact">{t('footer.contactUs')}</Link></li>
+              <li><Link className="hover:text-brand-700" to="/niveaux">{t('footer.levelsAndStreams')}</Link></li>
+              <li><Link className="hover:text-brand-700" to="/curricula">{t('nav.curricula')}</Link></li>
+              <li><Link className="hover:text-brand-700" to="/about">{t('nav.about')}</Link></li>
+              <li><Link className="hover:text-brand-700" to="/contact">{t('footer.contactUs')}</Link></li>
             </ul>
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">{t('footer.contact')}</h2>
+            <h2 className="text-sm font-semibold text-ink-950">{t('footer.contact')}</h2>
             <ul className="mt-4 space-y-2 text-sm">
               <li className="flex items-center gap-2"><MapPin className="size-4" aria-hidden /> {t('footer.city')}</li>
               <li className="flex items-center gap-2"><Mail className="size-4" aria-hidden /> contact@mathacademy.local</li>
@@ -120,7 +120,7 @@ export function PublicLayout() {
             </ul>
           </div>
         </div>
-        <div className="border-t border-ink-800 py-6 text-center text-xs text-brand-200">
+        <div className="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
           {t('footer.rights', { year: new Date().getFullYear() })}
         </div>
       </footer>

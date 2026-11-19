@@ -19,10 +19,10 @@ export function CurriculumThumbnail({ url, title, id, className }: { url: string
   return (
     <div className={cn('ink-band relative h-full w-full overflow-hidden', className)} role="img" aria-label={title}>
       <svg aria-hidden className="absolute inset-0 h-full w-full" viewBox="0 0 360 140" preserveAspectRatio="none">
-        <path d="M0 118H360M28 0V140" stroke="#2b3b78" strokeWidth="1.5" fill="none" />
-        <path d={CURVES[id % CURVES.length]} fill="none" stroke="#818cf8" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M0 118H360M28 0V140" stroke="#a5b4fc" strokeWidth="1.5" fill="none" />
+        <path d={CURVES[id % CURVES.length]} fill="none" stroke="#6366f1" strokeWidth="2.5" strokeLinecap="round" />
       </svg>
-      <span dir="ltr" className="absolute start-4 top-3 font-formula text-2xl text-brand-100">{GLYPHS[id % GLYPHS.length]}</span>
+      <span dir="ltr" className="absolute start-4 top-3 font-formula text-2xl text-brand-400">{GLYPHS[id % GLYPHS.length]}</span>
     </div>
   );
 }

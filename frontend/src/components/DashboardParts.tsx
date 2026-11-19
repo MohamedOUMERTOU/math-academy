@@ -6,14 +6,14 @@ import { cn } from '@/lib/utils';
 
 export interface TodoItem { to: string; icon: LucideIcon; tone: string; title: string; sub: string }
 
-/** Navy welcome band at the top of the teacher and admin dashboards. */
+/** Lavender welcome band at the top of the teacher and admin dashboards. */
 export function DashboardBand({ title, description }: { title: string; description: string }) {
   const { displayName } = useAuth();
   return (
-    <section className="ink-band overflow-hidden rounded-[22px] p-6 text-white sm:p-8">
-      {displayName && <p className="text-sm font-bold tracking-wider text-brand-300 uppercase"><bdi>{displayName}</bdi></p>}
-      <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-white sm:text-[2.125rem]">{title}</h1>
-      <p className="mt-2 max-w-2xl leading-relaxed text-brand-200">{description}</p>
+    <section className="ink-band overflow-hidden rounded-[22px] p-6 text-ink-950 sm:p-8">
+      {displayName && <p className="text-sm font-bold tracking-wider text-brand-700 uppercase"><bdi>{displayName}</bdi></p>}
+      <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-ink-950 sm:text-[2.125rem]">{title}</h1>
+      <p className="mt-2 max-w-2xl leading-relaxed text-slate-600">{description}</p>
     </section>
   );
 }

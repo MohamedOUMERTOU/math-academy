@@ -72,12 +72,12 @@ export function DashboardLayout() {
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex h-[72px] items-center px-5">
-        <Logo onDark />
+        <Logo />
       </div>
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label={t('nav.workspace')}>
         {sections.map((section) => (
           <div key={section.role}>
-            <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-brand-300 uppercase">{t(`nav.groups.${section.role}`)}</p>
+            <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t(`nav.groups.${section.role}`)}</p>
             <ul className="space-y-1">
               {section.items.map((item) => (
                 <li key={item.to}>
@@ -88,7 +88,7 @@ export function DashboardLayout() {
                     className={({ isActive }) =>
                       cn(
                         'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition',
-                        isActive ? 'bg-ink-800 text-white' : 'text-brand-200 hover:bg-ink-900 hover:text-white',
+                        isActive ? 'bg-brand-50 text-brand-800' : 'text-slate-600 hover:bg-slate-100 hover:text-ink-950',
                       )
                     }
                   >
@@ -101,7 +101,7 @@ export function DashboardLayout() {
           </div>
         ))}
         <div>
-          <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-brand-300 uppercase">{t('nav.groups.account')}</p>
+          <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('nav.groups.account')}</p>
           <ul className="space-y-1">
             {[
               { to: '/notifications', label: 'nav.notifications' as const, icon: Bell },
@@ -116,7 +116,7 @@ export function DashboardLayout() {
                   className={({ isActive }) =>
                     cn(
                       'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition',
-                      isActive ? 'bg-ink-800 text-white' : 'text-brand-200 hover:bg-ink-900 hover:text-white',
+                      isActive ? 'bg-brand-50 text-brand-800' : 'text-slate-600 hover:bg-slate-100 hover:text-ink-950',
                     )
                   }
                 >
@@ -129,15 +129,15 @@ export function DashboardLayout() {
         </div>
       </nav>
       <div className="p-3">
-        <div className="flex items-center gap-3 rounded-xl bg-ink-900 p-3">
+        <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
           <div className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">
             {(displayName ?? '?').charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-white">{displayName}</p>
-            <p className="truncate text-xs text-brand-200">{email}</p>
+            <p className="truncate text-sm font-semibold text-ink-950">{displayName}</p>
+            <p className="truncate text-xs text-slate-500">{email}</p>
           </div>
-          <Button onClick={logout} variant="ghost" className="size-10 p-0 text-brand-200 hover:bg-ink-800 hover:text-white" aria-label={t('buttons.logout')} title={t('buttons.logout')}>
+          <Button onClick={logout} variant="ghost" className="size-10 p-0 text-slate-500" aria-label={t('buttons.logout')} title={t('buttons.logout')}>
             <LogOut className="size-4 rtl:-scale-x-100" />
           </Button>
         </div>
@@ -147,10 +147,10 @@ export function DashboardLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 bg-ink-950 text-white lg:block">{sidebar}</aside>
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 border-e border-slate-200 bg-white text-ink-950 lg:block">{sidebar}</aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="start" className="border-ink-800 bg-ink-950 text-white lg:hidden" aria-describedby={undefined}>
+        <SheetContent side="start" className="bg-white text-ink-950 lg:hidden" aria-describedby={undefined}>
           <SheetTitle className="sr-only">{t('nav.menu')}</SheetTitle>
           {sidebar}
         </SheetContent>

@@ -77,17 +77,17 @@ export function CurriculumDetailsPage() {
   const examCount = exams.data?.length ?? 0;
   return (
     <div className="bg-paper">
-      <div className="ink-band text-white">
+      <div className="ink-band text-ink-950">
         <div className="mx-auto max-w-7xl px-4 pt-8 pb-14 sm:px-6 lg:pe-[25rem]">
-          <Link to={`/curricula?level=${c.level}${c.stream ? `&stream=${c.stream}` : ''}`} className="text-sm font-medium text-brand-200 hover:text-white">
+          <Link to={`/curricula?level=${c.level}${c.stream ? `&stream=${c.stream}` : ''}`} className="text-sm font-medium text-brand-700 hover:text-ink-950">
             <span className="inline-block rtl:-scale-x-100">←</span> {levelLabel(c.level)}{c.stream ? ` · ${streamLabel(c.stream)}` : ''}
           </Link>
           <div className="mt-6 mb-4 flex flex-wrap gap-2">
-            <span className="rounded-md bg-white px-2.5 py-1 text-xs font-bold text-ink-950">{levelLabel(c.level)}</span>
-            {c.stream && <span className="rounded-md border border-ink-600 px-2.5 py-1 text-xs font-semibold text-brand-100">{streamLabel(c.stream)}</span>}
+            <span className="rounded-md bg-ink-950 px-2.5 py-1 text-xs font-bold text-white">{levelLabel(c.level)}</span>
+            {c.stream && <span className="rounded-md border border-brand-200 bg-white px-2.5 py-1 text-xs font-semibold text-brand-800">{streamLabel(c.stream)}</span>}
           </div>
-          <h1 className="text-3xl leading-tight font-extrabold tracking-tight text-white sm:text-5xl"><bdi>{c.title}</bdi></h1>
-          <div className="mt-6 flex flex-wrap gap-x-7 gap-y-2 text-[15px] text-brand-100">
+          <h1 className="text-3xl leading-tight font-extrabold tracking-tight text-ink-950 sm:text-5xl"><bdi>{c.title}</bdi></h1>
+          <div className="mt-6 flex flex-wrap gap-x-7 gap-y-2 text-[15px] text-slate-700">
             <span className="inline-flex items-center gap-1.5"><Layers className="size-4" aria-hidden /> {countLabel('categories', c.categoryCount)} · {countLabel('chapters', c.chapterCount)}</span>
             <span className="inline-flex items-center gap-1.5"><BookOpen className="size-4" aria-hidden /> {countLabel('lessons', c.lessonCount)}</span>
             <span className="inline-flex items-center gap-1.5"><Users className="size-4" aria-hidden /> {countLabel('students', data.enrolledStudents)}</span>

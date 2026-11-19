@@ -37,13 +37,13 @@ export function CatalogPage() {
 
   return (
     <div className="bg-paper">
-      <div className="ink-band text-white">
+      <div className="ink-band text-ink-950">
         <div className="mx-auto max-w-7xl px-4 pt-10 pb-20 sm:px-6">
-          <p className="text-sm font-bold tracking-wider text-brand-300 uppercase">{t('catalog.eyebrow')}</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-[2.75rem]">
+          <p className="text-sm font-bold tracking-wider text-brand-700 uppercase">{t('catalog.eyebrow')}</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink-950 sm:text-[2.75rem]">
             {level ? levelLabel(level) : t('catalog.all')}{stream ? ` · ${streamLabel(stream)}` : ''}
           </h1>
-          <p className="mt-2 max-w-2xl text-lg text-brand-200">{t('catalog.intro')}</p>
+          <p className="mt-2 max-w-2xl text-lg text-slate-600">{t('catalog.intro')}</p>
         </div>
       </div>
     <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">

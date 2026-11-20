@@ -142,6 +142,47 @@ public class ResourceService {
         return new AccessUrlDto(signed.url(), signed.expiresAt(), resource.getContentType(), resource.getType());
     }
 
+    // ------------------------------------------------------------------ shared with SeriesService
+
+    /** Stores a PDF as a resource of {@code working} (a series statement or solution). Only PDF files are accepted. */
+    Resource storePdf(LessonContent working, String title, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw BusinessException.badRequest("Choisissez un fichier PDF");
+        }
+        if (FileValidation.detectType(file) != ResourceType.PDF) {
+            throw BusinessException.badRequest("Les séries d'exercices sont des fichiers PDF");
+        }
+        FileValidation.validate(file, ResourceType.PDF);
+        StoredObject stored = storageService.store("lessons/" + working.getLesson().getId(), file);
+        Resource resource = new Resource();
+        resource.setLessonContent(working);
+        resource.setTitle(title);
+        resource.setType(ResourceType.PDF);
+        resource.setStorageKey(stored.key());
+        resource.setOriginalFilename(stored.originalFilename());
+        resource.setContentType(stored.contentType());
+        resource.setSizeBytes(stored.sizeBytes());
+        resource.setPosition(working.getResources().size() + 1);
+        try {
+            working.getResources().add(resource);
+            return resourceRepository.saveAndFlush(resource);
+        } catch (RuntimeException e) {
+            storageService.delete(stored.key()); // do not leave an orphan file
+            throw e;
+        }
+    }
+
+    /** Removes a resource of an editable version; its file is deleted once no version references it. */
+    void removeFromVersion(LessonContent content, Resource resource) {
+        String key = resource.getStorageKey();
+        content.getResources().remove(resource);
+        resourceRepository.delete(resource);
+        resourceRepository.flush();
+        if (key != null && resourceRepository.countByStorageKey(key) == 0) {
+            storageCleanup.deleteAfterCommit(List.of(key));
+        }
+    }
+
     private Resource findResource(Long id) {
         Resource r = resourceRepository.findById(id).orElseThrow(() -> new NotFoundException("Resource", id));
         if (r.getLessonContent().getLesson().isDeleted()) {

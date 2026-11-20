@@ -10,5 +10,7 @@ public record LessonWorkspaceDto(
         boolean approvalRequired,
         List<ReviewDto> reviews,
         List<ExerciseDto> exercises,
-        List<QuizDto> quizzes) {
+        List<QuizDto> quizzes,
+        /** Published exam papers of the lesson's chapter: tips can be attached to them. */
+        List<ExamSummaryDto> exams) {
 }

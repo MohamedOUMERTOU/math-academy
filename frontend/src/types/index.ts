@@ -178,6 +178,33 @@ export interface AccessUrl {
   type: ResourceType;
 }
 
+/** What a lesson tip is about: the course, a PDF series, an exam paper of the chapter, or an online exercise. */
+export type TipTarget = 'COURSE' | 'SERIES' | 'EXAM' | 'EXERCISE';
+
+/** An exercise series of a lesson: statement PDF and optional solution PDF. */
+export interface Series {
+  id: number;
+  position: number;
+  title: string;
+  difficulty: ExerciseDifficulty;
+  statement: Resource | null;
+  solution: Resource | null;
+}
+
+export interface LessonTip {
+  id: number;
+  targetType: TipTarget;
+  /** Exercise or exam exercise id; null for the course. */
+  targetId: number | null;
+  body: string;
+}
+
+export interface TipInput {
+  targetType: TipTarget;
+  targetId: number | null;
+  body: string;
+}
+
 export interface LessonContent {
   id: number;
   lessonId: number;
@@ -189,6 +216,8 @@ export interface LessonContent {
   publishedAt: string | null;
   reviewComment: string | null;
   resources: Resource[];
+  tips: LessonTip[];
+  series: Series[];
   updatedAt: string;
 }
 
@@ -212,6 +241,8 @@ export interface LessonWorkspace {
   reviews: Review[];
   exercises: Exercise[];
   quizzes: Quiz[];
+  /** Published exam papers covering the lesson's chapter (tips can be attached to them). */
+  exams: ExamSummary[];
 }
 
 export interface AssignedLesson {
@@ -243,6 +274,8 @@ export interface ExamRequest {
   title?: string | null;
   solutionVideoUrl?: string | null;
   durationMinutes?: number | null;
+  /** Chapters the paper covers; omitted keeps them unchanged. */
+  chapterIds?: number[];
 }
 
 export interface Exam {
@@ -265,6 +298,8 @@ export interface Exam {
   updatedAt: string;
   durationMinutes: number | null;
   exercises: ExamExercise[];
+  /** Chapters the paper covers: it is listed on their lessons. */
+  chapterIds: number[];
 }
 
 export interface ExamSummary {
@@ -627,6 +662,12 @@ export interface LessonView {
   /** Published quizzes + exercises of the lesson, and how many the student passed. */
   assessments: number;
   passedAssessments: number;
+  /** Exercise series (statement and solution PDF). */
+  series: Series[];
+  /** Tips of the published version that students may see. */
+  tips: LessonTip[];
+  /** Published exam papers covering the lesson's chapter, newest first. */
+  exams: ExamSummary[];
 }
 
 export interface Progress {

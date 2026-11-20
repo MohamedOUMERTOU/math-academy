@@ -30,9 +30,6 @@
     "hidden": "Masquée aux élèves (inactive ou programme non publié)"
   },
   "workspace": {
-    "starterTitle": "Introduction",
-    "starterHint": "Rédigez la leçon ici. Formules dans le texte :",
-    "draftSaved": "Brouillon enregistré",
     "submitted": "Soumis pour validation",
     "published": "Publié",
     "backToDraft": "Retour au brouillon",
@@ -45,14 +42,9 @@
     "changesRequested": "Modifications demandées par l’académie",
     "pendingNote": "La version {{version}} attend un administrateur. Elle est verrouillée jusqu’à la validation.",
     "withdrawToEdit": "Retirer pour modifier",
-    "content": "Contenu de la leçon",
-    "editingVersion": "· version {{version}} en cours d’édition",
-    "nextVersion": "· enregistrer crée la version {{version}}",
     "saveDraft": "Enregistrer le brouillon",
-    "markdown": "Markdown — formules entre $…$ et $$…$$",
     "preview": "Aperçu",
     "directPublishing": "La publication directe est activée : publier rend cette version visible immédiatement par les élèves.",
-    "files": "Fichiers et liens",
     "addLink": "Ajouter une vidéo / un lien",
     "nextFileTitle": "Titre du prochain fichier (facultatif)",
     "nextFilePlaceholder": "ex. Résumé du chapitre (PDF)",
@@ -89,7 +81,14 @@
     "changesRequestedColon": "Modifications demandées : {{comment}}",
     "studentResults": "Résultats des élèves",
     "withdraw": "Retirer",
-    "archive": "Archiver"
+    "archive": "Archiver",
+    "tips": "Astuces",
+    "tipsHint": "Rattachez chaque astuce au cours, à une série ou à un sujet d'examen du chapitre. Elles sont validées avec la leçon.",
+    "studentsSee": "Ce que voient les élèves (v{{version}})",
+    "series": "Séries d'exercices",
+    "seriesHint": "Chaque série est un PDF d'énoncé, avec son corrigé en PDF si vous le souhaitez. Elles sont validées avec la leçon.",
+    "courseFiles": "Cours : PDF et vidéo",
+    "courseFilesHint": "Ajoutez le cours en PDF. Une vidéo (fichier ou lien) est facultative, comme les autres fichiers."
   },
   "editor": {
     "exerciseSaved": "Exercice enregistré en brouillon",
@@ -157,7 +156,10 @@
     "statementPlaceholder": "Laissez vide si l’élève doit lire le sujet en PDF",
     "solutionText": "Solution (facultative)",
     "addExercise": "Ajouter un exercice",
-    "exercisesSaved": "Exercices enregistrés"
+    "exercisesSaved": "Exercices enregistrés",
+    "chapters": "Chapitres couverts",
+    "chaptersHint": "Le sujet apparaîtra dans les leçons de ces chapitres.",
+    "noChapters": "Ce programme n'a pas encore de chapitre."
   },
   "corrections": {
     "title": "Corrections",

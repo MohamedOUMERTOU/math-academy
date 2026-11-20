@@ -8,6 +8,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.util.List;
+
 /** Exam metadata; the PDF files are uploaded separately. */
 public record ExamRequest(
         @NotNull ExamKind kind,
@@ -15,5 +17,7 @@ public record ExamRequest(
         @NotNull ExamSession session,
         @Size(max = 200) String title,
         @Size(max = 1000) @Pattern(regexp = "^$|^https?://.+", message = "doit être une URL http(s)") String solutionVideoUrl,
-        @Min(10) @Max(600) Integer durationMinutes) {
+        @Min(10) @Max(600) Integer durationMinutes,
+        /** Chapters the paper covers (it is then listed on their lessons). Null keeps them unchanged. */
+        @Size(max = 100) List<Long> chapterIds) {
 }

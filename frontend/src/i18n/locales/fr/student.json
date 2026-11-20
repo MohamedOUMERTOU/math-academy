@@ -120,7 +120,17 @@
     "inThisCurriculum": "Dans ce programme",
     "previousLesson": "Leçon précédente",
     "nextLesson": "Leçon suivante",
-    "curriculumProgress": "Progression du programme"
+    "curriculumProgress": "Progression du programme",
+    "sections": "Parties de la leçon",
+    "course": "Cours",
+    "series": "Séries d'exercices",
+    "exams": "Exemples d'examens",
+    "examsHint": "Les sujets d'examen qui portent sur ce chapitre, du plus récent au plus ancien.",
+    "openExam": "Sujet et corrigé",
+    "points": "{{points}} pts",
+    "allTips": "Toutes les astuces de la leçon",
+    "statement": "Énoncé (PDF)",
+    "solution": "Corrigé (PDF)"
   },
   "revision": {
     "link": "Réviser par chapitre",

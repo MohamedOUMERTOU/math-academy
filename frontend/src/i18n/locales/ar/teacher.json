@@ -30,9 +30,6 @@
     "hidden": "مخفي عن التلاميذ (غير مفعّل أو البرنامج غير منشور)"
   },
   "workspace": {
-    "starterTitle": "مقدمة",
-    "starterHint": "اكتب الدرس هنا. الصيغ داخل النص:",
-    "draftSaved": "تم حفظ المسودة",
     "submitted": "أُرسل للمصادقة",
     "published": "تم النشر",
     "backToDraft": "عاد إلى المسودة",
@@ -45,14 +42,9 @@
     "changesRequested": "تعديلات تطلبها الأكاديمية",
     "pendingNote": "النسخة {{version}} في انتظار مسؤول. وهي مقفلة حتى المصادقة.",
     "withdrawToEdit": "سحب للتعديل",
-    "content": "محتوى الدرس",
-    "editingVersion": "· النسخة {{version}} قيد التحرير",
-    "nextVersion": "· الحفظ يُنشئ النسخة {{version}}",
     "saveDraft": "حفظ المسودة",
-    "markdown": "Markdown — الصيغ بين $…$ و$$…$$",
     "preview": "معاينة",
     "directPublishing": "النشر المباشر مفعّل: النشر يجعل هذه النسخة مرئية للتلاميذ فورًا.",
-    "files": "الملفات والروابط",
     "addLink": "إضافة فيديو / رابط",
     "nextFileTitle": "عنوان الملف التالي (اختياري)",
     "nextFilePlaceholder": "مثال: ملخص الفصل (PDF)",
@@ -89,7 +81,14 @@
     "changesRequestedColon": "تعديلات مطلوبة: {{comment}}",
     "studentResults": "نتائج التلاميذ",
     "withdraw": "سحب",
-    "archive": "أرشفة"
+    "archive": "أرشفة",
+    "tips": "نصائح",
+    "tipsHint": "اربط كل نصيحة بالدرس أو بسلسلة أو بموضوع امتحان من الفصل. تتم مراجعتها مع الدرس.",
+    "studentsSee": "ما يراه التلاميذ (ن{{version}})",
+    "series": "سلاسل التمارين",
+    "seriesHint": "كل سلسلة ملف PDF لنص التمارين، مع تصحيحها بصيغة PDF إن شئت. تتم مراجعتها مع الدرس.",
+    "courseFiles": "الدرس: PDF وفيديو",
+    "courseFilesHint": "أضف الدرس بصيغة PDF. الفيديو (ملف أو رابط) اختياري، مثل باقي الملفات."
   },
   "editor": {
     "exerciseSaved": "تم حفظ التمرين كمسودة",
@@ -157,7 +156,10 @@
     "statementPlaceholder": "اتركه فارغًا إذا كان على التلميذ قراءة الموضوع بصيغة PDF",
     "solutionText": "الحل (اختياري)",
     "addExercise": "إضافة تمرين",
-    "exercisesSaved": "تم حفظ التمارين"
+    "exercisesSaved": "تم حفظ التمارين",
+    "chapters": "الفصول المعنية",
+    "chaptersHint": "سيظهر الموضوع في دروس هذه الفصول.",
+    "noChapters": "لا يحتوي هذا البرنامج على فصول بعد."
   },
   "corrections": {
     "title": "التصحيح",

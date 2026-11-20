@@ -94,6 +94,12 @@ public class Exam extends SoftDeletable implements Reviewable {
     @OrderBy("position ASC")
     private List<ExamExercise> exercises = new ArrayList<>();
 
+    /** Chapters the paper covers: it is listed on the lessons of these chapters. */
+    @ManyToMany
+    @JoinTable(name = "exam_chapter", joinColumns = @JoinColumn(name = "exam_id"),
+            inverseJoinColumns = @JoinColumn(name = "chapter_id"))
+    private java.util.Set<Chapter> chapters = new java.util.HashSet<>();
+
     @Override
     public String getTitle() {
         if (customTitle != null && !customTitle.isBlank()) {

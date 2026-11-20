@@ -1,16 +1,23 @@
 package com.mathacademy.service;
 
+import com.mathacademy.dto.ExamSummaryDto;
+import com.mathacademy.dto.ExerciseDto;
 import com.mathacademy.dto.LessonContentDto;
 import com.mathacademy.dto.LessonContextDto;
 import com.mathacademy.dto.LessonWorkspaceDto;
 import com.mathacademy.dto.ReviewQueueItemDto;
+import com.mathacademy.dto.TipInput;
 import com.mathacademy.entity.ContentReview;
 import com.mathacademy.entity.Lesson;
 import com.mathacademy.entity.LessonContent;
+import com.mathacademy.entity.LessonSeries;
+import com.mathacademy.entity.LessonTip;
 import com.mathacademy.entity.Resource;
 import com.mathacademy.entity.UserProfile;
 import com.mathacademy.enums.ContentStatus;
+import com.mathacademy.enums.TipTarget;
 import com.mathacademy.enums.NotificationType;
+import com.mathacademy.enums.ResourceType;
 import com.mathacademy.enums.ReviewDecision;
 import com.mathacademy.exception.BusinessException;
 import com.mathacademy.exception.NotFoundException;
@@ -29,10 +36,12 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Versioned lesson content and its publication workflow:
@@ -86,6 +95,48 @@ public class LessonContentService {
         return toWorkspace(lesson);
     }
 
+    /**
+     * Replaces the tips of the working version (a new draft is started from the published one if needed).
+     * A tip may target the course, a series of this lesson, a published exam paper of its chapter, or an online exercise.
+     */
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Transactional
+    public LessonWorkspaceDto saveTips(Long lessonId, List<TipInput> tips) {
+        UserProfile me = currentUserService.require();
+        Lesson lesson = curriculumService.findLesson(lessonId);
+        accessPolicy.assertCanEditLesson(lesson, me);
+        Set<Long> exercises = exerciseService.forLesson(lessonId).stream().map(ExerciseDto::id).collect(Collectors.toSet());
+        Set<Long> exams = examService.chapterExams(lesson.getCurriculum().getId(), lesson.getChapter().getId())
+                .stream().map(ExamSummaryDto::id).collect(Collectors.toSet());
+        LessonContent working = editableWorkingVersion(lesson, me);
+        working.getTips().clear();
+        int position = 1;
+        for (TipInput in : tips) {
+            Long targetId = switch (in.targetType()) {
+                case COURSE -> null;
+                case SERIES -> resolveSeries(working, in.targetId()).getId();
+                case EXAM -> requireTarget(in.targetId(), exams, "Ce sujet d'examen ne porte pas sur le chapitre de la leçon");
+                case EXERCISE -> requireTarget(in.targetId(), exercises, "Cet exercice n'appartient pas à la leçon");
+            };
+            LessonTip tip = new LessonTip();
+            tip.setLessonContent(working);
+            tip.setPosition(position++);
+            tip.setTargetType(in.targetType());
+            tip.setTargetId(targetId);
+            tip.setBody(in.body().trim());
+            working.getTips().add(tip);
+        }
+        contentRepository.saveAndFlush(working);
+        return toWorkspace(lesson);
+    }
+
+    private static Long requireTarget(Long id, Set<Long> allowed, String message) {
+        if (id == null || !allowed.contains(id)) {
+            throw BusinessException.badRequest(message);
+        }
+        return id;
+    }
+
     /** Sends the working version for review, or publishes it directly when approval is disabled. */
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
     @Transactional
@@ -98,8 +149,8 @@ public class LessonContentService {
         if (!working.isEditable()) {
             throw BusinessException.conflict("Cette version est déjà en cours de validation");
         }
-        if (!StringUtils.hasText(working.getBodyMarkdown())) {
-            throw BusinessException.badRequest("Rédigez le contenu de la leçon avant de le soumettre");
+        if (!hasCourse(working)) {
+            throw BusinessException.badRequest("Ajoutez le cours en PDF (ou rédigez son texte) avant de le soumettre");
         }
         working.setSubmittedAt(Instant.now());
         working.setReviewComment(null);
@@ -233,13 +284,43 @@ public class LessonContentService {
         draft.setVersion(contentRepository.maxVersion(lesson.getId()) + 1);
         draft.setStatus(ContentStatus.DRAFT);
         draft.setAuthor(userProfileRepository.getReferenceById(me.getId()));
-        publishedVersion(lesson.getId()).ifPresent(published -> {
-            draft.setBodyMarkdown(published.getBodyMarkdown());
-            for (Resource r : published.getResources()) {
-                draft.getResources().add(r.copyTo(draft));
+        Optional<LessonContent> published = publishedVersion(lesson.getId());
+        Map<Long, LessonSeries> seriesCopies = new HashMap<>();
+        published.ifPresent(source -> {
+            draft.setBodyMarkdown(source.getBodyMarkdown());
+            Map<Long, Resource> files = new HashMap<>();
+            for (Resource r : source.getResources()) {
+                Resource copy = r.copyTo(draft);
+                files.put(r.getId(), copy);
+                draft.getResources().add(copy);
+            }
+            for (LessonSeries s : source.getSeries()) {
+                LessonSeries copy = new LessonSeries();
+                copy.setLessonContent(draft);
+                copy.setPosition(s.getPosition());
+                copy.setTitle(s.getTitle());
+                copy.setDifficulty(s.getDifficulty());
+                copy.setStatement(s.getStatement() == null ? null : files.get(s.getStatement().getId()));
+                copy.setSolution(s.getSolution() == null ? null : files.get(s.getSolution().getId()));
+                seriesCopies.put(s.getId(), copy);
+                draft.getSeries().add(copy);
             }
         });
-        return contentRepository.saveAndFlush(draft);
+        LessonContent saved = contentRepository.saveAndFlush(draft);
+        published.ifPresent(source -> {
+            for (LessonTip tip : source.getTips()) {
+                LessonTip copy = tip.copyTo(saved);
+                if (tip.getTargetType() == TipTarget.SERIES) {
+                    LessonSeries target = seriesCopies.get(tip.getTargetId());
+                    if (target == null) {
+                        continue;
+                    }
+                    copy.setTargetId(target.getId());
+                }
+                saved.getTips().add(copy);
+            }
+        });
+        return contentRepository.saveAndFlush(saved);
     }
 
     // ------------------------------------------------------------------ helpers
@@ -268,6 +349,41 @@ public class LessonContentService {
         reviewRepository.save(review);
     }
 
+    /**
+     * The series of the working version that {@code seriesId} designates. The id may be one of the published
+     * version's series (the page showed it before the draft existed): its copy has the same position.
+     */
+    LessonSeries resolveSeries(LessonContent working, Long seriesId) {
+        if (seriesId == null) {
+            throw BusinessException.badRequest("Série introuvable");
+        }
+        for (LessonSeries s : working.getSeries()) {
+            if (seriesId.equals(s.getId())) {
+                return s;
+            }
+        }
+        Integer position = publishedVersion(working.getLesson().getId()).stream()
+                .flatMap(p -> p.getSeries().stream()).filter(s -> seriesId.equals(s.getId()))
+                .map(LessonSeries::getPosition).findFirst()
+                .orElseThrow(() -> BusinessException.badRequest("Cette série n'appartient pas à la leçon"));
+        return working.getSeries().stream().filter(s -> position.equals(s.getPosition())).findFirst()
+                .orElseThrow(() -> BusinessException.badRequest("Cette série n'appartient pas à la leçon"));
+    }
+
+    /** A lesson has a course once it has a PDF of the course (not a series file) or a written text. */
+    private static boolean hasCourse(LessonContent content) {
+        if (StringUtils.hasText(content.getBodyMarkdown())) {
+            return true;
+        }
+        Set<Long> seriesFiles = content.seriesResourceIds();
+        return content.getResources().stream()
+                .anyMatch(r -> r.getType() == ResourceType.PDF && !seriesFiles.contains(r.getId()));
+    }
+
+    LessonWorkspaceDto workspaceOf(Lesson lesson) {
+        return toWorkspace(lesson);
+    }
+
     private LessonWorkspaceDto toWorkspace(Lesson lesson) {
         return new LessonWorkspaceDto(ContentMapper.context(lesson),
                 ContentMapper.toDto(publishedVersion(lesson.getId()).orElse(null)),
@@ -276,7 +392,8 @@ public class LessonContentService {
                 reviewRepository.findByLessonContentLessonIdOrderByCreatedAtDesc(lesson.getId()).stream()
                         .map(ContentMapper::toReviewDto).toList(),
                 exerciseService.forLesson(lesson.getId()),
-                quizService.forLesson(lesson.getId()));
+                quizService.forLesson(lesson.getId()),
+                examService.chapterExams(lesson.getCurriculum().getId(), lesson.getChapter().getId()));
     }
 
     private LessonContent findContent(Long id) {

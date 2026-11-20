@@ -41,6 +41,15 @@ describe('format utils', () => {
     expect(toEmbedUrl('https://www.youtube.com/watch?v=abc123')).toBe('https://www.youtube-nocookie.com/embed/abc123');
     expect(toEmbedUrl('https://youtu.be/abc123')).toBe('https://www.youtube-nocookie.com/embed/abc123');
     expect(toEmbedUrl('https://vimeo.com/76979871')).toBe('https://player.vimeo.com/video/76979871');
+    // the other usual YouTube forms, and a start time
+    const embed = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ';
+    expect(toEmbedUrl('https://m.youtube.com/watch?v=dQw4w9WgXcQ&feature=share')).toBe(embed);
+    expect(toEmbedUrl('https://www.youtube.com/shorts/dQw4w9WgXcQ')).toBe(embed);
+    expect(toEmbedUrl('https://www.youtube.com/live/dQw4w9WgXcQ?si=abc')).toBe(embed);
+    expect(toEmbedUrl('https://youtu.be/dQw4w9WgXcQ?si=xyz')).toBe(embed);
+    expect(toEmbedUrl('https://youtu.be/dQw4w9WgXcQ?t=90')).toBe(embed + '?start=90');
+    expect(toEmbedUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m30s')).toBe(embed + '?start=90');
+    expect(toEmbedUrl('https://www.youtube.com/@MathAcademy')).toBeNull();
     expect(toEmbedUrl('https://example.com/video.mp4')).toBeNull();
     expect(toEmbedUrl('/api/public/files?key=x')).toBeNull();
   });

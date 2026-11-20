@@ -17,8 +17,19 @@ import { useTranslation } from 'react-i18next';
  * Lists lesson resources. Protected files are opened through short-lived signed URLs
  * fetched on demand from the API (enrolment is checked server-side).
  */
-export function ResourceViewer({ resources }: { resources: Resource[] }) {
-  const [openId, setOpenId] = useState<number | null>(null);
+export function ResourceViewer({ resources, openCourse = false }: {
+  resources: Resource[];
+  /** Opens the first PDF and the first video right away (the course on the lesson page). */
+  openCourse?: boolean;
+}) {
+  const [openIds, setOpenIds] = useState<Set<number>>(() => new Set(openCourse
+    ? [resources.find((r) => r.type === 'PDF')?.id, resources.find((r) => r.type === 'VIDEO')?.id].filter((id): id is number => id != null)
+    : []));
+  const toggle = (id: number) => setOpenIds((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
   const { t } = useTranslation();
   if (resources.length === 0) return <p className="text-sm text-slate-500">{t('resources.empty')}</p>;
   return (
@@ -34,18 +45,19 @@ export function ResourceViewer({ resources }: { resources: Resource[] }) {
                 {r.sizeBytes ? ` · ${formatBytes(r.sizeBytes)}` : ''}
               </p>
             </div>
-            <Button variant="outline" className="px-3 py-2" onClick={() => setOpenId(openId === r.id ? null : r.id)} aria-expanded={openId === r.id}>
-              <Eye className="size-4" /> {openId === r.id ? t('buttons.close') : t('buttons.open')}
+            <Button variant="outline" className="px-3 py-2" onClick={() => toggle(r.id)} aria-expanded={openIds.has(r.id)}>
+              <Eye className="size-4" /> {openIds.has(r.id) ? t('buttons.close') : t('buttons.open')}
             </Button>
           </div>
-          {openId === r.id && <ResourcePreview resource={r} />}
+          {openIds.has(r.id) && <ResourcePreview resource={r} />}
         </li>
       ))}
     </ul>
   );
 }
 
-function ResourcePreview({ resource }: { resource: Resource }) {
+/** The file shown in the page: PDF reader, video player, YouTube / Vimeo player or image, through a short-lived link. */
+export function ResourcePreview({ resource }: { resource: Resource }) {
   const { data, isLoading, error } = useQuery({
     queryKey: ['resource-url', resource.id],
     queryFn: () => learningApi.accessUrl(resource.id),

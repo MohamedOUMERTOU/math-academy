@@ -30,9 +30,6 @@
     "hidden": "Hidden from students (inactive or programme not published)"
   },
   "workspace": {
-    "starterTitle": "Introduction",
-    "starterHint": "Write the lesson here. Formulas in the text:",
-    "draftSaved": "Draft saved",
     "submitted": "Submitted for review",
     "published": "Published",
     "backToDraft": "Back to draft",
@@ -45,14 +42,9 @@
     "changesRequested": "Changes requested by the academy",
     "pendingNote": "Version {{version}} is waiting for an administrator. It is locked until the review.",
     "withdrawToEdit": "Withdraw to edit",
-    "content": "Lesson content",
-    "editingVersion": "· version {{version}} being edited",
-    "nextVersion": "· saving creates version {{version}}",
     "saveDraft": "Save draft",
-    "markdown": "Markdown — formulas between $…$ and $$…$$",
     "preview": "Preview",
     "directPublishing": "Direct publishing is on: publishing makes this version visible to students right away.",
-    "files": "Files and links",
     "addLink": "Add a video / a link",
     "nextFileTitle": "Title of the next file (optional)",
     "nextFilePlaceholder": "e.g. Chapter summary (PDF)",
@@ -89,7 +81,14 @@
     "changesRequestedColon": "Changes requested: {{comment}}",
     "studentResults": "Student results",
     "withdraw": "Withdraw",
-    "archive": "Archive"
+    "archive": "Archive",
+    "tips": "Tips",
+    "tipsHint": "Attach each tip to the course, a series or an exam paper of the chapter. They are reviewed with the lesson.",
+    "studentsSee": "What students see (v{{version}})",
+    "series": "Exercise series",
+    "seriesHint": "Each series is a statement PDF, with its solution PDF if you wish. They are reviewed with the lesson.",
+    "courseFiles": "Course: PDF and video",
+    "courseFilesHint": "Add the course as a PDF. A video (file or link) is optional, like the other files."
   },
   "editor": {
     "exerciseSaved": "Exercise saved as a draft",
@@ -157,7 +156,10 @@
     "statementPlaceholder": "Leave empty if the student should read the PDF paper",
     "solutionText": "Solution (optional)",
     "addExercise": "Add an exercise",
-    "exercisesSaved": "Exercises saved"
+    "exercisesSaved": "Exercises saved",
+    "chapters": "Chapters covered",
+    "chaptersHint": "The paper will be listed on the lessons of these chapters.",
+    "noChapters": "This programme has no chapter yet."
   },
   "corrections": {
     "title": "Grading",

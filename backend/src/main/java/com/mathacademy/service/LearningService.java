@@ -1,14 +1,20 @@
 package com.mathacademy.service;
 
 import com.mathacademy.dto.AttemptSummaryDto;
+import com.mathacademy.dto.ExamSummaryDto;
+import com.mathacademy.dto.ExerciseSummaryDto;
+import com.mathacademy.dto.LessonTipDto;
 import com.mathacademy.dto.LearningCurriculumDto;
 import com.mathacademy.dto.LessonViewDto;
 import com.mathacademy.dto.ProgressDto;
 import com.mathacademy.entity.Curriculum;
 import com.mathacademy.entity.Lesson;
 import com.mathacademy.entity.LessonContent;
+import com.mathacademy.entity.LessonSeries;
+import com.mathacademy.entity.LessonTip;
 import com.mathacademy.entity.UserProfile;
 import com.mathacademy.enums.EnrollmentStatus;
+import com.mathacademy.enums.TipTarget;
 import com.mathacademy.enums.UserRole;
 import com.mathacademy.exception.BusinessException;
 import com.mathacademy.exception.NotFoundException;
@@ -22,6 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Studying: curriculum outline with progress, published lesson content, completion. Students see PUBLISHED content only. */
 @Service
@@ -36,6 +44,7 @@ public class LearningService {
     private final ProgressService progressService;
     private final ExerciseService exerciseService;
     private final QuizService quizService;
+    private final ExamService examService;
 
     @Transactional(readOnly = true)
     public LearningCurriculumDto curriculum(Long id) {
@@ -70,13 +79,46 @@ public class LearningService {
         }
         ProgressService.LessonCheck check = student ? progressService.check(me.getId(), lesson)
                 : new ProgressService.LessonCheck(false, false, 0, 0);
+        List<ExerciseSummaryDto> exercises = exerciseService.summaries(id, me);
+        List<ExamSummaryDto> exams = examService.chapterExams(lesson.getCurriculum().getId(), lesson.getChapter().getId());
         return new LessonViewDto(ContentMapper.context(lesson), lesson.getEstimatedMinutes(), content.getVersion(),
                 content.getBodyMarkdown(), content.getPublishedAt(),
-                content.getResources().stream().map(ContentMapper::toResourceDto).toList(),
-                exerciseService.summaries(id, me), quizService.summaries(id, me),
+                ContentMapper.courseResources(content),
+                exercises, quizService.summaries(id, me),
                 previous == null ? null : previous.getId(), previous == null ? null : previous.getTitle(),
                 next == null ? null : next.getId(), next == null ? null : next.getTitle(),
-                check.read(), student && check.mastered(), check.assessments(), check.passed());
+                check.read(), student && check.mastered(), check.assessments(), check.passed(),
+                content.getSeries().stream().map(ContentMapper::toSeriesDto).toList(),
+                visibleTips(content, exercises, exams), exams);
+    }
+
+    /**
+     * Tips students may see: one on an online exercise that is not published is left out; one whose series or
+     * exam paper is no longer listed on the lesson is shown as a tip on the course.
+     */
+    private static List<LessonTipDto> visibleTips(LessonContent content, List<ExerciseSummaryDto> exercises,
+                                                  List<ExamSummaryDto> exams) {
+        Set<Long> online = exercises.stream().map(ExerciseSummaryDto::id).collect(Collectors.toSet());
+        Set<Long> series = content.getSeries().stream().map(LessonSeries::getId).collect(Collectors.toSet());
+        Set<Long> papers = exams.stream().map(ExamSummaryDto::id).collect(Collectors.toSet());
+        List<LessonTipDto> out = new ArrayList<>();
+        for (LessonTip t : content.getTips()) {
+            switch (t.getTargetType()) {
+                case COURSE -> out.add(ContentMapper.toTipDto(t));
+                case EXERCISE -> {
+                    if (online.contains(t.getTargetId())) {
+                        out.add(ContentMapper.toTipDto(t));
+                    }
+                }
+                case SERIES -> out.add(series.contains(t.getTargetId()) ? ContentMapper.toTipDto(t) : onCourse(t));
+                case EXAM -> out.add(papers.contains(t.getTargetId()) ? ContentMapper.toTipDto(t) : onCourse(t));
+            }
+        }
+        return out;
+    }
+
+    private static LessonTipDto onCourse(LessonTip t) {
+        return new LessonTipDto(t.getId(), TipTarget.COURSE, null, t.getBody());
     }
 
     @PreAuthorize("hasRole('STUDENT')")

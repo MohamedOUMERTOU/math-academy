@@ -188,7 +188,11 @@ function ExamModal({ exam, curricula, onClose, onSaved }: {
     title: exam?.customTitle ?? '',
     solutionVideoUrl: exam?.solutionVideoUrl ?? '',
     durationMinutes: exam?.durationMinutes ?? null,
+    chapterIds: exam?.chapterIds ?? [],
   });
+  const chapters = useTeacherChapters(curriculumId);
+  const toggleChapter = (id: number) => setForm({ ...form,
+    chapterIds: form.chapterIds?.includes(id) ? form.chapterIds.filter((x) => x !== id) : [...(form.chapterIds ?? []), id] });
   const save = useMutation({
     mutationFn: () => (exam ? teacherApi.updateExam(exam.id, form) : teacherApi.createExam(curriculumId, form)),
     onSuccess: onSaved,
@@ -204,7 +208,7 @@ function ExamModal({ exam, curricula, onClose, onSaved }: {
       </>}>
       <div className="space-y-4">
         {!exam && (
-          <SelectField label={t('common:labels.programme')} value={curriculumId} onChange={(e) => setCurriculumId(Number(e.target.value))}>
+          <SelectField label={t('common:labels.programme')} value={curriculumId} onChange={(e) => { setCurriculumId(Number(e.target.value)); setForm({ ...form, chapterIds: [] }); }}>
             {curricula.map((c) => <option key={c.id} value={c.id}>{c.title} — {levelAndStream(c.level, c.stream)}</option>)}
           </SelectField>
         )}
@@ -223,6 +227,29 @@ function ExamModal({ exam, curricula, onClose, onSaved }: {
           value={form.solutionVideoUrl ?? ''} onChange={(e) => setForm({ ...form, solutionVideoUrl: e.target.value })} />
         <TextField label={t('exams.duration')} type="number" min={10} max={600} step={5} hint={t('exams.durationHint')}
           value={form.durationMinutes ?? ''} onChange={(e) => setForm({ ...form, durationMinutes: e.target.value === '' ? null : Number(e.target.value) })} />
+        <fieldset>
+          <legend className="text-sm font-medium text-slate-700">{t('exams.chapters')}</legend>
+          <p className="mb-2 text-xs text-slate-500">{t('exams.chaptersHint')}</p>
+          {(chapters.data ?? []).length === 0 ? <p className="text-sm text-slate-500">{t('exams.noChapters')}</p> : (
+            <div className="max-h-56 space-y-3 overflow-y-auto rounded-xl border border-slate-200 p-3">
+              {[...new Set((chapters.data ?? []).map((c) => c.categoryName))].map((category) => (
+                <div key={category}>
+                  <p dir="auto" className="text-xs font-bold tracking-wide text-brand-700 uppercase">{category}</p>
+                  <ul className="mt-1 grid gap-1 sm:grid-cols-2">
+                    {(chapters.data ?? []).filter((c) => c.categoryName === category).map((c) => (
+                      <li key={c.id}>
+                        <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm hover:bg-slate-50">
+                          <input type="checkbox" className="size-4 accent-brand-600" checked={form.chapterIds?.includes(c.id) ?? false} onChange={() => toggleChapter(c.id)} />
+                          <span dir="auto">{c.title}</span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </fieldset>
         <InlineError message={save.error ? errorMessage(save.error) : null} />
       </div>
     </Modal>

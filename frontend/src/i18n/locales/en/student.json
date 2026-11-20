@@ -120,7 +120,17 @@
     "inThisCurriculum": "In this programme",
     "previousLesson": "Previous lesson",
     "nextLesson": "Next lesson",
-    "curriculumProgress": "Programme progress"
+    "curriculumProgress": "Programme progress",
+    "sections": "Parts of the lesson",
+    "course": "Course",
+    "series": "Exercise series",
+    "exams": "Exam examples",
+    "examsHint": "Exam papers covering this chapter, newest first.",
+    "openExam": "Paper and solution",
+    "points": "{{points}} pts",
+    "allTips": "All the tips of the lesson",
+    "statement": "Statement (PDF)",
+    "solution": "Solution (PDF)"
   },
   "revision": {
     "link": "Revise by chapter",

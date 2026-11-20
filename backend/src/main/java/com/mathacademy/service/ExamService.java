@@ -44,6 +44,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -305,6 +306,23 @@ public class ExamService {
         Curriculum curriculum = curriculumRepository.findById(curriculumId)
                 .orElseThrow(() -> new NotFoundException("Curriculum", curriculumId));
         accessPolicy.assertCanStudyCurriculum(curriculum, me);
+        return revisionItems(curriculumId, null, me);
+    }
+
+    /**
+     * Published papers that cover a chapter (ticked by the teacher, or with an exercise tagged with it), newest
+     * first, for the lesson page. The caller has checked access to the lesson.
+     */
+    @Transactional(readOnly = true)
+    public List<ExamSummaryDto> chapterExams(Long curriculumId, Long chapterId) {
+        return examRepository.findByCurriculumIdAndStatusOrderByYearDescSessionAsc(curriculumId, ContentStatus.PUBLISHED).stream()
+                .filter(e -> e.getChapters().stream().anyMatch(c -> chapterId.equals(c.getId()))
+                        || e.getExercises().stream().anyMatch(x -> x.getChapter() != null && chapterId.equals(x.getChapter().getId())))
+                .map(ExamService::toSummary)
+                .toList();
+    }
+
+    private List<ExamRevisionItemDto> revisionItems(Long curriculumId, Long chapterId, UserProfile me) {
         List<Exam> exams = examRepository.findByCurriculumIdAndStatusOrderByYearDescSessionAsc(curriculumId, ContentStatus.PUBLISHED);
         if (exams.isEmpty()) {
             return List.of();
@@ -314,8 +332,9 @@ public class ExamService {
                 .findByStudentIdAndExamIdInAndFinishedAtIsNull(me.getId(), exams.stream().map(Exam::getId).toList()).stream()
                 .filter(s -> s.isOpen(now)).map(s -> s.getExam().getId()).collect(Collectors.toSet());
         return exams.stream()
-                .flatMap(e -> e.getExercises().stream().map(x ->
-                        new ExamRevisionItemDto(e.getId(), e.getTitle(), e.getYear(), toDto(x, !hidden.contains(e.getId())))))
+                .flatMap(e -> e.getExercises().stream()
+                        .filter(x -> chapterId == null || (x.getChapter() != null && chapterId.equals(x.getChapter().getId())))
+                        .map(x -> new ExamRevisionItemDto(e.getId(), e.getTitle(), e.getYear(), toDto(x, !hidden.contains(e.getId())))))
                 .toList();
     }
 
@@ -440,6 +459,20 @@ public class ExamService {
     // ------------------------------------------------------------------ helpers
 
     private void apply(Exam exam, ExamRequest r) {
+        if (r.chapterIds() != null) {
+            Map<Long, Chapter> allowed = chapterRepository.findByCurriculum(exam.getCurriculum().getId()).stream()
+                    .collect(Collectors.toMap(Chapter::getId, c -> c));
+            Set<Chapter> chosen = new HashSet<>();
+            for (Long id : r.chapterIds()) {
+                Chapter c = allowed.get(id);
+                if (c == null) {
+                    throw BusinessException.badRequest("Ce chapitre n'appartient pas au programme de l'examen");
+                }
+                chosen.add(c);
+            }
+            exam.getChapters().clear();
+            exam.getChapters().addAll(chosen);
+        }
         exam.setDurationMinutes(r.durationMinutes());
         exam.setKind(r.kind());
         exam.setYear(r.year());
@@ -480,7 +513,8 @@ public class ExamService {
                 e.getSession(), e.getTitle(), e.getCustomTitle(), e.getSubjectFilename(), e.getSubjectSizeBytes(),
                 e.getSolutionFilename(), e.getSolutionSizeBytes(), e.getSolutionVideoUrl(), e.getStatus(), e.getReviewComment(),
                 e.getAuthor().getFullName(), e.getUpdatedAt(), e.getDurationMinutes(),
-                e.getExercises().stream().map(x -> toDto(x, true)).toList());
+                e.getExercises().stream().map(x -> toDto(x, true)).toList(),
+                e.getChapters().stream().map(Chapter::getId).sorted().toList());
     }
 
     private static ExamSummaryDto toSummary(Exam e) {

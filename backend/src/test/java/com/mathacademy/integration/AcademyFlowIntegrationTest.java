@@ -681,6 +681,157 @@ class AcademyFlowIntegrationTest {
     }
 
     @Test
+    void pdfSeriesExamChaptersAndTipsAreValidatedWithTheLesson() throws Exception {
+        long teacherId = body(mvc.perform(get("/api/me").with(teacher))).get("id").asLong();
+        mvc.perform(get("/api/me").with(otherTeacher)).andExpect(status().isOk());
+        long curriculumId = body(postJson("/api/admin/curricula", admin, curriculumJson("Tips " + UUID.randomUUID())))
+                .get("id").asLong();
+        long categoryId = body(postJson("/api/admin/curricula/{id}/categories", admin, "{\"name\":\"Analysis\"}", curriculumId))
+                .get("id").asLong();
+        long chapterId = body(postJson("/api/admin/categories/{id}/chapters", admin, "{\"title\":\"Derivatives\"}", categoryId))
+                .get("id").asLong();
+        long otherChapterId = body(postJson("/api/admin/categories/{id}/chapters", admin, "{\"title\":\"Limits\"}", categoryId))
+                .get("id").asLong();
+        long lessonId = body(postJson("/api/admin/chapters/{id}/lessons", admin, lessonJson("Rules"), chapterId))
+                .get("id").asLong();
+        putJson("/api/admin/lessons/{id}/teacher", admin, "{\"teacherId\":" + teacherId + "}", lessonId).andExpect(status().isOk());
+        putJson("/api/teacher/lessons/{id}/draft", teacher, draftJson("Derivative rules"), lessonId).andExpect(status().isOk());
+        mvc.perform(post("/api/teacher/lessons/{id}/submit", lessonId).with(teacher)).andExpect(status().isOk());
+        long v1 = body(mvc.perform(get("/api/teacher/lessons/{id}", lessonId).with(teacher))).get("working").get("id").asLong();
+        mvc.perform(post("/api/admin/contents/{id}/approve", v1).with(admin)).andExpect(status().isOk());
+        patchJson("/api/admin/curricula/{id}/status", admin, "{\"status\":\"PUBLISHED\"}", curriculumId).andExpect(status().isOk());
+        long enrollmentId = body(postJson("/api/enrollments", student, "{\"curriculumId\":" + curriculumId + "}")).get("id").asLong();
+        patchJson("/api/admin/enrollments/{id}/status", admin, "{\"status\":\"ACTIVE\"}", enrollmentId).andExpect(status().isOk());
+
+        // ---- the course itself may be a PDF only: an empty draft is refused, a draft with the course PDF is accepted
+        long pdfLessonId = body(postJson("/api/admin/chapters/{id}/lessons", admin, lessonJson("PDF course"), chapterId))
+                .get("id").asLong();
+        putJson("/api/admin/lessons/{id}/teacher", admin, "{\"teacherId\":" + teacherId + "}", pdfLessonId).andExpect(status().isOk());
+        putJson("/api/teacher/lessons/{id}/draft", teacher, draftJson(""), pdfLessonId).andExpect(status().isOk());
+        mvc.perform(post("/api/teacher/lessons/{id}/submit", pdfLessonId).with(teacher)).andExpect(status().isBadRequest());
+        MockMultipartFile course = new MockMultipartFile("file", "cours.pdf", "application/pdf", "%PDF-1.4 cours".getBytes());
+        mvc.perform(multipart("/api/teacher/lessons/{id}/resources", pdfLessonId).file(course).with(teacher)).andExpect(status().isCreated());
+        mvc.perform(post("/api/teacher/lessons/{id}/submit", pdfLessonId).with(teacher)).andExpect(status().isOk());
+
+        // ---- a series is a statement PDF and an optional solution PDF, in a new draft of the lesson
+        MockMultipartFile statement = new MockMultipartFile("statement", "serie-1.pdf", "application/pdf", "%PDF-1.4 serie".getBytes());
+        MockMultipartFile solution = new MockMultipartFile("solution", "serie-1-corrige.pdf", "application/pdf", "%PDF-1.4 corrige".getBytes());
+        MockMultipartFile notPdf = new MockMultipartFile("statement", "serie.docx",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document", new byte[]{1, 2});
+        mvc.perform(multipart("/api/teacher/lessons/{id}/series", lessonId).file(notPdf).param("title", "Series 1").with(teacher))
+                .andExpect(status().isBadRequest());
+        mvc.perform(multipart("/api/teacher/lessons/{id}/series", lessonId).file(statement).param("title", "Series 1").with(otherTeacher))
+                .andExpect(status().isForbidden());
+        JsonNode withSeries = body(mvc.perform(multipart("/api/teacher/lessons/{id}/series", lessonId)
+                        .file(statement).file(solution).param("title", "Series 1").param("difficulty", "EASY").with(teacher))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.working.version").value(2))
+                .andExpect(jsonPath("$.working.series.length()").value(1))
+                .andExpect(jsonPath("$.working.series[0].difficulty").value("EASY"))
+                .andExpect(jsonPath("$.working.series[0].statement.originalFilename").value("serie-1.pdf"))
+                .andExpect(jsonPath("$.working.series[0].solution.originalFilename").value("serie-1-corrige.pdf"))
+                // the series files are not listed with the course files
+                .andExpect(jsonPath("$.working.resources.length()").value(0)));
+        long seriesId = withSeries.get("working").get("series").get(0).get("id").asLong();
+        long statementId = withSeries.get("working").get("series").get(0).get("statement").get("id").asLong();
+
+        // ---- an exam paper ticks the chapters it covers (of its own curriculum only)
+        String exam = "{\"kind\":\"NATIONAL\",\"year\":2022,\"session\":\"NORMAL\",\"chapterIds\":[%d]}";
+        postJson("/api/teacher/curricula/{id}/exams", teacher, exam.formatted(999999), curriculumId).andExpect(status().isBadRequest());
+        long examId = body(postJson("/api/teacher/curricula/{id}/exams", teacher, exam.formatted(chapterId), curriculumId)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.chapterIds[0]").value(chapterId))).get("id").asLong();
+        long otherExamId = body(postJson("/api/teacher/curricula/{id}/exams", teacher,
+                exam.formatted(otherChapterId).replace("2022", "2021"), curriculumId)).get("id").asLong();
+        for (long id : new long[]{examId, otherExamId}) {
+            MockMultipartFile paper = new MockMultipartFile("file", "sujet.pdf", "application/pdf", "%PDF-1.4 sujet".getBytes());
+            mvc.perform(multipart("/api/teacher/exams/{id}/subject", id).file(paper).with(teacher)).andExpect(status().isOk());
+            mvc.perform(post("/api/teacher/exams/{id}/submit", id).with(teacher)).andExpect(status().isOk());
+            mvc.perform(post("/api/admin/exams/{id}/approve", id).with(admin)).andExpect(status().isOk());
+        }
+
+        // two online exercises: one published, one still a draft
+        String online = """
+                {"title":"%s","difficulty":"EASY","questions":[{"type":"NUMERIC","prompt":"$1 + 1$","points":1,"expectedNumeric":2}]}""";
+        long published = body(postJson("/api/teacher/lessons/{id}/exercises", teacher, online.formatted("Online 1"), lessonId)
+                .andExpect(status().isCreated())).get("id").asLong();
+        mvc.perform(post("/api/teacher/exercises/{id}/submit", published).with(teacher)).andExpect(status().isOk());
+        mvc.perform(post("/api/admin/exercises/{id}/approve", published).with(admin)).andExpect(status().isOk());
+        long draft = body(postJson("/api/teacher/lessons/{id}/exercises", teacher, online.formatted("Online 2"), lessonId)
+                .andExpect(status().isCreated())).get("id").asLong();
+
+        // ---- tips on the course, the series, the exam paper and the online exercises; targets are checked
+        String tips = """
+                {"tips":[{"targetType":"COURSE","targetId":%d,"body":" Write u, u', v, v' first. "},
+                         {"targetType":"SERIES","targetId":%d,"body":"Exercise 3 reuses exercise 1."},
+                         {"targetType":"EXAM","targetId":%d,"body":"Read every question first."},
+                         {"targetType":"EXERCISE","targetId":%d,"body":"Check the domain."},
+                         {"targetType":"EXERCISE","targetId":%d,"body":"Not published yet."}]}"""
+                .formatted(published, seriesId, examId, published, draft);
+        putJson("/api/teacher/lessons/{id}/tips", teacher, tips, lessonId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.working.version").value(2))
+                .andExpect(jsonPath("$.working.tips.length()").value(5))
+                .andExpect(jsonPath("$.working.tips[0].targetId").doesNotExist())
+                .andExpect(jsonPath("$.working.tips[0].body").value("Write u, u', v, v' first."))
+                .andExpect(jsonPath("$.working.tips[1].targetId").value(seriesId))
+                .andExpect(jsonPath("$.published.tips.length()").value(0))
+                .andExpect(jsonPath("$.exams.length()").value(1))
+                .andExpect(jsonPath("$.exams[0].id").value(examId));
+        putJson("/api/teacher/lessons/{id}/tips", otherTeacher, tips, lessonId).andExpect(status().isForbidden());
+        putJson("/api/teacher/lessons/{id}/tips", student, tips, lessonId).andExpect(status().isForbidden());
+        String one = "{\"tips\":[{\"targetType\":\"%s\",\"targetId\":%d,\"body\":\"x\"}]}";
+        putJson("/api/teacher/lessons/{id}/tips", teacher, one.formatted("EXAM", otherExamId), lessonId).andExpect(status().isBadRequest());
+        putJson("/api/teacher/lessons/{id}/tips", teacher, one.formatted("SERIES", 999999), lessonId).andExpect(status().isBadRequest());
+        putJson("/api/teacher/lessons/{id}/tips", teacher, one.formatted("EXERCISE", 999999), lessonId).andExpect(status().isBadRequest());
+        putJson("/api/teacher/lessons/{id}/tips", teacher,
+                "{\"tips\":[{\"targetType\":\"COURSE\",\"body\":\"  \"}]}", lessonId).andExpect(status().isBadRequest());
+
+        // ---- students see the exam papers of the chapter at once, the draft only once validated
+        mvc.perform(get("/api/learning/lessons/{id}", lessonId).with(student))
+                .andExpect(jsonPath("$.series.length()").value(0))
+                .andExpect(jsonPath("$.tips.length()").value(0))
+                .andExpect(jsonPath("$.exams.length()").value(1))
+                .andExpect(jsonPath("$.exams[0].id").value(examId));
+        mvc.perform(get("/api/resources/{id}/access-url", statementId).with(student)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/teacher/lessons/{id}/submit", lessonId).with(teacher)).andExpect(status().isOk());
+        long v2 = body(mvc.perform(get("/api/teacher/lessons/{id}", lessonId).with(teacher))).get("working").get("id").asLong();
+        mvc.perform(get("/api/admin/contents/{id}", v2).with(admin))
+                .andExpect(jsonPath("$.tips.length()").value(5))
+                .andExpect(jsonPath("$.series.length()").value(1));
+        mvc.perform(post("/api/admin/contents/{id}/approve", v2).with(admin)).andExpect(status().isOk());
+
+        // the tip on the unpublished online exercise stays hidden
+        mvc.perform(get("/api/learning/lessons/{id}", lessonId).with(student))
+                .andExpect(jsonPath("$.resources.length()").value(0))
+                .andExpect(jsonPath("$.series.length()").value(1))
+                .andExpect(jsonPath("$.series[0].solution.originalFilename").value("serie-1-corrige.pdf"))
+                .andExpect(jsonPath("$.tips.length()").value(4))
+                .andExpect(jsonPath("$.tips[1].targetType").value("SERIES"))
+                .andExpect(jsonPath("$.tips[2].targetType").value("EXAM"))
+                .andExpect(jsonPath("$.tips[3].targetId").value(published));
+        mvc.perform(get("/api/resources/{id}/access-url", statementId).with(student)).andExpect(status().isOk());
+        mvc.perform(get("/api/resources/{id}/access-url", statementId).with(outsider)).andExpect(status().isForbidden());
+
+        // ---- the next draft copies the series and points the tips at the copies
+        JsonNode v3 = body(putJson("/api/teacher/lessons/{id}/draft", teacher, draftJson("Derivative rules, v3"), lessonId)
+                .andExpect(jsonPath("$.working.version").value(3))
+                .andExpect(jsonPath("$.working.series.length()").value(1))
+                .andExpect(jsonPath("$.working.tips.length()").value(5))).get("working");
+        long copyId = v3.get("series").get(0).get("id").asLong();
+        org.assertj.core.api.Assertions.assertThat(copyId).isNotEqualTo(seriesId);
+        org.assertj.core.api.Assertions.assertThat(v3.get("tips").get(1).get("targetId").asLong()).isEqualTo(copyId);
+
+        // deleting the series in the draft removes its tips; the published version keeps its own
+        mvc.perform(delete("/api/teacher/series/{id}", copyId).with(otherTeacher)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/teacher/series/{id}", copyId).with(teacher))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.working.series.length()").value(0))
+                .andExpect(jsonPath("$.working.tips.length()").value(4))
+                .andExpect(jsonPath("$.published.series.length()").value(1));
+    }
+
+    @Test
     void roleRequestIsApprovedByAdminThroughKeycloak() throws Exception {
         String sub = "future-teacher-" + UUID.randomUUID();
         RequestPostProcessor applicant = user(sub, "STUDENT", "Nadia");

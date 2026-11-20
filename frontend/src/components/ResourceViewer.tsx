@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download, ExternalLink, Eye } from 'lucide-react';
+import { Download, ExternalLink, Eye, Maximize2 } from 'lucide-react';
 import type { Resource } from '@/types';
 import { learningApi } from '@/services/learningApi';
 import { ResourceIcon } from './ResourceIcon';
+import { FileViewerDialog, type ViewedFile } from './FileViewerDialog';
 import { Spinner } from './ui/Spinner';
 import { InlineError } from './ui/ErrorState';
 import { errorMessage } from '@/services/api';
@@ -56,8 +57,14 @@ export function ResourceViewer({ resources, openCourse = false }: {
   );
 }
 
+/** A lesson file as the viewer window shows it. */
+export const viewedResource = (r: Resource): ViewedFile => ({
+  cacheKey: ['resource', r.id], title: r.title, type: r.type, fetchUrl: () => learningApi.accessUrl(r.id),
+});
+
 /** The file shown in the page: PDF reader, video player, YouTube / Vimeo player or image, through a short-lived link. */
 export function ResourcePreview({ resource }: { resource: Resource }) {
+  const [enlarged, setEnlarged] = useState(false);
   const { data, isLoading, error } = useQuery({
     queryKey: ['resource-url', resource.id],
     queryFn: () => learningApi.accessUrl(resource.id),
@@ -83,12 +90,16 @@ export function ResourcePreview({ resource }: { resource: Resource }) {
         </div>
       )}
       {resource.type === 'IMAGE' && <img src={data.url} alt={resource.title} className="mx-auto max-h-[70vh] rounded-xl" />}
-      <div className="mt-3 flex justify-end">
+      <div className="mt-3 flex flex-wrap justify-end gap-2">
+        {resource.type !== 'LINK' && (
+          <Button variant="outline" onClick={() => setEnlarged(true)}><Maximize2 className="size-4" /> {t('viewer.enlarge')}</Button>
+        )}
         <a href={data.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'outline' })}>
           {resource.type === 'LINK' ? <ExternalLink className="size-4" /> : <Download className="size-4" />}
           {resource.type === 'LINK' ? t('buttons.openLink') : t('buttons.openInNewTab')}
         </a>
       </div>
+      <FileViewerDialog file={enlarged ? viewedResource(resource) : null} onClose={() => setEnlarged(false)} />
     </div>
   );
 }

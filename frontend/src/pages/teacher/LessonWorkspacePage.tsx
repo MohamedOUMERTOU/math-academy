@@ -2,14 +2,15 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft, BarChart3, Dumbbell, Eye, EyeOff, FileText, FileUp, History, Lightbulb, Link2, MessageSquareWarning, Pencil, Plus, Send, Timer, Trash2, Undo2,
+  ArrowLeft, BarChart3, Dumbbell, Eye, FileText, FileUp, History, Lightbulb, Link2, MessageSquareWarning, Pencil, Plus, Send, Timer, Trash2, Undo2,
 } from 'lucide-react';
 import { qk, useVersions, useWorkspace } from '@/hooks/queries';
 import { teacherApi } from '@/services/teacherApi';
 import { errorMessage } from '@/services/api';
 import { Markdown } from '@/components/Markdown';
 import { ResourceIcon } from '@/components/ResourceIcon';
-import { ResourcePreview, ResourceViewer } from '@/components/ResourceViewer';
+import { ResourceViewer, viewedResource } from '@/components/ResourceViewer';
+import { FileViewerDialog } from '@/components/FileViewerDialog';
 import { TipsEditor } from '@/components/LessonTips';
 import { SeriesEditor } from '@/components/SeriesEditor';
 import { ContentStatusBadge } from '@/components/StatusBadges';
@@ -282,13 +283,8 @@ function ResourceList({ title, resources, canDelete, onDelete }: {
   title: string; resources: Resource[]; canDelete: boolean; onDelete: (r: Resource) => void;
 }) {
   const { t } = useTranslation(['teacher', 'common']);
-  // the teacher watches a video, reads a PDF or checks a YouTube link before sending the lesson
-  const [open, setOpen] = useState<Set<number>>(new Set());
-  const toggle = (id: number) => setOpen((prev) => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
+  // the teacher reads a PDF, watches a video or checks a YouTube link before sending the lesson
+  const [viewing, setViewing] = useState<Resource | null>(null);
   return (
     <div>
       <p className="mb-2 text-xs font-semibold tracking-wide text-slate-400 uppercase">{title}</p>
@@ -301,20 +297,18 @@ function ResourceList({ title, resources, canDelete, onDelete }: {
                 <p className="truncate font-medium">{r.title}</p>
                 <p className="truncate text-xs text-slate-500">{resourceTypeLabel(r.type)}{r.originalFilename ? ` · ${r.originalFilename}` : ''}{r.sizeBytes ? ` · ${formatBytes(r.sizeBytes)}` : ''}{r.externalUrl ? ` · ${r.externalUrl}` : ''}</p>
               </div>
-              <Button variant="outline" className={cn('size-9 shrink-0 p-0', open.has(r.id) && 'border-brand-300 bg-brand-50 text-brand-700')}
-                aria-expanded={open.has(r.id)} onClick={() => toggle(r.id)}
-                aria-label={open.has(r.id) ? t('common:pdf.hide', { title: r.title }) : t('common:pdf.show', { title: r.title })}
-                title={open.has(r.id) ? t('common:pdf.hide', { title: r.title }) : t('common:pdf.show', { title: r.title })}>
-                {open.has(r.id) ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              <Button variant="outline" className="size-9 shrink-0 p-0" onClick={() => setViewing(r)}
+                aria-label={t('common:pdf.show', { title: r.title })} title={t('common:pdf.show', { title: r.title })}>
+                <Eye className="size-4" />
               </Button>
               {canDelete && (
                 <Button variant="ghost" className="p-2 text-red-600 hover:bg-red-50" onClick={() => onDelete(r)} aria-label={t('workspace.deleteNamed', { title: r.title })}><Trash2 className="size-4" /></Button>
               )}
-              {open.has(r.id) && <div className="w-full basis-full overflow-hidden rounded-xl border border-slate-200"><ResourcePreview resource={r} /></div>}
             </li>
           ))}
         </ul>
       )}
+      <FileViewerDialog file={viewing && viewedResource(viewing)} onClose={() => setViewing(null)} />
     </div>
   );
 }

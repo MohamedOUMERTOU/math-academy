@@ -515,7 +515,11 @@
     "locked": "This version is under review: withdraw it to change the series."
   },
   "pdf": {
-    "show": "Show the preview: {{title}}",
-    "hide": "Hide the preview: {{title}}"
+    "show": "Show the preview: {{title}}"
+  },
+  "viewer": {
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
+    "enlarge": "Enlarge"
   }
 }

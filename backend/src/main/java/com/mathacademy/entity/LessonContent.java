@@ -58,6 +58,26 @@ public class LessonContent extends Auditable {
     @OrderBy("position ASC, id ASC")
     private List<Resource> resources = new ArrayList<>();
 
+    /** Tips of this version, in reading order. */
+    @OneToMany(mappedBy = "lessonContent", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC, id ASC")
+    private List<LessonTip> tips = new ArrayList<>();
+
+    /** Exercise series (PDF statement + solution), in reading order. */
+    @OneToMany(mappedBy = "lessonContent", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC, id ASC")
+    private List<LessonSeries> series = new ArrayList<>();
+
+    /** Resources that are the files of a series (not shown with the course files). */
+    public java.util.Set<Long> seriesResourceIds() {
+        java.util.Set<Long> ids = new java.util.HashSet<>();
+        for (LessonSeries s : series) {
+            if (s.getStatement() != null) ids.add(s.getStatement().getId());
+            if (s.getSolution() != null) ids.add(s.getSolution().getId());
+        }
+        return ids;
+    }
+
     public boolean isEditable() {
         return status == ContentStatus.DRAFT || status == ContentStatus.REJECTED;
     }

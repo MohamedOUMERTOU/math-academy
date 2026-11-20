@@ -14,6 +14,7 @@ import com.mathacademy.service.AssignmentService;
 import com.mathacademy.service.AuditService;
 import com.mathacademy.service.ContactService;
 import com.mathacademy.service.CurriculumService;
+import com.mathacademy.service.SeriesService;
 import com.mathacademy.service.DashboardService;
 import com.mathacademy.service.EnrollmentService;
 import com.mathacademy.service.ExamService;
@@ -63,6 +64,7 @@ class SecurityRulesWebMvcTest {
 
     @MockitoBean JwtDecoder jwtDecoder;
     @MockitoBean CurriculumService curriculumService;
+    @MockitoBean SeriesService seriesService;
     @MockitoBean AssignmentService assignmentService;
     @MockitoBean LessonContentService lessonContentService;
     @MockitoBean ResourceService resourceService;

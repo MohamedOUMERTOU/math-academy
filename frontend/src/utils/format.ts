@@ -124,16 +124,35 @@ export function countLabel(key: CountKey, count: number): string {
   return t(`count.${key}`, { count });
 }
 
-/** Converts YouTube / Vimeo watch URLs to embeddable URLs; returns null for other hosts. */
+const YOUTUBE_ID = /^[\w-]{6,20}$/;
+
+/** "90", "90s", "1m30s", "1h2m3s" -> seconds (YouTube's t= / start= parameter). */
+function youtubeStart(value: string | null): number | null {
+  if (!value) return null;
+  if (/^\d+$/.test(value)) return Number(value);
+  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(value);
+  if (!m || !m[0]) return null;
+  return Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
+}
+
+/**
+ * Converts YouTube / Vimeo URLs to embeddable URLs; returns null for other hosts.
+ * YouTube: watch?v=, youtu.be/, /shorts/, /live/, /embed/, mobile and music hosts, with an optional start time.
+ * The video must be public or unlisted ("non répertoriée"), and embedding allowed: a private video does not play.
+ */
 export function toEmbedUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   try {
     const u = new URL(url);
-    if (u.hostname.includes('youtube.com')) {
-      const id = u.searchParams.get('v') ?? (u.pathname.startsWith('/embed/') ? u.pathname.split('/')[2] : null);
-      return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+    const host = u.hostname.replace(/^(www|m|music)\./, '');
+    if (host === 'youtube.com' || host === 'youtube-nocookie.com' || host === 'youtu.be') {
+      const parts = u.pathname.split('/').filter(Boolean);
+      const id = host === 'youtu.be' ? parts[0]
+        : u.searchParams.get('v') ?? (['shorts', 'live', 'embed', 'v'].includes(parts[0]) ? parts[1] : null);
+      if (!id || !YOUTUBE_ID.test(id)) return null;
+      const start = youtubeStart(u.searchParams.get('t') ?? u.searchParams.get('start'));
+      return `https://www.youtube-nocookie.com/embed/${id}${start ? `?start=${start}` : ''}`;
     }
-    if (u.hostname === 'youtu.be') return `https://www.youtube-nocookie.com/embed/${u.pathname.slice(1)}`;
     if (u.hostname.includes('vimeo.com')) {
       const id = u.pathname.split('/').filter(Boolean).pop();
       return id && /^\d+$/.test(id) ? `https://player.vimeo.com/video/${id}` : null;

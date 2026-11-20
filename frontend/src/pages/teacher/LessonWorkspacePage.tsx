@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft, BarChart3, Dumbbell, Eye, FileUp, History, Link2, MessageSquareWarning, Pencil, Plus, Save, Send, Timer, Trash2, Undo2,
+  ArrowLeft, BarChart3, Dumbbell, Eye, EyeOff, FileText, FileUp, History, Lightbulb, Link2, MessageSquareWarning, Pencil, Plus, Send, Timer, Trash2, Undo2,
 } from 'lucide-react';
 import { qk, useVersions, useWorkspace } from '@/hooks/queries';
 import { teacherApi } from '@/services/teacherApi';
 import { errorMessage } from '@/services/api';
 import { Markdown } from '@/components/Markdown';
 import { ResourceIcon } from '@/components/ResourceIcon';
-import { ResourceViewer } from '@/components/ResourceViewer';
+import { ResourcePreview, ResourceViewer } from '@/components/ResourceViewer';
+import { TipsEditor } from '@/components/LessonTips';
+import { SeriesEditor } from '@/components/SeriesEditor';
 import { ContentStatusBadge } from '@/components/StatusBadges';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PageSpinner } from '@/components/ui/Spinner';
@@ -24,18 +26,13 @@ import { difficultyLabel, DIFFICULTY_TONE, formatBytes, isHeavyDocument, formatD
 import type { Exercise, Quiz, Resource, ResourceType } from '@/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, cardClasses } from '@/components/ui/card';
-import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import { labelClasses } from '@/components/ui/label';
 import { useTranslation } from 'react-i18next';
 
 const ACCEPT = '.pdf,.mp4,.webm,.ogg,.png,.jpg,.jpeg,.webp,.gif,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip';
-/** First draft of an empty lesson, written in the teacher's interface language. */
-const starter = (intro: string, hint: string) =>
-  ['## ' + intro, '', hint + ' $a^2 + b^2 = c^2$.', '', String.raw`$$\int_0^1 x^2\,dx = \frac{1}{3}$$`, ''].join('\n');
 
 /**
- * Where the assigned teacher writes a lesson: versioned Markdown content with live KaTeX preview, files,
+ * Where the assigned teacher prepares a lesson: the course PDF and optional video, series, tips,
  * exercises and quizzes, and the publication workflow.
  */
 export function LessonWorkspacePage() {
@@ -48,8 +45,6 @@ export function LessonWorkspacePage() {
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const [body, setBody] = useState('');
-  const [dirty, setDirty] = useState(false);
   const [uploadTitle, setUploadTitle] = useState('');
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [linkModal, setLinkModal] = useState(false);
@@ -60,10 +55,6 @@ export function LessonWorkspacePage() {
   const published = data?.published ?? null;
   const editable = !working || working.status === 'DRAFT' || working.status === 'REJECTED';
 
-  useEffect(() => {
-    if (data && !dirty) setBody(working?.bodyMarkdown ?? published?.bodyMarkdown ?? starter(t('workspace.starterTitle'), t('workspace.starterHint')));
-  }, [data, working, published, dirty]);
-
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: qk.workspace(lessonId) });
     void queryClient.invalidateQueries({ queryKey: ['teacher', 'lessons'] });
@@ -72,21 +63,9 @@ export function LessonWorkspacePage() {
   };
   const onError = (e: unknown) => toast.error(errorMessage(e));
 
-  const save = useMutation({
-    mutationFn: () => teacherApi.saveDraft(lessonId, body),
-    onSuccess: () => { toast.success(t('workspace.draftSaved')); setDirty(false); refresh(); },
-    onError,
-  });
   const submit = useMutation({
-    mutationFn: async () => {
-      if (dirty) await teacherApi.saveDraft(lessonId, body);
-      return teacherApi.submit(lessonId);
-    },
-    onSuccess: (w) => {
-      toast.success(w.working ? t('workspace.submitted') : t('workspace.published'));
-      setDirty(false);
-      refresh();
-    },
+    mutationFn: () => teacherApi.submit(lessonId),
+    onSuccess: (w) => { toast.success(w.working ? t('workspace.submitted') : t('workspace.published')); refresh(); },
     onError,
   });
   const withdraw = useMutation({ mutationFn: () => teacherApi.withdraw(lessonId), onSuccess: () => { toast.success(t('workspace.backToDraft')); refresh(); }, onError });
@@ -136,6 +115,9 @@ export function LessonWorkspacePage() {
           <div className="flex flex-wrap items-center gap-2">
             {published && <Badge variant="green">{t('workspace.publishedVersion', { version: published.version })}</Badge>}
             {working && <ContentStatusBadge status={working.status} />}
+            <Button disabled={!editable || submit.isPending || !working} onClick={() => submit.mutate()}>
+              <Send className="size-4" /> {submitLabel}
+            </Button>
           </div>
         }
       />
@@ -153,45 +135,13 @@ export function LessonWorkspacePage() {
         </div>
       )}
 
-      {/* ---- content editor */}
-      <section className={cn(cardClasses, 'p-6')}>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-lg font-bold"><Pencil className="size-5 text-brand-600" /> {t('workspace.content')}
-            {working && <span className="text-sm font-normal text-slate-500">{t('workspace.editingVersion', { version: working.version })}</span>}
-            {!working && published && <span className="text-sm font-normal text-slate-500">{t('workspace.nextVersion', { version: published.version + 1 })}</span>}
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={!editable || !dirty || save.isPending} onClick={() => save.mutate()}>
-              <Save className="size-4" /> {t('workspace.saveDraft')}
-            </Button>
-            <Button disabled={!editable || submit.isPending || (!working && !dirty)} onClick={() => submit.mutate()}>
-              <Send className="size-4" /> {submitLabel}
-            </Button>
-          </div>
-        </div>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <label className="block">
-            <span className={labelClasses}>{t('workspace.markdown')}</span>
-            <Textarea
-              className="min-h-[28rem] font-mono text-sm leading-6"
-              dir="auto"
-              value={body}
-              disabled={!editable}
-              onChange={(e) => { setBody(e.target.value); setDirty(true); }}
-            />
-          </label>
-          <div>
-            <p className={cn(labelClasses, 'flex items-center gap-1')}><Eye className="size-4" /> {t('workspace.preview')}</p>
-            <div className="min-h-[28rem] overflow-y-auto rounded-xl border border-slate-200 bg-white px-5 py-4"><Markdown>{body}</Markdown></div>
-          </div>
-        </div>
-        {!data.approvalRequired && <p className="mt-3 text-xs text-slate-500">{t('workspace.directPublishing')}</p>}
-      </section>
-
       {/* ---- resources */}
       <section className={cn(cardClasses, 'p-6')}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-lg font-bold"><FileUp className="size-5 text-brand-600" /> {t('workspace.files')}</h2>
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-bold"><FileUp className="size-5 text-brand-600" /> {t('workspace.courseFiles')}</h2>
+            <p className="mt-1 text-sm text-slate-600">{t('workspace.courseFilesHint')}</p>
+          </div>
           <Button variant="outline" disabled={!editable} onClick={() => setLinkModal(true)}><Link2 className="size-4" /> {t('workspace.addLink')}</Button>
         </div>
         <div className="mb-5 grid gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
@@ -216,20 +166,29 @@ export function LessonWorkspacePage() {
         {!working && published && published.resources.length > 0 && (
           <p className="mt-2 text-xs text-slate-500">{t('workspace.removePublished')}</p>
         )}
+        {!data.approvalRequired && <p className="mt-3 text-xs text-slate-500">{t('workspace.directPublishing')}</p>}
       </section>
 
-      {/* ---- exercises and quizzes */}
+      {/* ---- exercise series: statement PDF + optional solution PDF */}
+      <section className={cn(cardClasses, 'p-6')}>
+        <h2 className="flex items-center gap-2 text-lg font-bold"><FileText className="size-5 text-red-500" /> {t('workspace.series')}</h2>
+        <p className="mt-1 mb-4 text-sm text-slate-600">{t('workspace.seriesHint')}</p>
+        <SeriesEditor lessonId={lessonId} editable={editable}
+          series={working?.series ?? published?.series ?? []}
+          onSaved={(w) => { queryClient.setQueryData(qk.workspace(lessonId), w); refresh(); }} />
+      </section>
+
+      {/* ---- quizzes, and the online exercises of older lessons (no new ones: series are PDF files) */}
       <div className="grid gap-6 xl:grid-cols-2">
-        <ItemsSection
+        {data.exercises.length > 0 && <ItemsSection
           title={t('workspace.exercises')} icon={<Dumbbell className="size-5 text-brand-600" />}
-          newLink={`/teacher/lessons/${lessonId}/exercises/new`}
           items={data.exercises}
           editLink={(e) => `/teacher/lessons/${lessonId}/exercises/${e.id}`}
           meta={(e) => <><Badge variant={DIFFICULTY_TONE[(e as Exercise).difficulty]}>{difficultyLabel((e as Exercise).difficulty)}</Badge> {countLabel('questions', e.questions.length)}</>}
           submitLabel={submitLabel}
           onAction={(id, action) => itemAction.mutate({ kind: 'exercise', id, action })}
           onDelete={(e) => setToDelete({ kind: 'exercise', id: e.id, title: e.title })}
-        />
+        />}
         <ItemsSection
           title={t('workspace.quizzes')} icon={<Timer className="size-5 text-brand-600" />}
           newLink={`/teacher/lessons/${lessonId}/quizzes/new`}
@@ -244,6 +203,16 @@ export function LessonWorkspacePage() {
           onDelete={(q) => setToDelete({ kind: 'quiz', id: q.id, title: q.title })}
         />
       </div>
+
+      {/* ---- tips: about the course, a series or an exam exercise of the chapter */}
+      <section className={cn(cardClasses, 'p-6')}>
+        <h2 className="flex items-center gap-2 text-lg font-bold"><Lightbulb className="size-5 text-amber-600" /> {t('workspace.tips')}</h2>
+        <p className="mt-1 mb-4 text-sm text-slate-600">{t('workspace.tipsHint')}</p>
+        <TipsEditor lessonId={lessonId} editable={editable}
+          tips={working?.tips ?? published?.tips ?? []}
+          targets={{ series: working?.series ?? published?.series ?? [], exams: data.exams, exercises: data.exercises }}
+          onSaved={(w) => { queryClient.setQueryData(qk.workspace(lessonId), w); refresh(); }} />
+      </section>
 
       {/* ---- history */}
       <section className={cn(cardClasses, 'p-6')}>
@@ -276,8 +245,8 @@ export function LessonWorkspacePage() {
 
       {published && (
         <section>
-          <h2 className="mb-3 text-lg font-bold">Ce que voient les élèves (v{published.version})</h2>
-          <Card className="px-6 py-6"><Markdown>{published.bodyMarkdown}</Markdown></Card>
+          <h2 className="mb-3 text-lg font-bold">{t('workspace.studentsSee', { version: published.version })}</h2>
+          {published.bodyMarkdown.trim() !== '' && <Card className="px-6 py-6"><Markdown>{published.bodyMarkdown}</Markdown></Card>}
           {published.resources.length > 0 && <div className="mt-4"><ResourceViewer resources={published.resources} /></div>}
         </section>
       )}
@@ -313,21 +282,35 @@ function ResourceList({ title, resources, canDelete, onDelete }: {
   title: string; resources: Resource[]; canDelete: boolean; onDelete: (r: Resource) => void;
 }) {
   const { t } = useTranslation(['teacher', 'common']);
+  // the teacher watches a video, reads a PDF or checks a YouTube link before sending the lesson
+  const [open, setOpen] = useState<Set<number>>(new Set());
+  const toggle = (id: number) => setOpen((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
   return (
     <div>
       <p className="mb-2 text-xs font-semibold tracking-wide text-slate-400 uppercase">{title}</p>
       {resources.length === 0 ? <p className="text-sm text-slate-500">{t('workspace.noFiles')}</p> : (
         <ul className="divide-y divide-slate-100">
           {resources.map((r) => (
-            <li key={r.id} className="flex items-center gap-3 py-3">
+            <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
               <ResourceIcon type={r.type} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{r.title}</p>
                 <p className="truncate text-xs text-slate-500">{resourceTypeLabel(r.type)}{r.originalFilename ? ` · ${r.originalFilename}` : ''}{r.sizeBytes ? ` · ${formatBytes(r.sizeBytes)}` : ''}{r.externalUrl ? ` · ${r.externalUrl}` : ''}</p>
               </div>
+              <Button variant="outline" className={cn('size-9 shrink-0 p-0', open.has(r.id) && 'border-brand-300 bg-brand-50 text-brand-700')}
+                aria-expanded={open.has(r.id)} onClick={() => toggle(r.id)}
+                aria-label={open.has(r.id) ? t('common:pdf.hide', { title: r.title }) : t('common:pdf.show', { title: r.title })}
+                title={open.has(r.id) ? t('common:pdf.hide', { title: r.title }) : t('common:pdf.show', { title: r.title })}>
+                {open.has(r.id) ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </Button>
               {canDelete && (
                 <Button variant="ghost" className="p-2 text-red-600 hover:bg-red-50" onClick={() => onDelete(r)} aria-label={t('workspace.deleteNamed', { title: r.title })}><Trash2 className="size-4" /></Button>
               )}
+              {open.has(r.id) && <div className="w-full basis-full overflow-hidden rounded-xl border border-slate-200"><ResourcePreview resource={r} /></div>}
             </li>
           ))}
         </ul>
@@ -339,7 +322,8 @@ function ResourceList({ title, resources, canDelete, onDelete }: {
 function ItemsSection<T extends Exercise | Quiz>({ title, icon, newLink, items, editLink, meta, submitLabel, onAction, onDelete }: {
   title: string;
   icon: ReactNode;
-  newLink: string;
+  /** Omitted: no new item can be created here. */
+  newLink?: string;
   items: T[];
   editLink: (item: T) => string;
   meta: (item: T) => ReactNode;
@@ -352,7 +336,7 @@ function ItemsSection<T extends Exercise | Quiz>({ title, icon, newLink, items, 
     <section className={cn(cardClasses, 'p-6')}>
       <div className="mb-4 flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-lg font-bold">{icon} {title}</h2>
-        <Link to={newLink} className={buttonVariants({ variant: 'outline' })}><Plus className="size-4" /> {t('workspace.new')}</Link>
+        {newLink && <Link to={newLink} className={buttonVariants({ variant: 'outline' })}><Plus className="size-4" /> {t('workspace.new')}</Link>}
       </div>
       {items.length === 0 ? <p className="text-sm text-slate-500">{t('workspace.noneYet')}</p> : (
         <ul className="divide-y divide-slate-100">

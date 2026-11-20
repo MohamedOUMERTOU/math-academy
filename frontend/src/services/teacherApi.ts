@@ -1,5 +1,5 @@
 import { api } from './api';
-import type { AssessmentStats, AssignedLesson, AttemptResult, ChapterRef, CorrectionQueueItem, CurriculumRef, Exam, ExamExerciseInput, ExamRequest, LessonQuestion, Exercise, ExerciseRequest, LessonContent, LessonWorkspace, Page, Quiz, QuizRequest, Resource, ResourceType, TeacherDashboard } from '@/types';
+import type { AssessmentStats, AssignedLesson, AttemptResult, ChapterRef, CorrectionQueueItem, CurriculumRef, Exam, ExamExerciseInput, ExamRequest, LessonQuestion, Exercise, ExerciseRequest, LessonContent, LessonWorkspace, Page, Quiz, QuizRequest, Resource, ResourceType, TeacherDashboard, TipInput, ExerciseDifficulty } from '@/types';
 
 export const teacherApi = {
   dashboard: () => api.get<TeacherDashboard>('/api/teacher/dashboard').then((r) => r.data),
@@ -9,6 +9,28 @@ export const teacherApi = {
   workspace: (lessonId: number) => api.get<LessonWorkspace>(`/api/teacher/lessons/${lessonId}`).then((r) => r.data),
   saveDraft: (lessonId: number, bodyMarkdown: string) =>
     api.put<LessonWorkspace>(`/api/teacher/lessons/${lessonId}/draft`, { bodyMarkdown }).then((r) => r.data),
+  // exercise series: statement PDF + optional solution PDF (in the working version)
+  createSeries: (lessonId: number, title: string, difficulty: ExerciseDifficulty, statement: File, solution?: File | null) => {
+    const form = new FormData();
+    form.append('title', title);
+    form.append('difficulty', difficulty);
+    form.append('statement', statement);
+    if (solution) form.append('solution', solution);
+    return api.post<LessonWorkspace>(`/api/teacher/lessons/${lessonId}/series`, form).then((r) => r.data);
+  },
+  updateSeries: (id: number, title: string, difficulty: ExerciseDifficulty) =>
+    api.put<LessonWorkspace>(`/api/teacher/series/${id}`, { title, difficulty }).then((r) => r.data),
+  uploadSeriesFile: (id: number, part: 'statement' | 'solution', file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return api.post<LessonWorkspace>(`/api/teacher/series/${id}/${part}`, form).then((r) => r.data);
+  },
+  removeSeriesSolution: (id: number) => api.delete<LessonWorkspace>(`/api/teacher/series/${id}/solution`).then((r) => r.data),
+  moveSeries: (id: number, direction: -1 | 1) =>
+    api.post<LessonWorkspace>(`/api/teacher/series/${id}/move`, null, { params: { direction } }).then((r) => r.data),
+  deleteSeries: (id: number) => api.delete<LessonWorkspace>(`/api/teacher/series/${id}`).then((r) => r.data),
+  saveTips: (lessonId: number, tips: TipInput[]) =>
+    api.put<LessonWorkspace>(`/api/teacher/lessons/${lessonId}/tips`, { tips }).then((r) => r.data),
   submit: (lessonId: number) => api.post<LessonWorkspace>(`/api/teacher/lessons/${lessonId}/submit`).then((r) => r.data),
   withdraw: (lessonId: number) => api.post<LessonWorkspace>(`/api/teacher/lessons/${lessonId}/withdraw`).then((r) => r.data),
   versions: (lessonId: number) => api.get<LessonContent[]>(`/api/teacher/lessons/${lessonId}/versions`).then((r) => r.data),

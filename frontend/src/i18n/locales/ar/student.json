@@ -128,7 +128,17 @@
     "inThisCurriculum": "في هذا البرنامج",
     "previousLesson": "الدرس السابق",
     "nextLesson": "الدرس التالي",
-    "curriculumProgress": "التقدم في البرنامج"
+    "curriculumProgress": "التقدم في البرنامج",
+    "sections": "أجزاء الدرس",
+    "course": "الدرس",
+    "series": "سلاسل التمارين",
+    "exams": "نماذج من الامتحانات",
+    "examsHint": "مواضيع الامتحانات حول هذا الفصل، من الأحدث إلى الأقدم.",
+    "openExam": "الموضوع والتصحيح",
+    "points": "{{points}} ن",
+    "allTips": "جميع نصائح الدرس",
+    "statement": "نص التمارين (PDF)",
+    "solution": "التصحيح (PDF)"
   },
   "revision": {
     "link": "المراجعة حسب الفصل",

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { FileCheck2, FileText, Lock, PlayCircle, Timer } from 'lucide-react';
 import type { ExamSummary } from '@/types';
@@ -9,6 +9,7 @@ import { Badge } from './ui/badge';
 import { EmptyState } from './ui/EmptyState';
 import { countLabel, examKindLabel, examSessionLabel, formatBytes, formatDuration } from '@/utils/format';
 import { openSignedUrl } from '@/utils/openSignedUrl';
+import { PdfEye } from './PdfPreview';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -20,7 +21,11 @@ type Part = 'subject' | 'solution' | 'video';
  * Past exams of a curriculum grouped by year, like the "Examens nationaux" pages students know.
  * With {@code canOpen}, the paper, solution and video open through short-lived links; otherwise they show a lock.
  */
-export function ExamList({ exams, canOpen, lockedHint }: { exams: ExamSummary[]; canOpen: boolean; lockedHint?: string }) {
+export function ExamList({ exams, canOpen, lockedHint, extra }: {
+  exams: ExamSummary[]; canOpen: boolean; lockedHint?: string;
+  /** Shown at the bottom of each paper's card (the lesson page puts the tips about the paper there). */
+  extra?: (exam: ExamSummary) => ReactNode;
+}) {
   const toast = useToast();
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
@@ -44,7 +49,7 @@ export function ExamList({ exams, canOpen, lockedHint }: { exams: ExamSummary[];
       {years.map((year) => (
         <section key={year}>
           <h3 className="mb-3 font-display text-lg font-bold">{year}</h3>
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="grid items-start gap-3 md:grid-cols-2">
             {exams.filter((e) => e.year === year).map((e) => (
               <li key={e.id} className={cn(cardClasses, 'flex flex-col gap-3 p-4')}>
                 <div className="flex flex-wrap items-center gap-2">
@@ -60,11 +65,13 @@ export function ExamList({ exams, canOpen, lockedHint }: { exams: ExamSummary[];
                     {canOpen ? <FileText className="size-4 text-red-500" /> : <Lock className="size-4" />} {t('exams.subject')}
                     {e.subjectSizeBytes != null && <span className="text-xs text-slate-400">{formatBytes(e.subjectSizeBytes)}</span>}
                   </Button>
+                  {canOpen && e.hasSubject && <PdfEye cacheKey={['exam', e.id, 'subject']} fetchUrl={() => learningApi.examUrl(e.id, 'subject')} title={`${e.title} · ${t('exams.subject')}`} />}
                   <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={!canOpen || !e.hasSolution || busy}
                     onClick={() => open(e.id, 'solution')}>
                     {canOpen ? <FileCheck2 className="size-4 text-emerald-600" /> : <Lock className="size-4" />} {t('exams.solution')}
                     {e.solutionSizeBytes != null && <span className="text-xs text-slate-400">{formatBytes(e.solutionSizeBytes)}</span>}
                   </Button>
+                  {canOpen && e.hasSolution && <PdfEye cacheKey={['exam', e.id, 'solution']} fetchUrl={() => learningApi.examUrl(e.id, 'solution')} title={`${e.title} · ${t('exams.solution')}`} />}
                   {e.hasSolutionVideo && (
                     <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={!canOpen || busy}
                       onClick={() => open(e.id, 'video')}>
@@ -77,6 +84,7 @@ export function ExamList({ exams, canOpen, lockedHint }: { exams: ExamSummary[];
                     <Timer className="size-4" /> {t('exams.practice')}
                   </Link>
                 )}
+                {extra?.(e)}
               </li>
             ))}
           </ul>

@@ -2,14 +2,21 @@ package com.mathacademy.mapper;
 
 import com.mathacademy.dto.LessonContentDto;
 import com.mathacademy.dto.LessonContextDto;
+import com.mathacademy.dto.LessonTipDto;
 import com.mathacademy.dto.ResourceDto;
 import com.mathacademy.dto.ReviewDto;
+import com.mathacademy.dto.SeriesDto;
 import com.mathacademy.entity.Category;
 import com.mathacademy.entity.Chapter;
 import com.mathacademy.entity.ContentReview;
 import com.mathacademy.entity.Lesson;
 import com.mathacademy.entity.LessonContent;
+import com.mathacademy.entity.LessonSeries;
+import com.mathacademy.entity.LessonTip;
 import com.mathacademy.entity.Resource;
+
+import java.util.List;
+import java.util.Set;
 
 public final class ContentMapper {
 
@@ -31,8 +38,26 @@ public final class ContentMapper {
         }
         return new LessonContentDto(c.getId(), c.getLesson().getId(), c.getVersion(), c.getBodyMarkdown(),
                 c.getStatus(), c.getAuthor().getFullName(), c.getSubmittedAt(), c.getPublishedAt(),
-                c.getReviewComment(), c.getResources().stream().map(ContentMapper::toResourceDto).toList(),
+                c.getReviewComment(), courseResources(c),
+                c.getTips().stream().map(ContentMapper::toTipDto).toList(),
+                c.getSeries().stream().map(ContentMapper::toSeriesDto).toList(),
                 c.getUpdatedAt());
+    }
+
+    /** The files of the course itself: the PDF files of the series are listed with their series. */
+    public static List<ResourceDto> courseResources(LessonContent c) {
+        Set<Long> seriesFiles = c.seriesResourceIds();
+        return c.getResources().stream().filter(r -> !seriesFiles.contains(r.getId())).map(ContentMapper::toResourceDto).toList();
+    }
+
+    public static SeriesDto toSeriesDto(LessonSeries s) {
+        return new SeriesDto(s.getId(), s.getPosition(), s.getTitle(), s.getDifficulty(),
+                s.getStatement() == null ? null : toResourceDto(s.getStatement()),
+                s.getSolution() == null ? null : toResourceDto(s.getSolution()));
+    }
+
+    public static LessonTipDto toTipDto(LessonTip t) {
+        return new LessonTipDto(t.getId(), t.getTargetType(), t.getTargetId(), t.getBody());
     }
 
     public static ResourceDto toResourceDto(Resource r) {

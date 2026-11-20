@@ -16,5 +16,7 @@ public record LessonContentDto(
         Instant publishedAt,
         String reviewComment,
         List<ResourceDto> resources,
+        List<LessonTipDto> tips,
+        List<SeriesDto> series,
         Instant updatedAt) {
 }

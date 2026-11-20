@@ -5,6 +5,8 @@ import { useReviewQueue } from '@/hooks/queries';
 import { adminApi } from '@/services/adminApi';
 import { errorMessage } from '@/services/api';
 import { Markdown } from '@/components/Markdown';
+import { PdfEye } from '@/components/PdfPreview';
+import { learningApi } from '@/services/learningApi';
 import { ResourceIcon } from '@/components/ResourceIcon';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PageSpinner, Spinner } from '@/components/ui/Spinner';
@@ -113,14 +115,44 @@ function ReviewModal({ item, onClose }: { item: ReviewQueueItem; onClose: () => 
 }
 
 function ContentPreview({ content }: { content: LessonContent }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-4">
       <Markdown>{content.bodyMarkdown}</Markdown>
+      {content.series.length > 0 && (
+        <section className="border-t border-slate-100 pt-3">
+          <p className="mb-2 text-sm font-semibold">{t('tips.series')} ({content.series.length})</p>
+          <ul className="space-y-1 text-sm">
+            {content.series.map((x) => (
+              <li key={x.id} className="flex flex-wrap items-center gap-2"><ResourceIcon type="PDF" className="size-4" /> <span dir="auto" className="font-medium">{x.title}</span>
+                <span className="text-xs text-slate-500">{x.statement?.originalFilename ?? '—'} · {x.solution?.originalFilename ?? t('series.noSolution')}</span>
+                {x.statement && <PdfEye cacheKey={['resource', x.statement.id]} fetchUrl={() => learningApi.accessUrl(x.statement!.id)} title={`${x.title} · ${t('series.statement')}`} className="ms-auto" />}
+                {x.solution && <PdfEye cacheKey={['resource', x.solution.id]} fetchUrl={() => learningApi.accessUrl(x.solution!.id)} title={`${x.title} · ${t('series.solution')}`} />}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {content.tips.length > 0 && (
+        <section className="border-t border-slate-100 pt-3">
+          <p className="mb-2 text-sm font-semibold">{t('tips.title')} ({content.tips.length})</p>
+          <ul className="space-y-2">
+            {content.tips.map((tip) => (
+              <li key={tip.id} className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm">
+                <span className="text-xs font-bold text-amber-800">{tip.targetType === 'COURSE' ? t('tips.course')
+                  : tip.targetType === 'SERIES' ? content.series.find((x) => x.id === tip.targetId)?.title ?? t('tips.series')
+                  : tip.targetType === 'EXAM' ? t('tips.exams') : t('tips.online')}</span>
+                <Markdown compact>{tip.body}</Markdown>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {content.resources.length > 0 && (
         <ul className="space-y-1 border-t border-slate-100 pt-3 text-sm">
           {content.resources.map((r) => (
-            <li key={r.id} className="flex items-center gap-2"><ResourceIcon type={r.type} className="size-4" /> {r.title}
-              <span className="text-xs text-slate-400">{r.originalFilename ?? r.externalUrl}</span></li>
+            <li key={r.id} className="flex flex-wrap items-center gap-2"><ResourceIcon type={r.type} className="size-4" /> {r.title}
+              <span className="text-xs text-slate-400">{r.originalFilename ?? r.externalUrl}</span>
+              {r.type === 'PDF' && <PdfEye cacheKey={['resource', r.id]} fetchUrl={() => learningApi.accessUrl(r.id)} title={r.title} className="ms-auto" />}</li>
           ))}
         </ul>
       )}

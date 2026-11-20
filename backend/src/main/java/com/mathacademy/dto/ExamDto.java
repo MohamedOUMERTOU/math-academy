@@ -27,5 +27,6 @@ public record ExamDto(
         String authorName,
         Instant updatedAt,
         Integer durationMinutes,
-        List<ExamExerciseDto> exercises) {
+        List<ExamExerciseDto> exercises,
+        List<Long> chapterIds) {
 }

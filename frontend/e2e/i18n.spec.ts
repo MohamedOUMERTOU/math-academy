@@ -10,7 +10,8 @@ async function chooseLanguage(page: Page, name: 'Français' | 'English' | 'ال�
 
 /** Opens the app already in a language, as a returning visitor would (choice stored in localStorage). */
 async function startIn(page: Page, lang: 'fr' | 'en' | 'ar') {
-  await page.addInitScript((l) => window.localStorage.setItem('mathacademy.language', l), lang);
+  // runs in every frame: the browser's PDF viewer (course PDF opened on the lesson page) has no localStorage
+  await page.addInitScript((l) => window.localStorage?.setItem('mathacademy.language', l), lang);
 }
 
 test.describe('langues : site public', () => {

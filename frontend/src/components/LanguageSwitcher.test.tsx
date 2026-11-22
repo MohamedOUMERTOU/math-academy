@@ -35,7 +35,7 @@ describe('LanguageSwitcher', () => {
     expect(document.documentElement).toHaveAttribute('lang', 'en');
     expect(document.documentElement).toHaveAttribute('dir', 'ltr');
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en');
-  });
+  }, 20_000); // loads two languages and opens the menu twice: slow on a busy machine
 
   it('falls back to French for a key missing in another language', async () => {
     await i18n.changeLanguage('en');

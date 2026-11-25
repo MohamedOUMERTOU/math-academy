@@ -30,7 +30,8 @@ export function CurriculumForm({ initial, submitting, error, submitLabel, onSubm
         onChange={(e) => setForm({ ...form, description: e.target.value })} />
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField label={t('labels.level')} value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value as MathLevel, stream: null })}>
-          {MATH_LEVELS.map((l) => <option key={l} value={l}>{levelLabel(l)}</option>)}
+          {/* A programme saved at a level no longer offered keeps it until changed */}
+          {(MATH_LEVELS.includes(form.level) ? MATH_LEVELS : [...MATH_LEVELS, form.level]).map((l) => <option key={l} value={l}>{levelLabel(l)}</option>)}
         </SelectField>
         <SelectField label={t('labels.stream')} value={form.stream ?? ''} disabled={LEVEL_STREAMS[form.level].length === 0}
           onChange={(e) => setForm({ ...form, stream: (e.target.value || null) as Stream | null })}>

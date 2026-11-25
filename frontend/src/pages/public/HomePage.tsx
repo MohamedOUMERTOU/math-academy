@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpenCheck, Brain, ChartLine, FileText, Play } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, Brain, ChartLine, FileText } from 'lucide-react';
 import { useFeaturedCurricula, useTeachers } from '@/hooks/queries';
 import { CurriculumCard } from '@/components/CurriculumCard';
 import { LevelGrid } from '@/components/LevelGrid';
+import { ExponentialDemo } from '@/components/ExponentialDemo';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -57,26 +58,9 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* A lesson as students see it: the board and the player bar */}
-          <div className="relative hidden lg:block" aria-hidden>
-            <div className="overflow-hidden rounded-[20px] bg-white text-slate-900 shadow-[0_40px_80px_-24px_rgba(11,21,51,0.28)]">
-              <div className="relative aspect-video bg-ink-900">
-                <svg className="absolute inset-0 h-full w-full" viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice">
-                  <path d="M40 230H450M240 20V250" stroke="#2b3b78" strokeWidth="1.5" />
-                  <path d="M90 40Q240 380 390 40" fill="none" stroke="#818cf8" strokeWidth="3.5" strokeLinecap="round" />
-                  <circle cx="240" cy="210" r="7" fill="#f59e0b" />
-                </svg>
-                <p dir="ltr" className="absolute start-6 top-5 font-formula text-2xl text-white">f(x) = a(x − α)² + β</p>
-                <span className="absolute start-1/2 top-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-brand-600 rtl:translate-x-1/2">
-                  <Play className="size-7 fill-current" />
-                </span>
-                <span className="absolute inset-x-0 bottom-0 h-1 bg-white/20"><span className="block h-full w-[38%] bg-amber-500" /></span>
-              </div>
-              <div className="flex items-center justify-between gap-3 px-5 py-4">
-                <p className="font-display font-bold">{t('home.demoLesson')}</p>
-                <p className="text-sm text-slate-600">{t('home.demoProgress')}</p>
-              </div>
-            </div>
+          {/* A lesson as students see it: a short looping video of the exponential function */}
+          <div className="relative hidden lg:block">
+            <ExponentialDemo />
           </div>
         </div>
       </section>

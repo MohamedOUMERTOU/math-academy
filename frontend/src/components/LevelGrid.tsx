@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
 import type { MathLevel } from '@/types';
-import { levelLabel, LEVEL_STREAMS, streamLabel } from '@/utils/format';
+import { levelLabel, LEVEL_STREAMS, MATH_LEVELS, streamLabel } from '@/utils/format';
 import { cardClasses } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 
-const SHOWN: MathLevel[] = ['PRIMARY', 'MIDDLE_SCHOOL', 'COMMON_CORE', 'FIRST_BAC', 'SECOND_BAC', 'UNIVERSITY'];
+const SHOWN = MATH_LEVELS;
 
 /** A symbol of what each level studies, set like a formula. */
 const SYMBOL: Record<MathLevel, string> = {

@@ -14,7 +14,8 @@ const locale = () => languageInfo(i18n.resolvedLanguage).locale;
 
 // ---------------------------------------------------------------- Moroccan school system
 
-export const MATH_LEVELS: MathLevel[] = ['PRIMARY', 'MIDDLE_SCHOOL', 'COMMON_CORE', 'FIRST_BAC', 'SECOND_BAC', 'UNIVERSITY'];
+/** Levels offered, highest first (most visitors are preparing the bac). UNIVERSITY stays in the type for old data but is not offered. */
+export const MATH_LEVELS: MathLevel[] = ['SECOND_BAC', 'FIRST_BAC', 'COMMON_CORE', 'MIDDLE_SCHOOL', 'PRIMARY'];
 
 export const levelLabel = (level: MathLevel) => t(`levels.${level}`);
 export const streamLabel = (stream: Stream) => t(`streams.${stream}`);

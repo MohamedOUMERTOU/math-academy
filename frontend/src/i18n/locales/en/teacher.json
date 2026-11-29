@@ -171,7 +171,9 @@
     "noChapters": "This programme has no chapter yet.",
     "control": "Test (contrôle)",
     "semester": "Semester",
-    "controlNumber": "Test no."
+    "controlNumber": "Test no.",
+    "newControl": "New test",
+    "controlTitlePlaceholder": "Generated automatically: Contrôle 1 – semestre 1 – 2025"
   },
   "corrections": {
     "title": "Grading",

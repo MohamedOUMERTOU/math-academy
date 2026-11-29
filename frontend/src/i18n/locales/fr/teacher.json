@@ -171,7 +171,9 @@
     "noChapters": "Ce programme n'a pas encore de chapitre.",
     "control": "Contrôle",
     "semester": "Semestre",
-    "controlNumber": "N° du contrôle"
+    "controlNumber": "N° du contrôle",
+    "newControl": "Nouveau contrôle",
+    "controlTitlePlaceholder": "Généré automatiquement : Contrôle 1 – semestre 1 – 2025"
   },
   "corrections": {
     "title": "Corrections",

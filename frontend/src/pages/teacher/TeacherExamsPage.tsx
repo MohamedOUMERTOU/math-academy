@@ -214,7 +214,7 @@ function ExamModal({ exam, curricula, preset, onClose, onSaved }: {
     onSuccess: onSaved,
   });
   return (
-    <Modal open onClose={onClose} title={exam ? t('exams.edit') : t('exams.new')}
+    <Modal open onClose={onClose} title={exam ? t('exams.edit') : form.kind === 'CONTROL' ? t('exams.newControl') : t('exams.new')}
       description={t('exams.filesLater')}
       footer={<>
         <Button variant="outline" onClick={onClose}>{t('common:buttons.cancel')}</Button>
@@ -249,7 +249,7 @@ function ExamModal({ exam, curricula, preset, onClose, onSaved }: {
             </SelectField>
           )}
         </div>
-        <TextField label={t('exams.titleOptional')} placeholder={t('exams.titlePlaceholder')}
+        <TextField label={t('exams.titleOptional')} placeholder={form.kind === 'CONTROL' ? t('exams.controlTitlePlaceholder') : t('exams.titlePlaceholder')}
           value={form.title ?? ''} onChange={(e) => setForm({ ...form, title: e.target.value })} />
         <TextField label={t('exams.videoLink')} dir="ltr" placeholder="https://www.youtube.com/watch?v=…"
           value={form.solutionVideoUrl ?? ''} onChange={(e) => setForm({ ...form, solutionVideoUrl: e.target.value })} />

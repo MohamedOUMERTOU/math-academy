@@ -131,11 +131,21 @@ export interface ChapterNode {
   tips: number;
 }
 
-/** One of the two semesters of a programme: its chapters ("Cours") and how many contrôles it has. */
+/** A module of a semester (e.g. "Analyse") with its chapters. */
+export interface ModuleNode {
+  id: number;
+  title: string;
+  description: string | null;
+  position: number;
+  active: boolean;
+  chapters: ChapterNode[];
+}
+
+/** One of the two semesters of a programme: its modules and how many contrôles it has. */
 export interface SemesterNode {
   id: number;
   number: 1 | 2;
-  chapters: ChapterNode[];
+  modules: ModuleNode[];
   controls: number;
 }
 
@@ -169,6 +179,8 @@ export interface LessonContext {
   lessonSummary: string | null;
   courseId: number | null;
   courseTitle: string | null;
+  moduleId: number | null;
+  moduleTitle: string | null;
   chapterId: number | null;
   chapterTitle: string | null;
   semesterId: number | null;

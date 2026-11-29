@@ -101,7 +101,7 @@ public class LearningService {
         Curriculum c = chapter.getCurriculum();
         ProgressService.CurriculumProgress progress = progressService.compute(me.getId(), c.getId());
         List<CourseNodeDto> courses = curriculumService.outline(c, CurriculumService.OutlineView.PUBLIC, progress.states())
-                .semesters().stream().flatMap(s -> s.chapters().stream())
+                .semesters().stream().flatMap(s -> s.modules().stream()).flatMap(m -> m.chapters().stream())
                 .filter(ch -> ch.id().equals(id)).findFirst().map(ChapterNodeDto::courses).orElse(List.of());
         return new ChapterViewDto(ContentMapper.context(chapter), chapter.getDescription(), courses,
                 quizService.summaries(id, me), exerciseService.summaries(id, me),

@@ -398,7 +398,13 @@
     "semesters_two": "أسدسان",
     "semesters_few": "{{count}} أسدس",
     "semesters_many": "{{count}} أسدسًا",
-    "semesters_other": "{{count}} أسدس"
+    "semesters_other": "{{count}} أسدس",
+    "modules_zero": "لا وحدات",
+    "modules_one": "وحدة واحدة",
+    "modules_two": "وحدتان",
+    "modules_few": "{{count}} وحدات",
+    "modules_many": "{{count}} وحدة",
+    "modules_other": "{{count}} وحدة"
   },
   "pagination": {
     "label": "ترقيم الصفحات",
@@ -416,12 +422,12 @@
     "soon": "قريبًا",
     "unavailable": "غير متاح بعد",
     "semester": "الأسدس {{number}}",
-    "coursePart": "الدروس",
     "noChapters": "لا توجد فصول بعد.",
     "controls": "الفروض",
     "noControls": "لا توجد فروض بعد",
     "addControl": "إضافة فرض",
-    "seeControls": "عرض"
+    "seeControls": "عرض",
+    "noModules": "لا توجد وحدات بعد."
   },
   "exams": {
     "empty": "لا توجد امتحانات حاليًا",

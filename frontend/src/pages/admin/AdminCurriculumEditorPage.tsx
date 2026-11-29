@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowUp, Eye, EyeOff, ImageUp, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, ImageUp, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
 import { qk, useAdminUsers, useCurriculumTree } from '@/hooks/queries';
 import { adminApi, type StructureLevel } from '@/services/adminApi';
 import { errorMessage } from '@/services/api';
@@ -17,7 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/Toast';
 import { curriculumStatusLabel, formatPrice, levelAndStream } from '@/utils/format';
 import { cn } from '@/utils/cn';
-import type { ChapterNode, CurriculumStatus, LessonNode, SemesterNode } from '@/types';
+import type { ChapterNode, CurriculumStatus, LessonNode, ModuleNode, SemesterNode } from '@/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -61,13 +61,17 @@ export function AdminCurriculumEditorPage() {
       if (!nodeForm) return;
       const desc = v.description || undefined;
       if (nodeForm.mode === 'add') {
+        if (nodeForm.level === 'modules') return adminApi.addModule(nodeForm.parentId, { title: v.name, description: desc });
         if (nodeForm.level === 'chapters') return adminApi.addChapter(nodeForm.parentId, { title: v.name, description: desc });
         if (nodeForm.level === 'courses') return adminApi.addCourse(nodeForm.parentId, { title: v.name, description: desc });
-        return adminApi.addLesson(nodeForm.parentId, { title: v.name, summary: desc, estimatedMinutes: v.minutes });
+        if (nodeForm.level === 'lessons') return adminApi.addLesson(nodeForm.parentId, { title: v.name, summary: desc, estimatedMinutes: v.minutes });
+        throw new Error(`Unknown level ${nodeForm.level}`);
       }
+      if (nodeForm.level === 'modules') return adminApi.updateModule(nodeForm.id, { title: v.name, description: desc });
       if (nodeForm.level === 'chapters') return adminApi.updateChapter(nodeForm.id, { title: v.name, description: desc });
       if (nodeForm.level === 'courses') return adminApi.updateCourse(nodeForm.id, { title: v.name, description: desc });
-      return adminApi.updateLesson(nodeForm.id, { title: v.name, summary: desc, estimatedMinutes: v.minutes });
+      if (nodeForm.level === 'lessons') return adminApi.updateLesson(nodeForm.id, { title: v.name, summary: desc, estimatedMinutes: v.minutes });
+      throw new Error(`Unknown level ${nodeForm.level}`);
     },
     onSuccess: () => { toast.success(t('editor.saved')); setNodeForm(null); refresh(); },
   });
@@ -152,21 +156,71 @@ export function AdminCurriculumEditorPage() {
       <div className="grid gap-6 xl:grid-cols-2">
         {data.semesters.map((s) => (
           <SemesterSection key={s.id} semester={s} addControlLink={`/teacher/exams?new=control&curriculum=${id}&semester=${s.number}`}
-            onAddChapter={() => setNodeForm({ mode: 'add', level: 'chapters', parentId: s.id })}
-            renderChapter={(ch, hi) => (
+            onAddModule={() => setNodeForm({ mode: 'add', level: 'modules', parentId: s.id })}
+            renderModule={(m, mi) => (
+              <div key={m.id} className={cn('rounded-xl border border-brand-100 bg-brand-50/30 p-4', !m.active && 'opacity-70')}>
+                <NodeHeader
+                  title={m.title} label={t('editor.module')} active={m.active}
+                  onUp={mi > 0 ? () => move(`semesters/${s.id}/modules`, s.modules.map((x) => x.id), mi, -1) : undefined}
+                  onDown={mi < s.modules.length - 1 ? () => move(`semesters/${s.id}/modules`, s.modules.map((x) => x.id), mi, 1) : undefined}
+                  onToggle={() => run.mutate(() => adminApi.setActive('modules', m.id, !m.active))}
+                  onEdit={() => setNodeForm({ mode: 'edit', level: 'modules', id: m.id, name: m.title, description: m.description })}
+                  onDelete={() => setToDelete({ level: 'modules', id: m.id, title: m.title })}
+                />
+                <div className="mt-3 space-y-3">
+                  {m.chapters.map((ch, hi) => renderChapter(m, ch, hi))}
+                  {m.chapters.length === 0 && <p className="text-sm text-slate-500">{t('editor.noChapters')}</p>}
+                  <Button variant="outline" className="text-sm" onClick={() => setNodeForm({ mode: 'add', level: 'chapters', parentId: m.id })}>
+                    <Plus className="size-4" /> {t('editor.addChapter')}
+                  </Button>
+                </div>
+              </div>
+            )}
+          />
+        ))}
+      </div>
+
+      <Modal open={editInfo} onClose={() => setEditInfo(false)} title={t('editor.infoTitle')} size="lg">
+        <CurriculumForm
+          initial={{ title: c.title, description: data.description, level: c.level, stream: c.stream, price: c.price, featured: c.featured,
+            contentApprovalRequired: c.contentApprovalRequired, openEnrollment: c.openEnrollment }}
+          submitLabel={t('common:buttons.save')} submitting={updateInfo.isPending} error={updateInfo.error ? errorMessage(updateInfo.error) : null}
+          onSubmit={(b) => updateInfo.mutate(b)}
+        />
+      </Modal>
+      {nodeForm && (
+        <NodeModal form={nodeForm} saving={saveNode.isPending} error={saveNode.error ? errorMessage(saveNode.error) : null}
+          onClose={() => setNodeForm(null)} onSave={(v) => saveNode.mutate(v)} />
+      )}
+      <ConfirmDialog
+        open={toDelete != null}
+        title={t('editor.deleteTitle')}
+        message={t('editor.deleteMessage', { title: toDelete?.title ?? '' })}
+        confirmLabel={t('common:buttons.delete')}
+        loading={remove.isPending}
+        onConfirm={() => toDelete && remove.mutate(toDelete)}
+        onCancel={() => setToDelete(null)}
+      />
+    </div>
+  );
+
+  /** A chapter of a module: its courses and lessons, and a menu to move it to another module. */
+  function renderChapter(m: ModuleNode, ch: ChapterNode, hi: number) {
+    const allModules = data!.semesters.flatMap((x) => x.modules.map((y) => ({ id: y.id, label: `S${x.number} · ${y.title}` })));
+    return (
               <div key={ch.id} className={cn('rounded-xl border border-slate-200 bg-white p-4', !ch.active && 'opacity-70')}>
                 <NodeHeader
                   title={ch.title} label={t('editor.chapter')} active={ch.active}
-                  onUp={hi > 0 ? () => move(`semesters/${s.id}/chapters`, s.chapters.map((x) => x.id), hi, -1) : undefined}
-                  onDown={hi < s.chapters.length - 1 ? () => move(`semesters/${s.id}/chapters`, s.chapters.map((x) => x.id), hi, 1) : undefined}
+                  onUp={hi > 0 ? () => move(`modules/${m.id}/chapters`, m.chapters.map((x) => x.id), hi, -1) : undefined}
+                  onDown={hi < m.chapters.length - 1 ? () => move(`modules/${m.id}/chapters`, m.chapters.map((x) => x.id), hi, 1) : undefined}
                   onToggle={() => run.mutate(() => adminApi.setActive('chapters', ch.id, !ch.active))}
                   onEdit={() => setNodeForm({ mode: 'edit', level: 'chapters', id: ch.id, name: ch.title, description: ch.description })}
                   onDelete={() => setToDelete({ level: 'chapters', id: ch.id, title: ch.title })}
-                  extra={(
-                    <Button variant="ghost" className="p-1.5" onClick={() => run.mutate(() => adminApi.moveChapter(ch.id, s.number === 1 ? 2 : 1))}
-                      aria-label={t('editor.moveToSemester', { number: s.number === 1 ? 2 : 1 })} title={t('editor.moveToSemester', { number: s.number === 1 ? 2 : 1 })}>
-                      <ArrowLeftRight className="size-4" />
-                    </Button>
+                  extra={allModules.length > 1 && (
+                    <NativeSelect wrapperClassName="w-40" className="py-1 text-xs" aria-label={t('editor.moveToModule')} title={t('editor.moveToModule')}
+                      value={m.id} onChange={(e) => run.mutate(() => adminApi.moveChapter(ch.id, Number(e.target.value)))}>
+                      {allModules.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+                    </NativeSelect>
                   )}
                 />
                 <ChapterCounts chapter={ch} />
@@ -203,55 +257,28 @@ export function AdminCurriculumEditorPage() {
                   </Button>
                 </div>
               </div>
-            )}
-          />
-        ))}
-      </div>
-
-      <Modal open={editInfo} onClose={() => setEditInfo(false)} title={t('editor.infoTitle')} size="lg">
-        <CurriculumForm
-          initial={{ title: c.title, description: data.description, level: c.level, stream: c.stream, price: c.price, featured: c.featured,
-            contentApprovalRequired: c.contentApprovalRequired, openEnrollment: c.openEnrollment }}
-          submitLabel={t('common:buttons.save')} submitting={updateInfo.isPending} error={updateInfo.error ? errorMessage(updateInfo.error) : null}
-          onSubmit={(b) => updateInfo.mutate(b)}
-        />
-      </Modal>
-      {nodeForm && (
-        <NodeModal form={nodeForm} saving={saveNode.isPending} error={saveNode.error ? errorMessage(saveNode.error) : null}
-          onClose={() => setNodeForm(null)} onSave={(v) => saveNode.mutate(v)} />
-      )}
-      <ConfirmDialog
-        open={toDelete != null}
-        title={t('editor.deleteTitle')}
-        message={t('editor.deleteMessage', { title: toDelete?.title ?? '' })}
-        confirmLabel={t('common:buttons.delete')}
-        loading={remove.isPending}
-        onConfirm={() => toDelete && remove.mutate(toDelete)}
-        onCancel={() => setToDelete(null)}
-      />
-    </div>
-  );
+    );
+  }
 }
 
-/** One of the two semesters: its chapters ("Cours" part) and how many contrôles it has. */
-function SemesterSection({ semester: s, renderChapter, onAddChapter, addControlLink }: {
+/** One of the two semesters: its modules (each with its chapters) and its contrôles. */
+function SemesterSection({ semester: s, renderModule, onAddModule, addControlLink }: {
   semester: SemesterNode;
   addControlLink: string;
-  renderChapter: (chapter: ChapterNode, index: number) => ReactNode;
-  onAddChapter: () => void;
+  renderModule: (module: ModuleNode, index: number) => ReactNode;
+  onAddModule: () => void;
 }) {
   const { t } = useTranslation(['admin', 'common']);
   return (
     <section className={cn(cardClasses, 'p-5')}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-xl font-extrabold">{t('common:outline.semester', { number: s.number })}</h2>
-        <p className="text-sm text-slate-500">{t('common:count.controls', { count: s.controls })}</p>
+        <p className="text-sm text-slate-500">{t('common:count.modules', { count: s.modules.length })} · {t('common:count.controls', { count: s.controls })}</p>
       </div>
-      <p className="mt-3 mb-2 text-xs font-bold tracking-wider text-brand-700 uppercase">{t('common:outline.coursePart')}</p>
-      <div className="space-y-4">
-        {s.chapters.map(renderChapter)}
-        {s.chapters.length === 0 && <p className="text-sm text-slate-500">{t('editor.noChapters')}</p>}
-        <Button variant="outline" className="text-sm" onClick={onAddChapter}><Plus className="size-4" /> {t('editor.addChapter')}</Button>
+      <div className="mt-4 space-y-4">
+        {s.modules.map(renderModule)}
+        {s.modules.length === 0 && <p className="text-sm text-slate-500">{t('editor.noModules')}</p>}
+        <Button variant="outline" className="text-sm" onClick={onAddModule}><Plus className="size-4" /> {t('editor.addModule')}</Button>
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-violet-200 bg-violet-50/40 px-4 py-3">
         <span className="min-w-0 flex-1">
@@ -332,8 +359,8 @@ function LessonRow({ lesson: l, onUp, onDown, onToggle, onEdit, onDelete }: {
 }
 
 const NODE_TITLES = {
-  add: { chapters: 'editor.addChapterTitle', courses: 'editor.addCourseTitle', lessons: 'editor.addLessonTitle' },
-  edit: { chapters: 'editor.editChapterTitle', courses: 'editor.editCourseTitle', lessons: 'editor.editLessonTitle' },
+  add: { modules: 'editor.addModuleTitle', chapters: 'editor.addChapterTitle', courses: 'editor.addCourseTitle', lessons: 'editor.addLessonTitle' },
+  edit: { modules: 'editor.editModuleTitle', chapters: 'editor.editChapterTitle', courses: 'editor.editCourseTitle', lessons: 'editor.editLessonTitle' },
 } as const;
 
 function NodeModal({ form, saving, error, onClose, onSave }: {

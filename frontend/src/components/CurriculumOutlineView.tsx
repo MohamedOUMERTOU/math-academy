@@ -6,7 +6,7 @@ import { cn } from '@/utils/cn';
 import { useTranslation } from 'react-i18next';
 
 /**
- * Read-only programme tree: each semester shows its "Cours" part (chapters → courses → lessons) and its contrôles.
+ * Read-only programme tree: each semester shows its modules (chapters → courses → lessons) and its contrôles.
  * With {@code lessonLink}, available lessons become links; {@code chapterLink} links each chapter to its page (quizzes,
  * series, tips); {@code controlsLink} links the contrôles of a semester. {@code state} shows each lesson's progress.
  */
@@ -22,7 +22,7 @@ export function CurriculumOutlineView({ semesters, lessonLink, chapterLink, cont
   compact?: boolean;
 }) {
   const { t } = useTranslation();
-  const empty = semesters.every((s) => s.chapters.length === 0 && s.controls === 0);
+  const empty = semesters.every((s) => s.modules.every((m) => m.chapters.length === 0) && s.controls === 0);
   if (empty) return <p className="text-sm text-slate-500">{t('outline.preparing')}</p>;
   return (
     <div className="space-y-8">
@@ -31,14 +31,19 @@ export function CurriculumOutlineView({ semesters, lessonLink, chapterLink, cont
           <h3 id={`semester-${s.id}`} className={cn('font-extrabold text-ink-950', compact ? 'text-sm' : 'text-lg')}>
             {t('outline.semester', { number: s.number })}
           </h3>
-          <p className="mt-2 text-xs font-bold tracking-wider text-brand-700 uppercase">{t('outline.coursePart')}</p>
-          <div className="mt-2 space-y-3">
-            {s.chapters.map((ch, i) => (
-              <ChapterCard key={ch.id} chapter={ch} index={i + 1} lessonLink={lessonLink} chapterLink={chapterLink}
-                activeLessonId={activeLessonId} compact={compact} />
-            ))}
-            {s.chapters.length === 0 && <p className="text-sm text-slate-400">{t('outline.noChapters')}</p>}
-          </div>
+          {s.modules.map((m) => (
+            <div key={m.id} className="mt-3">
+              <p dir="auto" className="mb-2 text-xs font-bold tracking-wider text-brand-700 uppercase rtl:text-right">{m.title}</p>
+              <div className="space-y-3">
+                {m.chapters.map((ch, i) => (
+                  <ChapterCard key={ch.id} chapter={ch} index={i + 1} lessonLink={lessonLink} chapterLink={chapterLink}
+                    activeLessonId={activeLessonId} compact={compact} />
+                ))}
+                {m.chapters.length === 0 && <p className="text-sm text-slate-400">{t('outline.noChapters')}</p>}
+              </div>
+            </div>
+          ))}
+          {s.modules.length === 0 && <p className="mt-2 text-sm text-slate-400">{t('outline.noModules')}</p>}
           <ControlsRow semester={s} link={controlsLink?.(s)} addLink={addControlLink?.(s)} />
         </section>
       ))}

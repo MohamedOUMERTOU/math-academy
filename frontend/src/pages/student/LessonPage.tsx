@@ -59,6 +59,7 @@ export function LessonPage() {
         <nav className="text-sm text-slate-600" aria-label={t('lesson.breadcrumb')}>
           <Link to={`/student/curricula/${l.curriculumId}`} className="font-medium text-brand-700 hover:text-ink-950"><bdi>{l.curriculumTitle}</bdi></Link>
           <span className="mx-2" aria-hidden>/</span>{t('common:outline.semester', { number: l.semesterNumber })}
+          <span className="mx-2" aria-hidden>/</span><bdi>{l.moduleTitle}</bdi>
           <span className="mx-2" aria-hidden>/</span>
           <Link to={chapterLink} className="font-medium text-brand-700 hover:text-ink-950"><bdi>{l.chapterTitle}</bdi></Link>
           <span className="mx-2" aria-hidden>/</span><bdi>{l.courseTitle}</bdi>

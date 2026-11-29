@@ -172,7 +172,7 @@ public class LessonContentService {
                 .forEach(x -> items.add(new ReviewQueueItemDto("TIP", x.getId(), x.getTitle(), null,
                         ContentMapper.context(x.getChapter()), x.getAuthor().getFullName(), x.getSubmittedAt())));
         examService.pending().forEach(x -> items.add(new ReviewQueueItemDto("EXAM", x.getId(), x.getTitle(), null,
-                new LessonContextDto(null, x.getTitle(), null, null, null, null, null,
+                new LessonContextDto(null, x.getTitle(), null, null, null, null, null, null, null,
                         x.getSemester() == null ? null : x.getSemester().getId(),
                         x.getSemester() == null ? null : x.getSemester().getNumber(),
                         x.getCurriculum().getId(), x.getCurriculum().getTitle()),

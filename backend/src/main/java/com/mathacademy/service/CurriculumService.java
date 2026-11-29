@@ -9,6 +9,8 @@ import com.mathacademy.dto.CurriculumRequest;
 import com.mathacademy.dto.CurriculumSummaryDto;
 import com.mathacademy.dto.LessonNodeDto;
 import com.mathacademy.dto.LessonRequest;
+import com.mathacademy.dto.ModuleNodeDto;
+import com.mathacademy.dto.ModuleRequest;
 import com.mathacademy.dto.PageResponse;
 import com.mathacademy.dto.SemesterNodeDto;
 import com.mathacademy.entity.Chapter;
@@ -18,6 +20,7 @@ import com.mathacademy.entity.Exam;
 import com.mathacademy.entity.Lesson;
 import com.mathacademy.entity.LessonContent;
 import com.mathacademy.entity.Semester;
+import com.mathacademy.entity.SemesterModule;
 import com.mathacademy.entity.SoftDeletable;
 import com.mathacademy.enums.ContentStatus;
 import com.mathacademy.enums.CurriculumStatus;
@@ -41,6 +44,7 @@ import com.mathacademy.repository.ExerciseRepository;
 import com.mathacademy.repository.LessonContentRepository;
 import com.mathacademy.repository.LessonRepository;
 import com.mathacademy.repository.QuizRepository;
+import com.mathacademy.repository.SemesterModuleRepository;
 import com.mathacademy.repository.SemesterRepository;
 import com.mathacademy.repository.TeacherAssignmentRepository;
 import com.mathacademy.service.storage.StorageService;
@@ -68,7 +72,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * The official structure Curriculum → Semester (2) → Chapter → Course → Lesson. Every write is ADMIN only:
+ * The official structure Curriculum → Semester (2) → Module → Chapter → Course → Lesson. Every write is ADMIN only:
  * teachers never create, move, reorder or delete curriculum elements. Deletion is soft. The two semesters are
  * created with the curriculum and cannot be added or removed.
  */
@@ -88,6 +92,7 @@ public class CurriculumService {
 
     private final CurriculumRepository curriculumRepository;
     private final SemesterRepository semesterRepository;
+    private final SemesterModuleRepository moduleRepository;
     private final ChapterRepository chapterRepository;
     private final CourseRepository courseRepository;
     private final LessonRepository lessonRepository;
@@ -243,19 +248,71 @@ public class CurriculumService {
         return CurriculumMapper.toSummary(c);
     }
 
+    // ------------------------------------------------------------------ admin: modules
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public ModuleNodeDto addModule(Long semesterId, ModuleRequest request) {
+        Semester semester = findSemester(semesterId);
+        SemesterModule m = new SemesterModule();
+        m.setSemester(semester);
+        m.setTitle(request.title().trim());
+        m.setDescription(trimToNull(request.description()));
+        m.setPosition(moduleRepository.maxPosition(semesterId) + 1);
+        moduleRepository.saveAndFlush(m);
+        auditService.record("MODULE_CREATED", "Module", m.getId(), Map.of("semesterId", semesterId, "title", m.getTitle()));
+        return moduleNode(m, List.of());
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public ModuleNodeDto updateModule(Long id, ModuleRequest request) {
+        SemesterModule m = findModule(id);
+        m.setTitle(request.title().trim());
+        m.setDescription(trimToNull(request.description()));
+        moduleRepository.saveAndFlush(m);
+        auditService.record("MODULE_UPDATED", "Module", id, Map.of("title", m.getTitle()));
+        return moduleNode(m, List.of());
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public void setModuleActive(Long id, boolean active) {
+        SemesterModule m = findModule(id);
+        m.setActive(active);
+        auditService.record(active ? "MODULE_ACTIVATED" : "MODULE_DEACTIVATED", "Module", id);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public void deleteModule(Long id) {
+        SemesterModule m = findModule(id);
+        m.markDeleted();
+        auditService.record("MODULE_DELETED", "Module", id, Map.of("title", m.getTitle()));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public void reorderModules(Long semesterId, List<Long> ids) {
+        findSemester(semesterId);
+        reorder(moduleRepository.findBySemesterIdOrderByPositionAsc(semesterId), ids, SemesterModule::getId, SemesterModule::setPosition);
+        auditService.record("MODULES_REORDERED", "Semester", semesterId, Map.of("order", ids));
+    }
+
     // ------------------------------------------------------------------ admin: chapters
 
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
-    public ChapterNodeDto addChapter(Long semesterId, ChapterRequest request) {
-        Semester semester = findSemester(semesterId);
+    public ChapterNodeDto addChapter(Long moduleId, ChapterRequest request) {
+        SemesterModule module = findModule(moduleId);
         Chapter c = new Chapter();
-        c.setSemester(semester);
+        c.setModule(module);
+        c.setSemester(module.getSemester());
         c.setTitle(request.title().trim());
         c.setDescription(trimToNull(request.description()));
-        c.setPosition(chapterRepository.maxPosition(semesterId) + 1);
+        c.setPosition(chapterRepository.maxPosition(moduleId) + 1);
         chapterRepository.saveAndFlush(c);
-        auditService.record("CHAPTER_CREATED", "Chapter", c.getId(), Map.of("semesterId", semesterId, "title", c.getTitle()));
+        auditService.record("CHAPTER_CREATED", "Chapter", c.getId(), Map.of("moduleId", moduleId, "title", c.getTitle()));
         return chapterNode(c, List.of(), Counts.NONE);
     }
 
@@ -270,22 +327,25 @@ public class CurriculumService {
         return chapterNode(c, List.of(), Counts.NONE);
     }
 
-    /** Moves a chapter to the other semester of its programme, at the end. */
+    /** Moves a chapter to another module of its programme (any semester), at the end. */
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
-    public void moveChapter(Long id, int semesterNumber) {
+    public void moveChapter(Long id, Long moduleId) {
         Chapter c = findChapter(id);
-        Semester target = semesterRepository.findByCurriculumIdAndNumber(c.getCurriculum().getId(), semesterNumber)
-                .orElseThrow(() -> BusinessException.badRequest("Ce semestre n'existe pas"));
-        if (target.getId().equals(c.getSemester().getId())) {
+        SemesterModule target = findModule(moduleId);
+        if (!target.getSemester().getCurriculum().getId().equals(c.getCurriculum().getId())) {
+            throw BusinessException.badRequest("Ce module n'appartient pas au programme du chapitre");
+        }
+        if (target.getId().equals(c.getModule().getId())) {
             return;
         }
-        Long from = c.getSemester().getId();
-        c.setSemester(target);
+        Long from = c.getModule().getId();
+        c.setModule(target);
+        c.setSemester(target.getSemester());
         c.setPosition(chapterRepository.maxPosition(target.getId()) + 1);
         chapterRepository.saveAndFlush(c);
-        renumber(chapterRepository.findBySemesterIdOrderByPositionAsc(from), Chapter::setPosition);
-        auditService.record("CHAPTER_MOVED", "Chapter", id, Map.of("semester", semesterNumber));
+        renumber(chapterRepository.findByModuleIdOrderByPositionAsc(from), Chapter::setPosition);
+        auditService.record("CHAPTER_MOVED", "Chapter", id, Map.of("moduleId", moduleId));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -306,10 +366,10 @@ public class CurriculumService {
 
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
-    public void reorderChapters(Long semesterId, List<Long> ids) {
-        findSemester(semesterId);
-        reorder(chapterRepository.findBySemesterIdOrderByPositionAsc(semesterId), ids, Chapter::getId, Chapter::setPosition);
-        auditService.record("CHAPTERS_REORDERED", "Semester", semesterId, Map.of("order", ids));
+    public void reorderChapters(Long moduleId, List<Long> ids) {
+        findModule(moduleId);
+        reorder(chapterRepository.findByModuleIdOrderByPositionAsc(moduleId), ids, Chapter::getId, Chapter::setPosition);
+        auditService.record("CHAPTERS_REORDERED", "Module", moduleId, Map.of("order", ids));
     }
 
     // ------------------------------------------------------------------ admin: courses
@@ -428,7 +488,7 @@ public class CurriculumService {
     @Transactional(readOnly = true)
     public CurriculumOutlineDto outline(Curriculum c, OutlineView view, Map<Long, LessonState> lessonStates) {
         boolean admin = view == OutlineView.ADMIN;
-        List<Chapter> allChapters = c.getSemesters().stream().flatMap(s -> s.getChapters().stream()).toList();
+        List<Chapter> allChapters = c.getSemesters().stream().flatMap(s -> s.chapters().stream()).toList();
         List<Long> chapterIds = allChapters.stream().map(Chapter::getId).toList();
         List<Long> lessonIds = allChapters.stream()
                 .flatMap(ch -> ch.getCourses().stream())
@@ -452,8 +512,13 @@ public class CurriculumService {
 
         List<SemesterNodeDto> semesters = new ArrayList<>();
         for (Semester s : c.getSemesters()) {
+          List<ModuleNodeDto> modules = new ArrayList<>();
+          for (SemesterModule m : s.getModules()) {
+            if (!admin && !m.isActive()) {
+                continue;
+            }
             List<ChapterNodeDto> chapters = new ArrayList<>();
-            for (Chapter ch : s.getChapters()) {
+            for (Chapter ch : m.getChapters()) {
                 if (!admin && !ch.isActive()) {
                     continue;
                 }
@@ -476,7 +541,9 @@ public class CurriculumService {
                 }
                 chapters.add(chapterNode(ch, courses, counts.getOrDefault(ch.getId(), Counts.NONE)));
             }
-            semesters.add(new SemesterNodeDto(s.getId(), s.getNumber(), chapters, controls.getOrDefault(s.getId(), 0)));
+            modules.add(moduleNode(m, chapters));
+          }
+          semesters.add(new SemesterNodeDto(s.getId(), s.getNumber(), modules, controls.getOrDefault(s.getId(), 0)));
         }
         long enrolled = enrollmentRepository.countByCurriculumIdAndStatusIn(c.getId(),
                 EnumSet.of(EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED));
@@ -539,16 +606,17 @@ public class CurriculumService {
     public Lesson findLesson(Long id) {
         Lesson l = lessonRepository.findById(id).orElseThrow(() -> new NotFoundException("Lesson", id));
         Course co = l.getCourse();
-        if (co.isDeleted() || co.getChapter().isDeleted() || co.getChapter().getCurriculum().isDeleted()) {
+        if (co.isDeleted() || co.getChapter().isDeleted() || co.getChapter().getModule().isDeleted()
+                || co.getChapter().getCurriculum().isDeleted()) {
             throw new NotFoundException("Lesson", id);
         }
         return l;
     }
 
-    /** Chapter that is not deleted itself nor through its curriculum. */
+    /** Chapter that is not deleted itself nor through its module or curriculum. */
     public Chapter findChapter(Long id) {
         return chapterRepository.findById(id)
-                .filter(c -> !c.getCurriculum().isDeleted())
+                .filter(c -> !c.getModule().isDeleted() && !c.getCurriculum().isDeleted())
                 .orElseThrow(() -> new NotFoundException("Chapter", id));
     }
 
@@ -558,9 +626,16 @@ public class CurriculumService {
                 .orElseThrow(() -> new NotFoundException("Semester", id));
     }
 
+    private SemesterModule findModule(Long id) {
+        return moduleRepository.findById(id)
+                .filter(m -> !m.getSemester().getCurriculum().isDeleted())
+                .orElseThrow(() -> new NotFoundException("Module", id));
+    }
+
     private Course findCourse(Long id) {
         return courseRepository.findById(id)
-                .filter(c -> !c.getChapter().isDeleted() && !c.getChapter().getCurriculum().isDeleted())
+                .filter(c -> !c.getChapter().isDeleted() && !c.getChapter().getModule().isDeleted()
+                        && !c.getChapter().getCurriculum().isDeleted())
                 .orElseThrow(() -> new NotFoundException("Course", id));
     }
 
@@ -645,6 +720,10 @@ public class CurriculumService {
                     cb.like(cb.lower(root.get("description")), pattern, '\\')));
         }
         return Specification.allOf(parts);
+    }
+
+    private static ModuleNodeDto moduleNode(SemesterModule m, List<ChapterNodeDto> chapters) {
+        return new ModuleNodeDto(m.getId(), m.getTitle(), m.getDescription(), m.getPosition(), m.isActive(), chapters);
     }
 
     private static ChapterNodeDto chapterNode(Chapter c, List<CourseNodeDto> courses, Counts n) {

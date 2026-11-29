@@ -9,8 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Half of a programme's school year. Every programme has exactly two, created with it. A semester holds the
- * chapters (its "Cours" part) and the contrôles (exam papers of kind CONTROL).
+ * Half of a programme's school year. Every programme has exactly two, created with it. A semester holds its
+ * modules (each with its chapters) and the contrôles (exam papers of kind CONTROL).
  */
 @Getter
 @Setter
@@ -33,5 +33,10 @@ public class Semester extends Auditable {
 
     @OneToMany(mappedBy = "semester")
     @OrderBy("position ASC")
-    private List<Chapter> chapters = new ArrayList<>();
+    private List<SemesterModule> modules = new ArrayList<>();
+
+    /** Chapters of every module, in reading order. */
+    public List<Chapter> chapters() {
+        return modules.stream().flatMap(m -> m.getChapters().stream()).toList();
+    }
 }

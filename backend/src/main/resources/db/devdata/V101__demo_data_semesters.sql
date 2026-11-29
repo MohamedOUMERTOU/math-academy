@@ -1,5 +1,5 @@
 -- DEV ONLY demo data (loaded by the "dev" profile), in French like the interface.
--- Structure: programme → 2 semesters → chapters → courses → lessons; quizzes, exercises and tips per chapter.
+-- Structure: programme → 2 semesters → modules → chapters → courses → lessons; quizzes, exercises and tips per chapter.
 -- keycloak_id values match the fixed user IDs in keycloak/realm-math-academy.json.
 -- Replaces V100 (old structure); users are kept when they already exist.
 
@@ -28,9 +28,22 @@ INSERT INTO semester (curriculum_id, number, created_at, updated_at, created_by,
 SELECT cu.id, n.number, now(), now(), 'system', 'system'
 FROM curriculum cu CROSS JOIN (VALUES (1), (2)) AS n(number);
 
+-- Modules : un par semestre utilisé --------------------------------------------------
+INSERT INTO module (semester_id, title, position, created_at, updated_at, created_by, updated_by)
+SELECT s.id, v.title, 1, now(), now(), 'system', 'system'
+FROM (VALUES
+  ('maths-3eme-college',              1, 'Algèbre'),
+  ('maths-3eme-college',              2, 'Géométrie'),
+  ('maths-2bac-sciences-economiques', 1, 'Analyse'),
+  ('maths-2bac-sciences-economiques', 2, 'Probabilités'),
+  ('maths-2bac-sm-a',                 1, 'Algèbre')
+) AS v(slug, semester, title)
+JOIN curriculum cu ON cu.slug = v.slug
+JOIN semester s ON s.curriculum_id = cu.id AND s.number = v.semester;
+
 -- Chapitres ---------------------------------------------------------------------------
-INSERT INTO chapter (semester_id, title, description, position, created_at, updated_at, created_by, updated_by)
-SELECT s.id, v.title, v.description, v.pos, now(), now(), 'system', 'system'
+INSERT INTO chapter (semester_id, module_id, title, description, position, created_at, updated_at, created_by, updated_by)
+SELECT s.id, m.id, v.title, v.description, v.pos, now(), now(), 'system', 'system'
 FROM (VALUES
   ('maths-3eme-college',              1, 'Calcul littéral',               'Expressions, développement et factorisation.', 1),
   ('maths-3eme-college',              1, 'Équations du premier degré',    NULL, 2),
@@ -41,7 +54,8 @@ FROM (VALUES
   ('maths-2bac-sm-a',                 1, 'Structures algébriques',        NULL, 1)
 ) AS v(slug, semester, title, description, pos)
 JOIN curriculum cu ON cu.slug = v.slug
-JOIN semester s ON s.curriculum_id = cu.id AND s.number = v.semester;
+JOIN semester s ON s.curriculum_id = cu.id AND s.number = v.semester
+JOIN module m ON m.semester_id = s.id;
 
 -- Cours (titres uniques dans ce jeu de démonstration) ------------------------------------
 INSERT INTO course (chapter_id, title, description, position, created_at, updated_at, created_by, updated_by)

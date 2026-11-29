@@ -110,10 +110,10 @@ class SecurityRulesWebMvcTest {
     @Test
     void teachersCannotTouchTheCurriculumStructure() throws Exception {
         String chapter = "{\"title\":\"New chapter\"}";
-        mvc.perform(post("/api/admin/semesters/1/chapters").with(as("TEACHER"))
+        mvc.perform(post("/api/admin/modules/1/chapters").with(as("TEACHER"))
                         .contentType(MediaType.APPLICATION_JSON).content(chapter))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/admin/semesters/1/chapters").with(as("ADMIN"))
+        mvc.perform(post("/api/admin/modules/1/chapters").with(as("ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON).content(chapter))
                 .andExpect(status().isCreated());
     }

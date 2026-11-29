@@ -9,6 +9,7 @@ public class NotFoundException extends RuntimeException {
             Map.entry("Curriculum", "Programme"),
             Map.entry("Semester", "Semestre"),
             Map.entry("Course", "Cours"),
+            Map.entry("Module", "Module"),
             Map.entry("Series", "Série d'exercices"),
             Map.entry("Series statement", "Énoncé de la série"),
             Map.entry("Series solution", "Corrigé de la série"),

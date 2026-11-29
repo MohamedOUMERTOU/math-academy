@@ -27,20 +27,21 @@ export function AdminSettingsPage() {
       <PageHeader title={t('settings.title')} description={t('settings.subtitle')} />
       {isLoading && <PageSpinner />}
       {error && <ErrorState error={error} onRetry={() => refetch()} />}
+      <Card className="mb-4 border-brand-100 bg-brand-50/50 p-5 text-sm text-slate-700">{t('settings.perProgramme')}</Card>
       <div className="space-y-4">
         {data?.map((s) => (
           <Card key={s.key} className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
             <Settings className="size-6 shrink-0 text-brand-600" />
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">{s.key === 'content.approval-required' ? t('settings.approvalTitle') : s.key}</p>
-              <p className="text-sm text-slate-600">{s.key === 'content.approval-required' ? t('settings.approvalText') : s.description}</p>
+              <p className="font-semibold">{s.key}</p>
+              <p className="text-sm text-slate-600">{s.description}</p>
               <p className="mt-1 text-xs text-slate-400">{t('settings.lastChange', { date: formatDate(s.updatedAt) })}</p>
             </div>
             {s.value === 'true' || s.value === 'false' ? (
               <label className="flex items-center gap-3 text-sm font-medium">
                 <input type="checkbox" className="size-5 accent-brand-600" checked={s.value === 'true'} disabled={update.isPending}
                   onChange={(e) => update.mutate({ key: s.key, value: String(e.target.checked) })} />
-                {s.value === 'true' ? t('settings.required') : t('settings.direct')}
+                {s.value}
               </label>
             ) : <code className="rounded bg-slate-100 px-2 py-1 text-sm">{s.value}</code>}
           </Card>

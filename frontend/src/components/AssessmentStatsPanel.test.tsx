@@ -4,7 +4,7 @@ import type { AssessmentStats } from '@/types';
 import { AssessmentStatsPanel } from './AssessmentStatsPanel';
 
 const stats: AssessmentStats = {
-  kind: 'QUIZ', id: 1, title: 'Quiz', lessonId: 2, lessonTitle: 'Pythagore',
+  kind: 'QUIZ', id: 1, title: 'Quiz', chapterId: 2, chapterTitle: 'Pythagore',
   students: 10, attempts: 14, averageFirstPct: 55, passedStudents: 7, passPct: 70,
   questions: [
     { id: 11, position: 1, type: 'NUMERIC', prompt: 'Calculer $5^2$', points: 1, answered: 10, correct: 9, successPct: 90,

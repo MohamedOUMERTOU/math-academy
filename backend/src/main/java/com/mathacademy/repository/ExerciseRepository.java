@@ -13,17 +13,19 @@ import java.util.List;
 
 public interface ExerciseRepository extends JpaRepository<Exercise, Long> {
 
-    List<Exercise> findByLessonIdOrderByPositionAscIdAsc(Long lessonId);
+    List<Exercise> findByChapterIdOrderByPositionAscIdAsc(Long chapterId);
 
-    List<Exercise> findByLessonIdAndStatusOrderByPositionAscIdAsc(Long lessonId, ContentStatus status);
+    List<Exercise> findByChapterIdIn(Collection<Long> chapterIds);
 
-    @Query("select coalesce(max(e.position), 0) from Exercise e where e.lesson.id = :lessonId")
-    int maxPosition(@Param("lessonId") Long lessonId);
+    List<Exercise> findByChapterIdAndStatusOrderByPositionAscIdAsc(Long chapterId, ContentStatus status);
+
+    @Query("select coalesce(max(e.position), 0) from Exercise e where e.chapter.id = :chapterId")
+    int maxPosition(@Param("chapterId") Long chapterId);
 
     Page<Exercise> findByStatus(ContentStatus status, Pageable pageable);
 
     long countByStatus(ContentStatus status);
 
-    /** Published exercises of several lessons (progress: what a student must pass). */
-    List<Exercise> findByLessonIdInAndStatus(Collection<Long> lessonIds, ContentStatus status);
+    /** Published exercises of several chapters (progress: what a student must pass). */
+    List<Exercise> findByChapterIdInAndStatus(Collection<Long> chapterIds, ContentStatus status);
 }

@@ -17,5 +17,9 @@ public record CurriculumRequest(
         @NotNull MathLevel level,
         Stream stream,
         @DecimalMin("0.00") @Digits(integer = 8, fraction = 2) BigDecimal price,
-        Boolean featured) {
+        Boolean featured,
+        /** Null keeps the current value (true for a new programme). */
+        Boolean contentApprovalRequired,
+        /** Null keeps the current value (false for a new programme). */
+        Boolean openEnrollment) {
 }

@@ -61,7 +61,7 @@ function MistakeCard({ mistake: m }: { mistake: Mistake }) {
   return (
     <li className={cn(cardClasses, 'p-5')}>
       <p className="text-xs text-slate-500">
-        <Link to={`/student/lessons/${m.lessonId}`} className="link"><bdi>{m.lessonTitle}</bdi></Link>
+        <Link to={`/student/chapters/${m.chapterId}?tab=quiz`} className="link"><bdi>{m.chapterTitle}</bdi></Link>
         <span className="mx-1.5">·</span><bdi>{m.exerciseTitle}</bdi>
         <span className="mx-1.5">·</span>{timeAgo(m.answeredAt)}
       </p>

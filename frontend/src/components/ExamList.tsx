@@ -18,7 +18,7 @@ import { useTranslation } from 'react-i18next';
 type Part = 'subject' | 'solution' | 'video';
 
 /**
- * Past exams of a curriculum grouped by year, like the "Examens nationaux" pages students know.
+ * Past exams (or the contrôles of a semester) grouped by year, like the "Examens nationaux" pages students know.
  * With {@code canOpen}, the paper, solution and video open through short-lived links; otherwise they show a lock.
  */
 export function ExamList({ exams, canOpen, lockedHint, extra }: {
@@ -53,8 +53,10 @@ export function ExamList({ exams, canOpen, lockedHint, extra }: {
             {exams.filter((e) => e.year === year).map((e) => (
               <li key={e.id} className={cn(cardClasses, 'flex flex-col gap-3 p-4')}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={e.kind === 'NATIONAL' ? 'blue' : 'violet'}>{examKindLabel(e.kind)}</Badge>
-                  <Badge variant={e.session === 'NORMAL' ? 'green' : 'amber'}>{examSessionLabel(e.session)}</Badge>
+                  <Badge variant={e.kind === 'NATIONAL' ? 'blue' : 'violet'}>
+                    {e.kind === 'CONTROL' ? t('exams.controlBadge', { number: e.controlNumber }) : examKindLabel(e.kind)}
+                  </Badge>
+                  {e.kind !== 'CONTROL' && <Badge variant={e.session === 'NORMAL' ? 'green' : 'amber'}>{examSessionLabel(e.session)}</Badge>}
                   {e.durationMinutes != null && <Badge><Timer className="size-3" /> {formatDuration(e.durationMinutes)}</Badge>}
                   {e.exerciseCount > 0 && <Badge>{countLabel('exercises', e.exerciseCount)}</Badge>}
                 </div>

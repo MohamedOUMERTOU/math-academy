@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, BarChart3, Pencil, Save } from 'lucide-react';
-import { qk, useWorkspace } from '@/hooks/queries';
+import { qk, useTeacherChapter } from '@/hooks/queries';
 import { teacherApi } from '@/services/teacherApi';
 import { errorMessage } from '@/services/api';
 import { emptyQuestion, QuestionEditor, toQuestionInput } from '@/components/QuestionEditor';
@@ -23,12 +23,12 @@ import { useTranslation } from 'react-i18next';
 /** Create (exerciseId = "new") or edit an exercise of an assigned lesson. Saving always leaves it as a draft. */
 export function ExerciseEditorPage() {
   const params = useParams();
-  const lessonId = Number(params.lessonId);
+  const chapterId = Number(params.chapterId);
   const isNew = params.exerciseId === 'new';
   const exerciseId = Number(params.exerciseId);
   const [search, setSearch] = useSearchParams();
   const tab = !isNew && search.get('onglet') === 'resultats' ? 'resultats' : 'contenu';
-  const { data, isLoading, error, refetch } = useWorkspace(lessonId);
+  const { data, isLoading, error, refetch } = useTeacherChapter(chapterId);
   const [form, setForm] = useState<ExerciseRequest>({ title: '', instructions: '', difficulty: 'MEDIUM', questions: [emptyQuestion()] });
   const [loaded, setLoaded] = useState(isNew);
   const toast = useToast();
@@ -47,11 +47,11 @@ export function ExerciseEditorPage() {
   }, [data, exerciseId, loaded]);
 
   const save = useMutation({
-    mutationFn: () => (isNew ? teacherApi.createExercise(lessonId, form) : teacherApi.updateExercise(exerciseId, form)),
+    mutationFn: () => (isNew ? teacherApi.createExercise(chapterId, form) : teacherApi.updateExercise(exerciseId, form)),
     onSuccess: () => {
       toast.success(t('editor.exerciseSaved'));
-      void queryClient.invalidateQueries({ queryKey: qk.workspace(lessonId) });
-      navigate(`/teacher/lessons/${lessonId}`);
+      void queryClient.invalidateQueries({ queryKey: qk.teacherChapter(chapterId) });
+      navigate(`/teacher/chapters/${chapterId}`);
     },
   });
 
@@ -61,7 +61,7 @@ export function ExerciseEditorPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <Link to={`/teacher/lessons/${lessonId}`} className={cn(buttonVariants({ variant: 'ghost' }), '-ms-3 text-sm')}><ArrowLeft className="size-4 rtl:-scale-x-100" /> {data.lesson.lessonTitle}</Link>
+      <Link to={`/teacher/chapters/${chapterId}`} className={cn(buttonVariants({ variant: 'ghost' }), '-ms-3 text-sm')}><ArrowLeft className="size-4 rtl:-scale-x-100" /> {data.chapter.chapterTitle}</Link>
       <PageHeader title={isNew ? t('editor.newExercise') : t('editor.editExercise')} description={t('editor.exerciseHint')} />
       {isNew ? (
           <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>

@@ -14,7 +14,6 @@ public record LessonNodeDto(
         int position,
         int estimatedMinutes,
         boolean active,
-        TeacherSummaryDto teacher,
         boolean available,
         ContentStatus workingStatus,
         /** Students only: MASTERED counts towards progress. */

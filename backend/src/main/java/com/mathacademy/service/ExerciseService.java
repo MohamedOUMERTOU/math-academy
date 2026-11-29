@@ -19,7 +19,7 @@ import com.mathacademy.entity.ExerciseAttempt;
 import com.mathacademy.entity.ExerciseCorrection;
 import com.mathacademy.entity.ExerciseOption;
 import com.mathacademy.entity.ExerciseQuestion;
-import com.mathacademy.entity.Lesson;
+import com.mathacademy.entity.Chapter;
 import com.mathacademy.entity.UserProfile;
 import com.mathacademy.enums.AttemptStatus;
 import com.mathacademy.enums.ContentStatus;
@@ -55,7 +55,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Lesson exercises: authored by the assigned teacher (same publication workflow as content), solved by enrolled
+ * Chapter exercises: authored by the programme's teacher (same publication workflow as content), solved by enrolled
  * students with unlimited attempts. Choice, numeric and expression answers are graded automatically; TEXT answers
  * wait for the teacher's correction. Questions are locked once an exercise has attempts.
  */
@@ -82,21 +82,21 @@ public class ExerciseService {
     // ------------------------------------------------------------------ teacher authoring
 
     @Transactional(readOnly = true)
-    public List<ExerciseDto> forLesson(Long lessonId) {
-        return exerciseRepository.findByLessonIdOrderByPositionAscIdAsc(lessonId).stream().map(this::toDto).toList();
+    public List<ExerciseDto> forChapter(Long chapterId) {
+        return exerciseRepository.findByChapterIdOrderByPositionAscIdAsc(chapterId).stream().map(this::toDto).toList();
     }
 
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
     @Transactional
-    public ExerciseDto create(Long lessonId, ExerciseRequest request) {
+    public ExerciseDto create(Long chapterId, ExerciseRequest request) {
         UserProfile me = currentUserService.require();
-        Lesson lesson = curriculumService.findLesson(lessonId);
-        accessPolicy.assertCanEditLesson(lesson, me);
+        Chapter chapter = curriculumService.findChapter(chapterId);
+        accessPolicy.assertCanEditChapter(chapter, me);
         authoring.validate(request.questions(), true);
         Exercise e = new Exercise();
-        e.setLesson(lesson);
+        e.setChapter(chapter);
         e.setAuthor(userProfileRepository.getReferenceById(me.getId()));
-        e.setPosition(exerciseRepository.maxPosition(lessonId) + 1);
+        e.setPosition(exerciseRepository.maxPosition(chapterId) + 1);
         e.setStatus(ContentStatus.DRAFT);
         apply(e, request);
         exerciseRepository.saveAndFlush(e);
@@ -184,10 +184,10 @@ public class ExerciseService {
 
     // ------------------------------------------------------------------ student
 
-    /** Published exercises of a lesson with the student's own results. */
+    /** Published exercises of a chapter with the student's own results. */
     @Transactional(readOnly = true)
-    public List<ExerciseSummaryDto> summaries(Long lessonId, UserProfile student) {
-        return exerciseRepository.findByLessonIdAndStatusOrderByPositionAscIdAsc(lessonId, ContentStatus.PUBLISHED).stream()
+    public List<ExerciseSummaryDto> summaries(Long chapterId, UserProfile student) {
+        return exerciseRepository.findByChapterIdAndStatusOrderByPositionAscIdAsc(chapterId, ContentStatus.PUBLISHED).stream()
                 .map(e -> {
                     List<ExerciseAttempt> attempts = attemptRepository.findByExerciseIdAndStudentIdOrderBySubmittedAtDesc(
                             e.getId(), student.getId());
@@ -204,7 +204,7 @@ public class ExerciseService {
         Exercise e = findPublishedFor(id, me);
         List<AttemptSummaryDto> attempts = attemptRepository.findByExerciseIdAndStudentIdOrderBySubmittedAtDesc(id, me.getId())
                 .stream().map(ExerciseService::toSummary).toList();
-        return new ExerciseForStudentDto(e.getId(), e.getLesson().getId(), e.getLesson().getTitle(), e.getTitle(),
+        return new ExerciseForStudentDto(e.getId(), e.getChapter().getId(), e.getChapter().getTitle(), e.getTitle(),
                 e.getInstructions(), e.getDifficulty(), e.getQuestions().stream().map(QuestionMapper::toStudent).toList(),
                 attempts);
     }
@@ -244,7 +244,7 @@ public class ExerciseService {
         rescore(attempt);
         attemptRepository.saveAndFlush(attempt);
         if (attempt.getStatus() == AttemptStatus.GRADED) {
-            progressService.refresh(me, e.getLesson());
+            progressService.refresh(me, e.getChapter().getCurriculum(), null);
         }
         return toResult(attempt);
     }
@@ -255,7 +255,7 @@ public class ExerciseService {
         ExerciseAttempt attempt = attemptRepository.findById(attemptId)
                 .orElseThrow(() -> new NotFoundException("Attempt", attemptId));
         if (!attempt.getStudent().getId().equals(me.getId())
-                && !accessPolicy.canEditLesson(attempt.getExercise().getLesson(), me)) {
+                && !accessPolicy.canEditCurriculum(attempt.getExercise().getChapter().getCurriculum(), me)) {
             throw new ForbiddenException("Cette tentative ne vous appartient pas");
         }
         return toResult(attempt);
@@ -281,7 +281,7 @@ public class ExerciseService {
         List<MistakeDto> mistakes = new ArrayList<>();
         for (ExerciseAttempt attempt : attemptRepository.findByStudentIdAndStatusOrderBySubmittedAtDesc(me.getId(), AttemptStatus.GRADED)) {
             Exercise e = attempt.getExercise();
-            if (!seen.add(e.getId()) || e.getStatus() != ContentStatus.PUBLISHED || !e.getLesson().isVisibleToStudents()) {
+            if (!seen.add(e.getId()) || e.getStatus() != ContentStatus.PUBLISHED || !e.getChapter().isVisibleToStudents()) {
                 continue;
             }
             boolean due = !attempt.getSubmittedAt().isAfter(dueBefore);
@@ -289,7 +289,7 @@ public class ExerciseService {
                     .sorted(Comparator.comparing(a -> a.getQuestion().getPosition()))
                     .map(ExerciseService::toAnswerResult)
                     .filter(a -> Boolean.FALSE.equals(a.correct()))
-                    .forEach(a -> mistakes.add(new MistakeDto(e.getId(), e.getTitle(), e.getLesson().getId(), e.getLesson().getTitle(),
+                    .forEach(a -> mistakes.add(new MistakeDto(e.getId(), e.getTitle(), e.getChapter().getId(), e.getChapter().getTitle(),
                             attempt.getId(), attempt.getSubmittedAt(), due, hintOf(e, a.questionId()), a)));
         }
         mistakes.sort(Comparator.comparing(MistakeDto::due).reversed().thenComparing(MistakeDto::answeredAt));
@@ -310,7 +310,7 @@ public class ExerciseService {
         Long teacherId = currentUserService.isAdmin() ? null : me.getId();
         return PageResponse.of(attemptRepository.findAwaitingCorrection(teacherId, pageable).map(a ->
                 new CorrectionQueueItemDto(a.getId(), a.getExercise().getId(), a.getExercise().getTitle(),
-                        ContentMapper.context(a.getExercise().getLesson()), a.getStudent().getFullName(), a.getSubmittedAt(),
+                        ContentMapper.context(a.getExercise().getChapter()), a.getStudent().getFullName(), a.getSubmittedAt(),
                         (int) a.getAnswers().stream().filter(ExerciseAnswer::awaitingCorrection).count())));
     }
 
@@ -328,7 +328,7 @@ public class ExerciseService {
         UserProfile me = currentUserService.require();
         ExerciseAttempt attempt = attemptRepository.findById(attemptId)
                 .orElseThrow(() -> new NotFoundException("Attempt", attemptId));
-        accessPolicy.assertCanEditLesson(attempt.getExercise().getLesson(), me);
+        accessPolicy.assertCanEditChapter(attempt.getExercise().getChapter(), me);
         ExerciseAnswer answer = attempt.getAnswers().stream().filter(a -> a.getQuestion().getId().equals(questionId))
                 .findFirst().orElseThrow(() -> new NotFoundException("Answer to question", questionId));
         if (points.compareTo(answer.getQuestion().getPoints()) > 0) {
@@ -352,7 +352,7 @@ public class ExerciseService {
         rescore(attempt);
         attemptRepository.saveAndFlush(attempt);
         if (wasPending && attempt.getStatus() == AttemptStatus.GRADED) {
-            progressService.refresh(attempt.getStudent(), attempt.getExercise().getLesson());
+            progressService.refresh(attempt.getStudent(), attempt.getExercise().getChapter().getCurriculum(), null);
             notificationService.notify(attempt.getStudent(), NotificationType.CONTENT, "Exercice corrigé",
                     "Vos réponses à « " + attempt.getExercise().getTitle() + " » ont été corrigées.",
                     "/student/exercise-attempts/" + attempt.getId());
@@ -399,7 +399,7 @@ public class ExerciseService {
 
     private Exercise find(Long id) {
         Exercise e = exerciseRepository.findById(id).orElseThrow(() -> new NotFoundException("Exercise", id));
-        if (e.getLesson().isDeleted()) {
+        if (e.getChapter().isDeleted()) {
             throw new NotFoundException("Exercise", id);
         }
         return e;
@@ -407,14 +407,14 @@ public class ExerciseService {
 
     private Exercise findEditable(Long id) {
         Exercise e = find(id);
-        accessPolicy.assertCanEditLesson(e.getLesson(), currentUserService.require());
+        accessPolicy.assertCanEditChapter(e.getChapter(), currentUserService.require());
         return e;
     }
 
     private Exercise findPublishedFor(Long id, UserProfile me) {
         Exercise e = find(id);
-        accessPolicy.assertCanStudyLesson(e.getLesson(), me);
-        if (e.getStatus() != ContentStatus.PUBLISHED && !accessPolicy.canEditLesson(e.getLesson(), me)) {
+        accessPolicy.assertCanStudyChapter(e.getChapter(), me);
+        if (e.getStatus() != ContentStatus.PUBLISHED && !accessPolicy.canEditCurriculum(e.getChapter().getCurriculum(), me)) {
             throw new NotFoundException("Exercise", id);
         }
         return e;
@@ -422,14 +422,14 @@ public class ExerciseService {
 
     private ExerciseDto toDto(Exercise e) {
         long attempts = e.getId() == null ? 0 : attemptRepository.countByExerciseId(e.getId());
-        return new ExerciseDto(e.getId(), e.getLesson().getId(), e.getTitle(), e.getInstructions(), e.getDifficulty(),
+        return new ExerciseDto(e.getId(), e.getChapter().getId(), e.getTitle(), e.getInstructions(), e.getDifficulty(),
                 e.getPosition(), e.getStatus(), e.getReviewComment(), attempts > 0, attempts,
                 e.getQuestions().stream().map(QuestionMapper::toDto).toList(), e.getUpdatedAt());
     }
 
     static AttemptSummaryDto toSummary(ExerciseAttempt a) {
         return new AttemptSummaryDto(a.getId(), "EXERCISE", a.getExercise().getId(), a.getExercise().getTitle(),
-                a.getExercise().getLesson().getId(), a.getExercise().getLesson().getTitle(), 0, a.getStatus(),
+                a.getExercise().getChapter().getId(), a.getExercise().getChapter().getTitle(), 0, a.getStatus(),
                 a.getScore(), a.getMaxScore(), percent(a.getScore(), a.getMaxScore()), null, a.getSubmittedAt());
     }
 
@@ -439,7 +439,7 @@ public class ExerciseService {
                 .sorted(Comparator.comparing(x -> x.getQuestion().getPosition()))
                 .map(ExerciseService::toAnswerResult).toList();
         return new AttemptResultDto(a.getId(), "EXERCISE", a.getExercise().getId(), a.getExercise().getTitle(),
-                a.getExercise().getLesson().getId(), a.getStudent().getFullName(), 0, a.getStatus(), a.getScore(),
+                a.getExercise().getChapter().getId(), a.getStudent().getFullName(), 0, a.getStatus(), a.getScore(),
                 a.getMaxScore(), percent(a.getScore(), a.getMaxScore()), null, a.getStartedAt(), a.getSubmittedAt(), true,
                 answers);
     }

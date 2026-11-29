@@ -9,10 +9,10 @@ import java.util.List;
 
 public interface LessonRepository extends JpaRepository<Lesson, Long> {
 
-    List<Lesson> findByChapterIdOrderByPositionAsc(Long chapterId);
+    List<Lesson> findByCourseIdOrderByPositionAsc(Long courseId);
 
-    @Query("select coalesce(max(l.position), 0) from Lesson l where l.chapter.id = :chapterId")
-    int maxPosition(@Param("chapterId") Long chapterId);
+    @Query("select coalesce(max(l.position), 0) from Lesson l where l.course.id = :courseId")
+    int maxPosition(@Param("courseId") Long courseId);
 
     /**
      * Lessons a student can study in a curriculum, in reading order: visible through every parent and
@@ -20,28 +20,37 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
      * apply to to-one joins.
      */
     @Query("""
-            select l from Lesson l join fetch l.chapter ch join fetch ch.category ca join fetch ca.curriculum cu
+            select l from Lesson l join fetch l.course co join fetch co.chapter ch join fetch ch.semester s
+            join fetch s.curriculum cu
             where cu.id = :curriculumId
             and l.active = true and l.deletedAt is null
+            and co.active = true and co.deletedAt is null
             and ch.active = true and ch.deletedAt is null
-            and ca.active = true and ca.deletedAt is null
             and cu.deletedAt is null and cu.status = com.mathacademy.enums.CurriculumStatus.PUBLISHED
             and exists (select 1 from LessonContent lc where lc.lesson = l
                         and lc.status = com.mathacademy.enums.ContentStatus.PUBLISHED)
-            order by ca.position, ch.position, l.position
+            order by s.number, ch.position, co.position, l.position
             """)
     List<Lesson> findAvailableInCurriculum(@Param("curriculumId") Long curriculumId);
 
     @Query("""
-            select count(l) from Lesson l join l.chapter ch join ch.category ca join ca.curriculum cu
-            where l.deletedAt is null and ch.deletedAt is null and ca.deletedAt is null and cu.deletedAt is null
+            select count(l) from Lesson l join l.course co join co.chapter ch join ch.semester s join s.curriculum cu
+            where l.deletedAt is null and co.deletedAt is null and ch.deletedAt is null and cu.deletedAt is null
             """)
     long countAllLive();
 
     @Query("""
-            select count(l) from Lesson l join l.chapter ch join ch.category ca join ca.curriculum cu
-            where l.deletedAt is null and ch.deletedAt is null and ca.deletedAt is null and cu.deletedAt is null
-            and not exists (select 1 from TeacherAssignment a where a.lesson = l and a.revokedAt is null)
+            select count(l) from Lesson l join l.course co join co.chapter ch join ch.semester s join s.curriculum cu
+            where l.deletedAt is null and co.deletedAt is null and ch.deletedAt is null and cu.deletedAt is null
+            and not exists (select 1 from TeacherAssignment a where a.curriculum = cu and a.revokedAt is null)
             """)
     long countUnassigned();
+
+    /** Live lessons of the programmes currently assigned to a teacher. */
+    @Query("""
+            select count(l) from Lesson l join l.course co join co.chapter ch join ch.semester s join s.curriculum cu
+            where l.deletedAt is null and co.deletedAt is null and ch.deletedAt is null and cu.deletedAt is null
+            and exists (select 1 from TeacherAssignment a where a.curriculum = cu and a.teacher.id = :teacherId and a.revokedAt is null)
+            """)
+    long countTaughtBy(@org.springframework.data.repository.query.Param("teacherId") Long teacherId);
 }

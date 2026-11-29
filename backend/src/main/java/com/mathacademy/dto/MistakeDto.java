@@ -9,8 +9,8 @@ import java.time.Instant;
 public record MistakeDto(
         Long exerciseId,
         String exerciseTitle,
-        Long lessonId,
-        String lessonTitle,
+        Long chapterId,
+        String chapterTitle,
         Long attemptId,
         Instant answeredAt,
         boolean due,

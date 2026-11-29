@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, ImageUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowUp, Eye, EyeOff, ImageUp, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
 import { qk, useAdminUsers, useCurriculumTree } from '@/hooks/queries';
 import { adminApi, type StructureLevel } from '@/services/adminApi';
 import { errorMessage } from '@/services/api';
@@ -17,7 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/Toast';
 import { curriculumStatusLabel, formatPrice, levelAndStream } from '@/utils/format';
 import { cn } from '@/utils/cn';
-import type { CurriculumStatus, LessonNode } from '@/types';
+import type { ChapterNode, CurriculumStatus, LessonNode, SemesterNode } from '@/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -27,7 +27,10 @@ type NodeForm =
   | { mode: 'add'; level: StructureLevel; parentId: number }
   | { mode: 'edit'; level: StructureLevel; id: number; name: string; description: string | null; minutes?: number };
 
-/** The administrator's curriculum editor: structure, order, activation, teacher assignment and publication. */
+/**
+ * The administrator's programme editor: the two semesters (fixed), their chapters, courses and lessons; order,
+ * activation, the programme's teacher and publication.
+ */
 export function AdminCurriculumEditorPage() {
   const id = Number(useParams().curriculumId);
   const { data, isLoading, error, refetch } = useCurriculumTree(id);
@@ -58,12 +61,12 @@ export function AdminCurriculumEditorPage() {
       if (!nodeForm) return;
       const desc = v.description || undefined;
       if (nodeForm.mode === 'add') {
-        if (nodeForm.level === 'categories') return adminApi.addCategory(nodeForm.parentId, { name: v.name, description: desc });
         if (nodeForm.level === 'chapters') return adminApi.addChapter(nodeForm.parentId, { title: v.name, description: desc });
+        if (nodeForm.level === 'courses') return adminApi.addCourse(nodeForm.parentId, { title: v.name, description: desc });
         return adminApi.addLesson(nodeForm.parentId, { title: v.name, summary: desc, estimatedMinutes: v.minutes });
       }
-      if (nodeForm.level === 'categories') return adminApi.updateCategory(nodeForm.id, { name: v.name, description: desc });
       if (nodeForm.level === 'chapters') return adminApi.updateChapter(nodeForm.id, { title: v.name, description: desc });
+      if (nodeForm.level === 'courses') return adminApi.updateCourse(nodeForm.id, { title: v.name, description: desc });
       return adminApi.updateLesson(nodeForm.id, { title: v.name, summary: desc, estimatedMinutes: v.minutes });
     },
     onSuccess: () => { toast.success(t('editor.saved')); setNodeForm(null); refresh(); },
@@ -85,6 +88,7 @@ export function AdminCurriculumEditorPage() {
   if (isLoading) return <PageSpinner />;
   if (error || !data) return <ErrorState error={error} onRetry={() => refetch()} />;
   const c = data.curriculum;
+  const teacherList = teachers.data?.content ?? [];
 
   /** Swaps an element with its neighbour and sends the full new order. */
   const move = (parentPath: string, ids: number[], index: number, delta: number) => {
@@ -94,6 +98,9 @@ export function AdminCurriculumEditorPage() {
   };
 
   const setStatus = (status: CurriculumStatus) => run.mutate(() => adminApi.setCurriculumStatus(id, status).then(() => toast.success(t('editor.statusChanged', { status: curriculumStatusLabel(status).toLowerCase() }))));
+  const assign = (teacherId: number | null) => run.mutate(() => (teacherId
+    ? adminApi.assignTeacher(id, teacherId).then(() => toast.success(t('editor.teacherAssigned')))
+    : adminApi.revokeTeacher(id).then(() => toast.success(t('editor.teacherRemoved')))));
 
   return (
     <div className="space-y-8">
@@ -121,65 +128,90 @@ export function AdminCurriculumEditorPage() {
         }
       />
 
-      {data.categories.length === 0 && <p className="text-sm text-slate-500">{t('editor.startHint')}</p>}
+      {/* the programme's two rules (changed in « Informations ») */}
+      <div className="-mt-4 flex flex-wrap gap-2">
+        <Badge variant={c.contentApprovalRequired ? 'amber' : 'green'}>{c.contentApprovalRequired ? t('editor.approvalOn') : t('editor.approvalOff')}</Badge>
+        <Badge variant={c.openEnrollment ? 'green' : 'amber'}>{c.openEnrollment ? t('editor.enrollmentOpen') : t('editor.enrollmentApproved')}</Badge>
+      </div>
 
-      <div className="space-y-6">
-        {data.categories.map((ca, ci) => (
-          <section key={ca.id} className={cn(cardClasses, 'p-5', !ca.active && 'opacity-70')}>
-            <NodeHeader
-              title={ca.name} label={t('editor.category')} active={ca.active} big
-              onUp={ci > 0 ? () => move(`curricula/${id}/categories`, data.categories.map((x) => x.id), ci, -1) : undefined}
-              onDown={ci < data.categories.length - 1 ? () => move(`curricula/${id}/categories`, data.categories.map((x) => x.id), ci, 1) : undefined}
-              onToggle={() => run.mutate(() => adminApi.setActive('categories', ca.id, !ca.active))}
-              onEdit={() => setNodeForm({ mode: 'edit', level: 'categories', id: ca.id, name: ca.name, description: ca.description })}
-              onDelete={() => setToDelete({ level: 'categories', id: ca.id, title: ca.name })}
-            />
-            <div className="mt-4 space-y-4 border-s-2 border-brand-100 ps-4">
-              {ca.chapters.map((ch, hi) => (
-                <div key={ch.id} className={cn('rounded-xl border border-slate-200 p-4', !ch.active && 'opacity-70')}>
-                  <NodeHeader
-                    title={ch.title} label={t('editor.chapter')} active={ch.active}
-                    onUp={hi > 0 ? () => move(`categories/${ca.id}/chapters`, ca.chapters.map((x) => x.id), hi, -1) : undefined}
-                    onDown={hi < ca.chapters.length - 1 ? () => move(`categories/${ca.id}/chapters`, ca.chapters.map((x) => x.id), hi, 1) : undefined}
-                    onToggle={() => run.mutate(() => adminApi.setActive('chapters', ch.id, !ch.active))}
-                    onEdit={() => setNodeForm({ mode: 'edit', level: 'chapters', id: ch.id, name: ch.title, description: ch.description })}
-                    onDelete={() => setToDelete({ level: 'chapters', id: ch.id, title: ch.title })}
-                  />
-                  <ul className="mt-3 divide-y divide-slate-100">
-                    {ch.lessons.map((l, li) => (
-                      <LessonRow
-                        key={l.id} lesson={l}
-                        teachers={teachers.data?.content ?? []}
-                        onUp={li > 0 ? () => move(`chapters/${ch.id}/lessons`, ch.lessons.map((x) => x.id), li, -1) : undefined}
-                        onDown={li < ch.lessons.length - 1 ? () => move(`chapters/${ch.id}/lessons`, ch.lessons.map((x) => x.id), li, 1) : undefined}
-                        onToggle={() => run.mutate(() => adminApi.setActive('lessons', l.id, !l.active))}
-                        onEdit={() => setNodeForm({ mode: 'edit', level: 'lessons', id: l.id, name: l.title, description: l.summary, minutes: l.estimatedMinutes })}
-                        onDelete={() => setToDelete({ level: 'lessons', id: l.id, title: l.title })}
-                        onAssign={(teacherId) => run.mutate(() => (teacherId
-                          ? adminApi.assignTeacher(l.id, teacherId).then(() => toast.success(t('editor.teacherAssigned')))
-                          : adminApi.revokeTeacher(l.id).then(() => toast.success(t('editor.teacherRemoved')))))}
+      {/* one teacher writes the whole programme */}
+      <section className={cn(cardClasses, 'flex flex-wrap items-center gap-4 p-5', !data.teacher && 'border-amber-300 bg-amber-50/50')}>
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700"><UserRound className="size-5" aria-hidden /></span>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">{t('editor.programmeTeacher')}</p>
+          <p className="text-sm text-slate-600">{t('editor.programmeTeacherHint')}</p>
+        </div>
+        <NativeSelect wrapperClassName="w-64 shrink-0" aria-label={t('editor.programmeTeacher')}
+          value={data.teacher?.id ?? ''} onChange={(e) => assign(e.target.value ? Number(e.target.value) : null)}>
+          <option value="">{t('editor.noTeacher')}</option>
+          {data.teacher && !teacherList.some((x) => x.id === data.teacher!.id) && <option value={data.teacher.id}>{data.teacher.fullName}</option>}
+          {teacherList.map((x) => <option key={x.id} value={x.id}>{x.fullName ?? x.email}</option>)}
+        </NativeSelect>
+      </section>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        {data.semesters.map((s) => (
+          <SemesterSection key={s.id} semester={s} addControlLink={`/teacher/exams?new=control&curriculum=${id}&semester=${s.number}`}
+            onAddChapter={() => setNodeForm({ mode: 'add', level: 'chapters', parentId: s.id })}
+            renderChapter={(ch, hi) => (
+              <div key={ch.id} className={cn('rounded-xl border border-slate-200 bg-white p-4', !ch.active && 'opacity-70')}>
+                <NodeHeader
+                  title={ch.title} label={t('editor.chapter')} active={ch.active}
+                  onUp={hi > 0 ? () => move(`semesters/${s.id}/chapters`, s.chapters.map((x) => x.id), hi, -1) : undefined}
+                  onDown={hi < s.chapters.length - 1 ? () => move(`semesters/${s.id}/chapters`, s.chapters.map((x) => x.id), hi, 1) : undefined}
+                  onToggle={() => run.mutate(() => adminApi.setActive('chapters', ch.id, !ch.active))}
+                  onEdit={() => setNodeForm({ mode: 'edit', level: 'chapters', id: ch.id, name: ch.title, description: ch.description })}
+                  onDelete={() => setToDelete({ level: 'chapters', id: ch.id, title: ch.title })}
+                  extra={(
+                    <Button variant="ghost" className="p-1.5" onClick={() => run.mutate(() => adminApi.moveChapter(ch.id, s.number === 1 ? 2 : 1))}
+                      aria-label={t('editor.moveToSemester', { number: s.number === 1 ? 2 : 1 })} title={t('editor.moveToSemester', { number: s.number === 1 ? 2 : 1 })}>
+                      <ArrowLeftRight className="size-4" />
+                    </Button>
+                  )}
+                />
+                <ChapterCounts chapter={ch} />
+                <div className="mt-3 space-y-3 border-s-2 border-brand-100 ps-3">
+                  {ch.courses.map((co, oi) => (
+                    <div key={co.id} className={cn('rounded-lg bg-slate-50 p-3', !co.active && 'opacity-70')}>
+                      <NodeHeader
+                        title={co.title} label={t('editor.course')} active={co.active}
+                        onUp={oi > 0 ? () => move(`chapters/${ch.id}/courses`, ch.courses.map((x) => x.id), oi, -1) : undefined}
+                        onDown={oi < ch.courses.length - 1 ? () => move(`chapters/${ch.id}/courses`, ch.courses.map((x) => x.id), oi, 1) : undefined}
+                        onToggle={() => run.mutate(() => adminApi.setActive('courses', co.id, !co.active))}
+                        onEdit={() => setNodeForm({ mode: 'edit', level: 'courses', id: co.id, name: co.title, description: co.description })}
+                        onDelete={() => setToDelete({ level: 'courses', id: co.id, title: co.title })}
                       />
-                    ))}
-                  </ul>
-                  <Button variant="ghost" className="mt-2 text-sm" onClick={() => setNodeForm({ mode: 'add', level: 'lessons', parentId: ch.id })}>
-                    <Plus className="size-4" /> {t('editor.addLesson')}
+                      <ul className="mt-2 divide-y divide-slate-200">
+                        {co.lessons.map((l, li) => (
+                          <LessonRow
+                            key={l.id} lesson={l}
+                            onUp={li > 0 ? () => move(`courses/${co.id}/lessons`, co.lessons.map((x) => x.id), li, -1) : undefined}
+                            onDown={li < co.lessons.length - 1 ? () => move(`courses/${co.id}/lessons`, co.lessons.map((x) => x.id), li, 1) : undefined}
+                            onToggle={() => run.mutate(() => adminApi.setActive('lessons', l.id, !l.active))}
+                            onEdit={() => setNodeForm({ mode: 'edit', level: 'lessons', id: l.id, name: l.title, description: l.summary, minutes: l.estimatedMinutes })}
+                            onDelete={() => setToDelete({ level: 'lessons', id: l.id, title: l.title })}
+                          />
+                        ))}
+                      </ul>
+                      <Button variant="ghost" className="mt-1 text-sm" onClick={() => setNodeForm({ mode: 'add', level: 'lessons', parentId: co.id })}>
+                        <Plus className="size-4" /> {t('editor.addLesson')}
+                      </Button>
+                    </div>
+                  ))}
+                  <Button variant="ghost" className="text-sm" onClick={() => setNodeForm({ mode: 'add', level: 'courses', parentId: ch.id })}>
+                    <Plus className="size-4" /> {t('editor.addCourse')}
                   </Button>
                 </div>
-              ))}
-              <Button variant="ghost" className="text-sm" onClick={() => setNodeForm({ mode: 'add', level: 'chapters', parentId: ca.id })}>
-                <Plus className="size-4" /> {t('editor.addChapter')}
-              </Button>
-            </div>
-          </section>
+              </div>
+            )}
+          />
         ))}
-        <Button variant="outline" onClick={() => setNodeForm({ mode: 'add', level: 'categories', parentId: id })}>
-          <Plus className="size-4" /> {t('editor.addCategory')}
-        </Button>
       </div>
 
       <Modal open={editInfo} onClose={() => setEditInfo(false)} title={t('editor.infoTitle')} size="lg">
         <CurriculumForm
-          initial={{ title: c.title, description: data.description, level: c.level, stream: c.stream, price: c.price, featured: c.featured }}
+          initial={{ title: c.title, description: data.description, level: c.level, stream: c.stream, price: c.price, featured: c.featured,
+            contentApprovalRequired: c.contentApprovalRequired, openEnrollment: c.openEnrollment }}
           submitLabel={t('common:buttons.save')} submitting={updateInfo.isPending} error={updateInfo.error ? errorMessage(updateInfo.error) : null}
           onSubmit={(b) => updateInfo.mutate(b)}
         />
@@ -201,17 +233,61 @@ export function AdminCurriculumEditorPage() {
   );
 }
 
-function NodeHeader({ title, label, active, big, onUp, onDown, onToggle, onEdit, onDelete }: {
-  title: string; label: string; active: boolean; big?: boolean;
-  onUp?: () => void; onDown?: () => void; onToggle: () => void; onEdit: () => void; onDelete: () => void;
+/** One of the two semesters: its chapters ("Cours" part) and how many contrôles it has. */
+function SemesterSection({ semester: s, renderChapter, onAddChapter, addControlLink }: {
+  semester: SemesterNode;
+  addControlLink: string;
+  renderChapter: (chapter: ChapterNode, index: number) => ReactNode;
+  onAddChapter: () => void;
+}) {
+  const { t } = useTranslation(['admin', 'common']);
+  return (
+    <section className={cn(cardClasses, 'p-5')}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-xl font-extrabold">{t('common:outline.semester', { number: s.number })}</h2>
+        <p className="text-sm text-slate-500">{t('common:count.controls', { count: s.controls })}</p>
+      </div>
+      <p className="mt-3 mb-2 text-xs font-bold tracking-wider text-brand-700 uppercase">{t('common:outline.coursePart')}</p>
+      <div className="space-y-4">
+        {s.chapters.map(renderChapter)}
+        {s.chapters.length === 0 && <p className="text-sm text-slate-500">{t('editor.noChapters')}</p>}
+        <Button variant="outline" className="text-sm" onClick={onAddChapter}><Plus className="size-4" /> {t('editor.addChapter')}</Button>
+      </div>
+      <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-violet-200 bg-violet-50/40 px-4 py-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-bold tracking-wider text-violet-700 uppercase">{t('common:outline.controls')}</span>
+          <span className="block text-sm text-slate-600">{s.controls > 0 ? t('common:count.controls', { count: s.controls }) : t('common:outline.noControls')}</span>
+        </span>
+        <Link to={addControlLink} className={buttonVariants({ variant: 'outline' })}><Plus className="size-4" /> {t('common:outline.addControl')}</Link>
+      </div>
+    </section>
+  );
+}
+
+/** What the teacher has written for the chapter (all statuses). */
+function ChapterCounts({ chapter: ch }: { chapter: ChapterNode }) {
+  const { t } = useTranslation('common');
+  return (
+    <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-slate-500">
+      <span>{t('count.quizzes', { count: ch.quizzes })}</span>
+      <span>{t('count.exercises', { count: ch.exercises })}</span>
+      <span>{t('count.series', { count: ch.series })}</span>
+      <span>{t('count.tips', { count: ch.tips })}</span>
+    </p>
+  );
+}
+
+function NodeHeader({ title, label, active, onUp, onDown, onToggle, onEdit, onDelete, extra }: {
+  title: string; label: string; active: boolean;
+  onUp?: () => void; onDown?: () => void; onToggle: () => void; onEdit: () => void; onDelete: () => void; extra?: ReactNode;
 }) {
   const { t } = useTranslation(['admin', 'common']);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">{label}</span>
-      <h3 className={cn('font-semibold', big && 'text-lg font-bold')}>{title}</h3>
+      <h3 dir="auto" className="font-semibold">{title}</h3>
       {!active && <Badge variant="slate">{t('editor.inactive')}</Badge>}
-      <Toolbar onUp={onUp} onDown={onDown} onToggle={onToggle} active={active} onEdit={onEdit} onDelete={onDelete} />
+      <Toolbar onUp={onUp} onDown={onDown} onToggle={onToggle} active={active} onEdit={onEdit} onDelete={onDelete}>{extra}</Toolbar>
     </div>
   );
 }
@@ -234,17 +310,15 @@ function Toolbar({ onUp, onDown, onToggle, active, onEdit, onDelete, children }:
   );
 }
 
-function LessonRow({ lesson: l, teachers, onUp, onDown, onToggle, onEdit, onDelete, onAssign }: {
+function LessonRow({ lesson: l, onUp, onDown, onToggle, onEdit, onDelete }: {
   lesson: LessonNode;
-  teachers: { id: number; fullName: string | null; email: string | null }[];
   onUp?: () => void; onDown?: () => void; onToggle: () => void; onEdit: () => void; onDelete: () => void;
-  onAssign: (teacherId: number | null) => void;
 }) {
   const { t } = useTranslation(['admin', 'common']);
   return (
-    <li className={cn('flex flex-wrap items-center gap-3 py-2.5', !l.active && 'opacity-60')}>
+    <li className={cn('flex flex-wrap items-center gap-3 py-2', !l.active && 'opacity-60')}>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{l.title}</p>
+        <p dir="auto" className="truncate text-sm font-medium">{l.title}</p>
         <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
           {l.estimatedMinutes} min
           {l.available ? <Badge variant="green">{t('editor.publishedContent')}</Badge> : <Badge variant="slate">{t('editor.noPublishedContent')}</Badge>}
@@ -252,25 +326,14 @@ function LessonRow({ lesson: l, teachers, onUp, onDown, onToggle, onEdit, onDele
           {!l.active && <Badge variant="slate">{t('editor.inactiveLesson')}</Badge>}
         </p>
       </div>
-      <NativeSelect
-        wrapperClassName="w-52 shrink-0"
-        className={cn('py-1.5 text-xs', !l.teacher && 'border-amber-300 bg-amber-50')}
-        aria-label={t('editor.teacherOf', { title: l.title })}
-        value={l.teacher?.id ?? ''}
-        onChange={(e) => onAssign(e.target.value ? Number(e.target.value) : null)}
-      >
-        <option value="">{t('editor.noTeacher')}</option>
-        {l.teacher && !teachers.some((t) => t.id === l.teacher!.id) && <option value={l.teacher.id}>{l.teacher.fullName}</option>}
-        {teachers.map((t) => <option key={t.id} value={t.id}>{t.fullName ?? t.email}</option>)}
-      </NativeSelect>
       <Toolbar onUp={onUp} onDown={onDown} onToggle={onToggle} active={l.active} onEdit={onEdit} onDelete={onDelete} />
     </li>
   );
 }
 
 const NODE_TITLES = {
-  add: { categories: 'editor.addCategoryTitle', chapters: 'editor.addChapterTitle', lessons: 'editor.addLessonTitle' },
-  edit: { categories: 'editor.editCategoryTitle', chapters: 'editor.editChapterTitle', lessons: 'editor.editLessonTitle' },
+  add: { chapters: 'editor.addChapterTitle', courses: 'editor.addCourseTitle', lessons: 'editor.addLessonTitle' },
+  edit: { chapters: 'editor.editChapterTitle', courses: 'editor.editCourseTitle', lessons: 'editor.editLessonTitle' },
 } as const;
 
 function NodeModal({ form, saving, error, onClose, onSave }: {
@@ -291,7 +354,7 @@ function NodeModal({ form, saving, error, onClose, onSave }: {
         </Button>
       </>}>
       <div className="space-y-4">
-        <TextField label={form.level === 'categories' ? t('common:labels.name') : t('common:labels.title')} value={name} maxLength={200} onChange={(e) => setName(e.target.value)} autoFocus />
+        <TextField label={t('common:labels.title')} value={name} maxLength={200} onChange={(e) => setName(e.target.value)} autoFocus />
         <TextAreaField label={isLesson ? t('editor.summary') : t('editor.descriptionOptional')} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
         {isLesson && <TextField label={t('editor.minutes')} type="number" min={0} max={1000} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} />}
         <InlineError message={error} />

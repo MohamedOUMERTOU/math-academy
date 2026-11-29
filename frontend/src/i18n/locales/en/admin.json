@@ -28,7 +28,7 @@
   },
   "curricula": {
     "title": "Programmes",
-    "subtitle": "The official structure: programme → categories → chapters → lessons. Only administrators can change it.",
+    "subtitle": "The official structure: programme → 2 semesters → chapters → courses → lessons. Only administrators can change it.",
     "new": "New programme",
     "created": "Programme created as a draft",
     "allStatuses": "All statuses",
@@ -40,7 +40,13 @@
     "status": "Status",
     "createdOn": "Created on",
     "featured": "★ featured",
-    "structureLine": "{{categories}} cat. · {{chapters}} ch. · {{lessons}}"
+    "structureLine": "{{chapters}} chap. · {{lessons}}",
+    "enrollment": "Enrollment",
+    "enrollmentOpen": "Open",
+    "enrollmentApproval": "On approval",
+    "teacher": "Teacher",
+    "teacherOf": "Teacher of {{title}}",
+    "changed": "Programme updated"
   },
   "editor": {
     "updated": "Programme updated",
@@ -55,14 +61,12 @@
     "info": "Details",
     "imageUpdated": "Image updated",
     "image": "Image",
-    "startHint": "Start by adding a category (e.g. Algebra, Geometry, Analysis).",
-    "category": "Category",
+    "startHint": "Add each semester's chapters, then their courses and lessons.",
     "chapter": "Chapter",
     "teacherAssigned": "Teacher assigned",
     "teacherRemoved": "Teacher removed",
     "addLesson": "Add a lesson",
     "addChapter": "Add a chapter",
-    "addCategory": "Add a category",
     "infoTitle": "Programme details",
     "deleteTitle": "Delete this item?",
     "deleteMessage": "“{{title}}” and all its content will be removed from the programme. Student progress is kept.",
@@ -74,15 +78,25 @@
     "noPublishedContent": "No published content",
     "teacherOf": "Teacher of {{title}}",
     "noTeacher": "— No teacher —",
-    "addCategoryTitle": "Add a category",
     "addChapterTitle": "Add a chapter",
     "addLessonTitle": "Add a lesson",
-    "editCategoryTitle": "Edit category",
     "editChapterTitle": "Edit chapter",
     "editLessonTitle": "Edit lesson",
     "summary": "Summary (optional)",
     "descriptionOptional": "Description (optional)",
-    "minutes": "Estimated time (minutes)"
+    "minutes": "Estimated time (minutes)",
+    "programmeTeacher": "Programme teacher",
+    "programmeTeacherHint": "They write all the content: courses, lessons, quizzes, series, tips and tests.",
+    "moveToSemester": "Move to semester {{number}}",
+    "course": "Course",
+    "addCourse": "Add a course",
+    "addCourseTitle": "New course",
+    "editCourseTitle": "Edit the course",
+    "noChapters": "No chapter in this semester.",
+    "approvalOn": "Content reviewed by admin",
+    "approvalOff": "Content published directly",
+    "enrollmentOpen": "Open enrollment",
+    "enrollmentApproved": "Enrollment on approval"
   },
   "reviews": {
     "title": "Reviews",
@@ -99,7 +113,9 @@
       "CONTENT": "Lesson content",
       "EXERCISE": "Exercise",
       "QUIZ": "Quiz",
-      "EXAM": "Exam"
+      "EXAM": "Exam",
+      "SERIES": "Exercise series",
+      "TIP": "Tip"
     },
     "approved": "Approved and published",
     "sentBack": "Sent back to the teacher",
@@ -194,11 +210,8 @@
     "title": "Settings",
     "subtitle": "Every change is recorded in the audit log.",
     "saved": "Setting saved",
-    "approvalTitle": "Content review",
-    "approvalText": "On: teachers submit and an administrator approves. Off: teachers publish directly.",
     "lastChange": "Last changed on {{date}}",
-    "required": "Review required",
-    "direct": "Direct publishing"
+    "perProgramme": "Content review and open enrollment are set in each programme: Programmes → open a programme → Information."
   },
   "audit": {
     "title": "Audit log",

@@ -12,7 +12,7 @@ public record AttemptResultDto(
         String kind,
         Long itemId,
         String itemTitle,
-        Long lessonId,
+        Long chapterId,
         String studentName,
         int attemptNumber,
         AttemptStatus status,

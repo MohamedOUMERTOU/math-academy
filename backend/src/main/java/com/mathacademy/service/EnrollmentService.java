@@ -85,6 +85,16 @@ public class EnrollmentService {
         Enrollment e = new Enrollment();
         e.setStudent(me);
         e.setCurriculum(curriculum);
+        if (curriculum.isOpenEnrollment()) {
+            // open programme: no administrator in the loop
+            e.setStatus(EnrollmentStatus.ACTIVE);
+            e.setActivatedAt(java.time.Instant.now());
+            enrollmentRepository.saveAndFlush(e);
+            auditService.record("ENROLLMENT_OPENED", "Enrollment", e.getId(), Map.of("curriculumId", curriculumId));
+            notificationService.notify(me, NotificationType.ENROLLMENT, "Inscription confirmée",
+                    "Vous avez accès à « " + curriculum.getTitle() + " ». Bon travail !", "/student/curricula/" + curriculumId);
+            return EnrollmentMapper.toDto(e, 0);
+        }
         e.setStatus(EnrollmentStatus.PENDING);
         enrollmentRepository.saveAndFlush(e);
 

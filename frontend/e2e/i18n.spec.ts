@@ -116,8 +116,8 @@ test.describe('langues : espaces connectés', () => {
     test('leçons, examens et fenêtre « New exam »', async ({ page }) => {
       await startIn(page, 'en');
       await page.goto('/teacher/lessons');
-      await expect(page.getByRole('heading', { level: 1, name: 'My lessons' })).toBeVisible();
-      await expect(page.getByRole('columnheader', { name: 'Working version' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'My programmes' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Semester 1' }).first()).toBeVisible();
       await page.goto('/teacher/exams');
       await page.getByRole('button', { name: 'New exam' }).click();
       const dialog = page.getByRole('dialog', { name: 'New exam' });

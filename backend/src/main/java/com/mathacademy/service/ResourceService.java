@@ -8,6 +8,7 @@ import com.mathacademy.entity.LessonContent;
 import com.mathacademy.entity.Resource;
 import com.mathacademy.entity.UserProfile;
 import com.mathacademy.enums.ContentStatus;
+import com.mathacademy.enums.ResourceRole;
 import com.mathacademy.enums.ResourceType;
 import com.mathacademy.exception.BusinessException;
 import com.mathacademy.exception.NotFoundException;
@@ -62,7 +63,7 @@ public class ResourceService {
         resource.setOriginalFilename(stored.originalFilename());
         resource.setContentType(stored.contentType());
         resource.setSizeBytes(stored.sizeBytes());
-        resource.setPosition(working.getResources().size() + 1);
+        resource.setPosition((int) working.getResources().stream().filter(r -> r.getRole() == ResourceRole.COURSE).count() + 1);
         try {
             working.getResources().add(resource);
             return ContentMapper.toResourceDto(resourceRepository.saveAndFlush(resource));
@@ -117,7 +118,7 @@ public class ResourceService {
     }
 
     /**
-     * Short-lived URL: admins and the assigned teacher for any version; students only for the published
+     * Short-lived URL: admins and the programme's teacher for any version; students only for the published
      * version of a lesson they may study.
      */
     @Transactional(readOnly = true)
@@ -142,30 +143,49 @@ public class ResourceService {
         return new AccessUrlDto(signed.url(), signed.expiresAt(), resource.getContentType(), resource.getType());
     }
 
-    // ------------------------------------------------------------------ shared with SeriesService
-
-    /** Stores a PDF as a resource of {@code working} (a series statement or solution). Only PDF files are accepted. */
-    Resource storePdf(LessonContent working, String title, MultipartFile file) {
+    /**
+     * Sets the summary or the mind map of the lesson (an image or a PDF), in the working version. The previous
+     * file of that role, if any, is replaced.
+     */
+    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
+    @Transactional
+    public ResourceDto setLessonFile(Long lessonId, ResourceRole role, MultipartFile file) {
+        if (role == ResourceRole.COURSE) {
+            throw BusinessException.badRequest("Utilisez l'ajout de fichier du cours");
+        }
+        UserProfile me = currentUserService.require();
+        Lesson lesson = curriculumService.findLesson(lessonId);
+        accessPolicy.assertCanEditLesson(lesson, me);
         if (file == null || file.isEmpty()) {
-            throw BusinessException.badRequest("Choisissez un fichier PDF");
+            throw BusinessException.badRequest("Choisissez une image ou un fichier PDF");
         }
-        if (FileValidation.detectType(file) != ResourceType.PDF) {
-            throw BusinessException.badRequest("Les séries d'exercices sont des fichiers PDF");
+        ResourceType type = FileValidation.detectType(file);
+        if (type != ResourceType.PDF && type != ResourceType.IMAGE) {
+            throw BusinessException.badRequest(role == ResourceRole.SUMMARY
+                    ? "Le résumé doit être une image ou un fichier PDF"
+                    : "La carte mentale doit être une image ou un fichier PDF");
         }
-        FileValidation.validate(file, ResourceType.PDF);
-        StoredObject stored = storageService.store("lessons/" + working.getLesson().getId(), file);
+        FileValidation.validate(file, type);
+        LessonContent working = contentService.editableWorkingVersion(lesson, me);
+        Resource previous = working.getResources().stream().filter(r -> r.getRole() == role).findFirst().orElse(null);
+        StoredObject stored = storageService.store("lessons/" + lessonId, file);
+
         Resource resource = new Resource();
         resource.setLessonContent(working);
-        resource.setTitle(title);
-        resource.setType(ResourceType.PDF);
+        resource.setRole(role);
+        resource.setTitle(role == ResourceRole.SUMMARY ? "Résumé" : "Carte mentale");
+        resource.setType(type);
         resource.setStorageKey(stored.key());
         resource.setOriginalFilename(stored.originalFilename());
         resource.setContentType(stored.contentType());
         resource.setSizeBytes(stored.sizeBytes());
-        resource.setPosition(working.getResources().size() + 1);
+        resource.setPosition(1);
         try {
+            if (previous != null) {
+                removeFromVersion(working, previous);
+            }
             working.getResources().add(resource);
-            return resourceRepository.saveAndFlush(resource);
+            return ContentMapper.toResourceDto(resourceRepository.saveAndFlush(resource));
         } catch (RuntimeException e) {
             storageService.delete(stored.key()); // do not leave an orphan file
             throw e;

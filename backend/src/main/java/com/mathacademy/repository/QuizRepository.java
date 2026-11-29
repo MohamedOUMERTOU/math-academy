@@ -13,17 +13,19 @@ import java.util.List;
 
 public interface QuizRepository extends JpaRepository<Quiz, Long> {
 
-    List<Quiz> findByLessonIdOrderByPositionAscIdAsc(Long lessonId);
+    List<Quiz> findByChapterIdOrderByPositionAscIdAsc(Long chapterId);
 
-    List<Quiz> findByLessonIdAndStatusOrderByPositionAscIdAsc(Long lessonId, ContentStatus status);
+    List<Quiz> findByChapterIdIn(Collection<Long> chapterIds);
 
-    @Query("select coalesce(max(q.position), 0) from Quiz q where q.lesson.id = :lessonId")
-    int maxPosition(@Param("lessonId") Long lessonId);
+    List<Quiz> findByChapterIdAndStatusOrderByPositionAscIdAsc(Long chapterId, ContentStatus status);
+
+    @Query("select coalesce(max(q.position), 0) from Quiz q where q.chapter.id = :chapterId")
+    int maxPosition(@Param("chapterId") Long chapterId);
 
     Page<Quiz> findByStatus(ContentStatus status, Pageable pageable);
 
     long countByStatus(ContentStatus status);
 
-    /** Published quizzes of several lessons (progress: what a student must pass). */
-    List<Quiz> findByLessonIdInAndStatus(Collection<Long> lessonIds, ContentStatus status);
+    /** Published quizzes of several chapters (progress: what a student must pass). */
+    List<Quiz> findByChapterIdInAndStatus(Collection<Long> chapterIds, ContentStatus status);
 }

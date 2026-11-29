@@ -58,7 +58,7 @@
     "empty": "No results yet",
     "emptyHint": "Open a lesson to find its exercises and quizzes.",
     "activity": "Activity",
-    "lesson": "Lesson",
+    "lesson": "Chapter",
     "status": "Status",
     "score": "Score",
     "date": "Date",
@@ -87,14 +87,14 @@
     "confirm": "Submit"
   },
   "attempt": {
-    "backToLesson": "Back to the lesson",
     "quizResult": "Quiz result",
     "exerciseCorrection": "Exercise correction",
-    "retry": "Try again"
+    "retry": "Try again",
+    "backToChapter": "Back to the chapter"
   },
   "learn": {
     "notApproved": "Enrollment not approved",
-    "masteredOf": "{{done}} of {{total}} lesson(s) mastered · a lesson is mastered once its exercises and quizzes are passed",
+    "masteredOf": "{{done}} of {{total}} lesson(s) mastered · a lesson is mastered once it is read and its chapter’s exercises and quizzes are passed",
     "progress": "Progress in the programme",
     "exams": "National and regional exams"
   },
@@ -102,14 +102,14 @@
     "breadcrumb": "Breadcrumb",
     "curriculumCompleted": "Programme completed, congratulations! 🎉",
     "mastered": "Lesson mastered · {{pct}} % of the programme",
-    "readNotMastered": "Lesson marked as read. Pass its exercises and quizzes to complete it.",
+    "readNotMastered": "Lesson marked as read. Pass the chapter's exercises and quizzes to master it.",
     "badgeMastered": "Mastered",
     "badgeRead": "Read · assessment to pass",
     "resources": "Resources",
     "masteredTitle": "Lesson mastered",
     "toValidateTitle": "To complete this lesson",
-    "masteredText": "You passed all its exercises and quizzes: it counts towards your progress.",
-    "toValidateText": "Pass every exercise (at least {{pct}} %) and every quiz (its pass mark). Written answers count once the teacher has graded them.",
+    "masteredText": "You have read it and passed the chapter's exercises and quizzes: it counts towards your progress.",
+    "toValidateText": "Read the lesson, then pass the chapter's exercises (at least {{pct}}%) and its quizzes (their pass mark). Written answers count once the teacher has marked them.",
     "passedCount": "{{passed}} / {{total}} passed",
     "assessmentsPassed": "Assessments passed",
     "bestScore": "best score {{score}} / {{max}}",
@@ -130,7 +130,10 @@
     "points": "{{points}} pts",
     "allTips": "All the tips of the lesson",
     "statement": "Statement (PDF)",
-    "solution": "Solution (PDF)"
+    "solution": "Solution (PDF)",
+    "summary": "Summary",
+    "mindMap": "Mind map",
+    "goToQuizzes": "See the chapter's quizzes"
   },
   "revision": {
     "link": "Revise by chapter",
@@ -177,5 +180,22 @@
     "yourAnswer": "Your answer:",
     "noAnswer": "no answer",
     "redo": "Do the exercise again"
+  },
+  "chapter": {
+    "solutionVideo": "Video solution",
+    "tabCourses": "Courses",
+    "tabQuizzes": "Quizzes and exercises",
+    "tabSeries": "Exercise series",
+    "tabTips": "Tips",
+    "tabExams": "Exams",
+    "quizzesHint": "Pass them to master the lessons of the chapter.",
+    "noQuizzes": "No quizzes or exercises yet",
+    "noSeries": "No exercise series yet",
+    "noTips": "No tips yet"
+  },
+  "controls": {
+    "title": "Semester {{number}} tests",
+    "back": "Back to the programme",
+    "hint": "Past years' test papers, with their solutions."
   }
 }

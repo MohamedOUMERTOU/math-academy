@@ -22,4 +22,9 @@ public interface ExamRepository extends JpaRepository<Exam, Long> {
     long countByStatus(ContentStatus status);
 
     long countByCurriculumIdAndStatus(Long curriculumId, ContentStatus status);
+
+    /** Contrôles of some semesters (all statuses). */
+    List<Exam> findBySemesterIdIn(Collection<Long> semesterIds);
+
+    List<Exam> findBySemesterIdAndStatusOrderByYearDescControlNumberAsc(Long semesterId, ContentStatus status);
 }

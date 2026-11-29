@@ -37,9 +37,14 @@ export function CurriculumDetailsPage() {
   const canOpenExams = current?.status === 'ACTIVE' || current?.status === 'COMPLETED' || roles.includes('ADMIN');
   const enroll = useMutation({
     mutationFn: () => learningApi.enroll(id),
-    onSuccess: () => {
-      toast.success(t('curriculum.requestSent'));
+    onSuccess: (e) => {
       void queryClient.invalidateQueries({ queryKey: ['student'] });
+      if (e.status === 'ACTIVE') {
+        toast.success(t('curriculum.enrolledNow'));
+        navigate(`/student/curricula/${id}`);
+      } else {
+        toast.success(t('curriculum.requestSent'));
+      }
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -69,7 +74,7 @@ export function CurriculumDetailsPage() {
   } else {
     action = (
       <Button className="w-full py-3" disabled={enroll.isPending} onClick={() => enroll.mutate()}>
-        {enroll.isPending ? t('common:buttons.sending') : t('curriculum.enroll')}
+        {enroll.isPending ? t('common:buttons.sending') : c.openEnrollment ? t('curriculum.enrollOpen') : t('curriculum.enroll')}
       </Button>
     );
   }
@@ -88,7 +93,7 @@ export function CurriculumDetailsPage() {
           </div>
           <h1 className="text-3xl leading-tight font-extrabold tracking-tight text-ink-950 sm:text-5xl"><bdi>{c.title}</bdi></h1>
           <div className="mt-6 flex flex-wrap gap-x-7 gap-y-2 text-[15px] text-slate-700">
-            <span className="inline-flex items-center gap-1.5"><Layers className="size-4" aria-hidden /> {countLabel('categories', c.categoryCount)} · {countLabel('chapters', c.chapterCount)}</span>
+            <span className="inline-flex items-center gap-1.5"><Layers className="size-4" aria-hidden /> {t('common:count.semesters', { count: data.semesters.length })} · {countLabel('chapters', c.chapterCount)}</span>
             <span className="inline-flex items-center gap-1.5"><BookOpen className="size-4" aria-hidden /> {countLabel('lessons', c.lessonCount)}</span>
             <span className="inline-flex items-center gap-1.5"><Users className="size-4" aria-hidden /> {countLabel('students', data.enrolledStudents)}</span>
           </div>
@@ -104,7 +109,7 @@ export function CurriculumDetailsPage() {
               <TabsTrigger value="programme"><ListTree /> {t('curriculum.tabProgramme')}</TabsTrigger>
               <TabsTrigger value="examens"><FileText /> {t('curriculum.tabExams')}{examCount ? ` (${examCount})` : ''}</TabsTrigger>
             </TabsList>
-            <TabsContent value="programme"><CurriculumOutlineView categories={data.categories} /></TabsContent>
+            <TabsContent value="programme"><CurriculumOutlineView semesters={data.semesters} /></TabsContent>
             <TabsContent value="examens">
               {exams.isLoading ? <PageSpinner /> : (
                 <ExamList exams={exams.data ?? []} canOpen={canOpenExams}
@@ -119,7 +124,7 @@ export function CurriculumDetailsPage() {
             <div className="space-y-4 p-6">
               <p className="font-display text-3xl font-extrabold text-ink-950">{formatPrice(c.price)}</p>
               {action}
-              <p className="text-center text-xs leading-relaxed text-slate-600">{t('curriculum.approvalNote')}</p>
+              <p className="text-center text-xs leading-relaxed text-slate-600">{c.openEnrollment ? t('curriculum.openNote') : t('curriculum.approvalNote')}</p>
             </div>
           </Card>
         </aside>

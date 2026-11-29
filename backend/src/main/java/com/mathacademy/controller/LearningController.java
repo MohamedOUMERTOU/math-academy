@@ -10,6 +10,8 @@ import com.mathacademy.dto.ExamScoresRequest;
 import com.mathacademy.dto.ExerciseForStudentDto;
 import com.mathacademy.dto.LearningCurriculumDto;
 import com.mathacademy.dto.LessonQuestionDto;
+import com.mathacademy.dto.ChapterViewDto;
+import com.mathacademy.dto.ExamSummaryDto;
 import com.mathacademy.dto.LessonViewDto;
 import com.mathacademy.dto.ProgressDto;
 import com.mathacademy.dto.QuizAttemptStartDto;
@@ -18,6 +20,7 @@ import com.mathacademy.service.DiscussionService;
 import com.mathacademy.service.ExamService;
 import com.mathacademy.service.ExerciseService;
 import com.mathacademy.service.LearningService;
+import com.mathacademy.service.SeriesService;
 import com.mathacademy.service.QuizService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -37,10 +40,38 @@ public class LearningController {
     private final QuizService quizService;
     private final ExamService examService;
     private final DiscussionService discussionService;
+    private final SeriesService seriesService;
 
     @GetMapping("/curricula/{id}")
     public LearningCurriculumDto curriculum(@PathVariable Long id) {
         return learningService.curriculum(id);
+    }
+
+    /** A chapter: courses and lessons, quizzes, exercises, series, tips and the exam papers that cover it. */
+    @GetMapping("/chapters/{id}")
+    public ChapterViewDto chapter(@PathVariable Long id) {
+        return learningService.chapter(id);
+    }
+
+    /** Published contrôles of a semester. */
+    @GetMapping("/semesters/{id}/controls")
+    public List<ExamSummaryDto> controls(@PathVariable Long id) {
+        return examService.semesterControls(id);
+    }
+
+    @GetMapping("/series/{id}/statement-url")
+    public AccessUrlDto seriesStatement(@PathVariable Long id) {
+        return seriesService.accessUrl(id, SeriesService.Part.STATEMENT);
+    }
+
+    @GetMapping("/series/{id}/solution-url")
+    public AccessUrlDto seriesSolution(@PathVariable Long id) {
+        return seriesService.accessUrl(id, SeriesService.Part.SOLUTION);
+    }
+
+    @GetMapping("/series/{id}/video-url")
+    public AccessUrlDto seriesVideo(@PathVariable Long id) {
+        return seriesService.accessUrl(id, SeriesService.Part.VIDEO);
     }
 
     @GetMapping("/lessons/{id}")

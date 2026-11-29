@@ -11,7 +11,7 @@ import com.mathacademy.dto.QuizDto;
 import com.mathacademy.dto.QuizRequest;
 import com.mathacademy.dto.QuizSummaryDto;
 import com.mathacademy.dto.StudentQuestionDto;
-import com.mathacademy.entity.Lesson;
+import com.mathacademy.entity.Chapter;
 import com.mathacademy.entity.Quiz;
 import com.mathacademy.entity.QuizAttempt;
 import com.mathacademy.entity.QuizOption;
@@ -79,21 +79,21 @@ public class QuizService {
     // ------------------------------------------------------------------ teacher authoring
 
     @Transactional(readOnly = true)
-    public List<QuizDto> forLesson(Long lessonId) {
-        return quizRepository.findByLessonIdOrderByPositionAscIdAsc(lessonId).stream().map(this::toDto).toList();
+    public List<QuizDto> forChapter(Long chapterId) {
+        return quizRepository.findByChapterIdOrderByPositionAscIdAsc(chapterId).stream().map(this::toDto).toList();
     }
 
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
     @Transactional
-    public QuizDto create(Long lessonId, QuizRequest request) {
+    public QuizDto create(Long chapterId, QuizRequest request) {
         UserProfile me = currentUserService.require();
-        Lesson lesson = curriculumService.findLesson(lessonId);
-        accessPolicy.assertCanEditLesson(lesson, me);
+        Chapter chapter = curriculumService.findChapter(chapterId);
+        accessPolicy.assertCanEditChapter(chapter, me);
         authoring.validate(request.questions(), false);
         Quiz q = new Quiz();
-        q.setLesson(lesson);
+        q.setChapter(chapter);
         q.setAuthor(userProfileRepository.getReferenceById(me.getId()));
-        q.setPosition(quizRepository.maxPosition(lessonId) + 1);
+        q.setPosition(quizRepository.maxPosition(chapterId) + 1);
         q.setStatus(ContentStatus.DRAFT);
         apply(q, request);
         quizRepository.saveAndFlush(q);
@@ -180,8 +180,8 @@ public class QuizService {
     // ------------------------------------------------------------------ student
 
     @Transactional(readOnly = true)
-    public List<QuizSummaryDto> summaries(Long lessonId, UserProfile student) {
-        return quizRepository.findByLessonIdAndStatusOrderByPositionAscIdAsc(lessonId, ContentStatus.PUBLISHED).stream()
+    public List<QuizSummaryDto> summaries(Long chapterId, UserProfile student) {
+        return quizRepository.findByChapterIdAndStatusOrderByPositionAscIdAsc(chapterId, ContentStatus.PUBLISHED).stream()
                 .map(q -> {
                     List<QuizAttempt> attempts = attemptRepository.findByQuizIdAndStudentIdOrderByAttemptNumberAsc(
                             q.getId(), student.getId());
@@ -268,7 +268,7 @@ public class QuizService {
         attempt.setScore(score);
         attempt.setMaxScore(maxScore(attempt.getQuiz()));
         attemptRepository.saveAndFlush(attempt);
-        progressService.refresh(me, attempt.getQuiz().getLesson());
+        progressService.refresh(me, attempt.getQuiz().getChapter().getCurriculum(), null);
         return toResult(attempt, me);
     }
 
@@ -277,7 +277,7 @@ public class QuizService {
         UserProfile me = currentUserService.require();
         QuizAttempt attempt = attemptRepository.findById(attemptId).orElseThrow(() -> new NotFoundException("Attempt", attemptId));
         boolean owner = attempt.getStudent().getId().equals(me.getId());
-        if (!owner && !accessPolicy.canEditLesson(attempt.getQuiz().getLesson(), me)) {
+        if (!owner && !accessPolicy.canEditCurriculum(attempt.getQuiz().getChapter().getCurriculum(), me)) {
             throw new ForbiddenException("Cette tentative ne vous appartient pas");
         }
         if (attempt.getStatus() == AttemptStatus.IN_PROGRESS) {
@@ -368,7 +368,7 @@ public class QuizService {
                     QuestionMapper.options(q, visible));
         }).toList();
         Integer pct = ExerciseService.percent(a.getScore(), a.getMaxScore());
-        return new AttemptResultDto(a.getId(), "QUIZ", quiz.getId(), quiz.getTitle(), quiz.getLesson().getId(),
+        return new AttemptResultDto(a.getId(), "QUIZ", quiz.getId(), quiz.getTitle(), quiz.getChapter().getId(),
                 a.getStudent().getFullName(), a.getAttemptNumber(), a.getStatus(), a.getScore(), a.getMaxScore(), pct,
                 pct == null ? null : pct >= quiz.getPassingScorePct(), a.getStartedAt(), a.getSubmittedAt(), visible, answers);
     }
@@ -376,14 +376,14 @@ public class QuizService {
     static AttemptSummaryDto toSummary(QuizAttempt a) {
         Integer pct = ExerciseService.percent(a.getScore(), a.getMaxScore());
         return new AttemptSummaryDto(a.getId(), "QUIZ", a.getQuiz().getId(), a.getQuiz().getTitle(),
-                a.getQuiz().getLesson().getId(), a.getQuiz().getLesson().getTitle(), a.getAttemptNumber(), a.getStatus(),
+                a.getQuiz().getChapter().getId(), a.getQuiz().getChapter().getTitle(), a.getAttemptNumber(), a.getStatus(),
                 a.getScore(), a.getMaxScore(), pct, pct == null ? null : pct >= a.getQuiz().getPassingScorePct(),
                 a.getSubmittedAt());
     }
 
     private Quiz find(Long id) {
         Quiz q = quizRepository.findById(id).orElseThrow(() -> new NotFoundException("Quiz", id));
-        if (q.getLesson().isDeleted()) {
+        if (q.getChapter().isDeleted()) {
             throw new NotFoundException("Quiz", id);
         }
         return q;
@@ -391,13 +391,13 @@ public class QuizService {
 
     private Quiz findEditable(Long id) {
         Quiz q = find(id);
-        accessPolicy.assertCanEditLesson(q.getLesson(), currentUserService.require());
+        accessPolicy.assertCanEditChapter(q.getChapter(), currentUserService.require());
         return q;
     }
 
     private Quiz findPublishedFor(Long id, UserProfile me) {
         Quiz q = find(id);
-        accessPolicy.assertCanStudyLesson(q.getLesson(), me);
+        accessPolicy.assertCanStudyChapter(q.getChapter(), me);
         if (q.getStatus() != ContentStatus.PUBLISHED) {
             throw new NotFoundException("Quiz", id);
         }
@@ -406,7 +406,7 @@ public class QuizService {
 
     private QuizDto toDto(Quiz q) {
         long attempts = q.getId() == null ? 0 : attemptRepository.countByQuizId(q.getId());
-        return new QuizDto(q.getId(), q.getLesson().getId(), q.getTitle(), q.getDescription(), q.getTimeLimitMinutes(),
+        return new QuizDto(q.getId(), q.getChapter().getId(), q.getTitle(), q.getDescription(), q.getTimeLimitMinutes(),
                 q.getMaxAttempts(), q.getPassingScorePct(), q.getShowAnswers(), q.isShuffleQuestions(), q.getPosition(),
                 q.getStatus(), q.getReviewComment(), attempts > 0, attempts,
                 q.getQuestions().stream().map(QuestionMapper::toDto).toList(), q.getUpdatedAt());

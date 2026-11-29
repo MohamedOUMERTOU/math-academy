@@ -32,6 +32,7 @@ import com.mathacademy.repository.LessonProgressRepository;
 import com.mathacademy.repository.LessonRepository;
 import com.mathacademy.repository.NotificationRepository;
 import com.mathacademy.repository.QuizRepository;
+import com.mathacademy.repository.TeacherAssignmentRepository;
 import com.mathacademy.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -71,6 +72,7 @@ public class DashboardService {
     private final ExerciseRepository exerciseRepository;
     private final QuizRepository quizRepository;
     private final ExamRepository examRepository;
+    private final TeacherAssignmentRepository assignmentRepository;
     private final ExerciseAttemptRepository exerciseAttemptRepository;
 
     @Transactional(readOnly = true)
@@ -127,10 +129,13 @@ public class DashboardService {
         List<AssignedLessonDto> lessons = assignmentService.myLessons();
         int published = (int) lessons.stream().filter(l -> l.publishedVersion() != null).count();
         int empty = (int) lessons.stream().filter(l -> l.publishedVersion() == null && l.workingStatus() == null).count();
+        UserProfile me = currentUserService.require();
+        List<CurriculumSummaryDto> curricula = assignmentRepository.findCurrentByTeacher(me.getId()).stream()
+                .map(a -> CurriculumMapper.toSummary(a.getCurriculum())).toList();
         return new TeacherDashboardDto(lessons.size(), published,
                 countWorking(lessons, ContentStatus.DRAFT), countWorking(lessons, ContentStatus.PENDING),
                 countWorking(lessons, ContentStatus.REJECTED), empty,
-                exerciseService.countAwaitingCorrection(currentUserService.require()), lessons);
+                exerciseService.countAwaitingCorrection(me), curricula, lessons);
     }
 
     @PreAuthorize("hasRole('ADMIN')")

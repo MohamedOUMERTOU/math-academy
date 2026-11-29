@@ -8,14 +8,14 @@ import java.util.List;
 /**
  * How the students did on one quiz or exercise, question by question. Per-question figures use each student's
  * FIRST finished attempt: later attempts benefit from seeing the corrections, so the first one shows what was
- * understood from the lesson.
+ * understood from the chapter.
  */
 public record AssessmentStatsDto(
         String kind,
         Long id,
         String title,
-        Long lessonId,
-        String lessonTitle,
+        Long chapterId,
+        String chapterTitle,
         /** Students with at least one finished attempt. */
         int students,
         /** Finished attempts, all students and tries together. */

@@ -23,7 +23,7 @@ export function AttemptResultPage({ kind }: { kind: 'EXERCISE' | 'QUIZ' }) {
   if (error || !data) return <ErrorState error={error} onRetry={() => refetch()} />;
   return (
     <div className="mx-auto max-w-3xl">
-      <Link to={`/student/lessons/${data.lessonId}`} className={cn(buttonVariants({ variant: 'ghost' }), '-ms-3 mb-4 text-sm')}><ArrowLeft className="size-4 rtl:-scale-x-100" /> {t('attempt.backToLesson')}</Link>
+      <Link to={`/student/chapters/${data.chapterId}?tab=quiz`} className={cn(buttonVariants({ variant: 'ghost' }), '-ms-3 mb-4 text-sm')}><ArrowLeft className="size-4 rtl:-scale-x-100" /> {t('attempt.backToChapter')}</Link>
       <PageHeader
         title={data.itemTitle}
         description={kind === 'QUIZ' ? t('attempt.quizResult') : t('attempt.exerciseCorrection')}

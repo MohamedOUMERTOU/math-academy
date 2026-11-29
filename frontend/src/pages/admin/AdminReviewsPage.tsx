@@ -16,7 +16,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/Toast';
 import { examKindLabel, examSessionLabel, formatBytes, formatDate, questionTypeLabel } from '@/utils/format';
-import type { Exam, Exercise, LessonContent, Quiz, ReviewQueueItem } from '@/types';
+import type { ChapterSeries, ChapterTip, Exam, Exercise, LessonContent, Quiz, ReviewQueueItem } from '@/types';
 import { ExamFileButton } from '@/components/ExamFileButton';
 import { ExamExerciseCard } from '@/components/ExamExerciseCard';
 import { Button } from '@/components/ui/button';
@@ -47,10 +47,10 @@ export function AdminReviewsPage() {
               {data.map((r) => (
                 <tr key={`${r.kind}-${r.id}`}>
                   <td className="px-4 py-3">
-                    <Badge variant={r.kind === 'CONTENT' ? 'blue' : r.kind === 'EXERCISE' ? 'green' : r.kind === 'QUIZ' ? 'violet' : 'amber'}>{t(`reviews.kinds.${r.kind}`)}</Badge>
+                    <Badge variant={r.kind === 'CONTENT' ? 'blue' : r.kind === 'EXERCISE' || r.kind === 'SERIES' ? 'green' : r.kind === 'QUIZ' ? 'violet' : 'amber'}>{t(`reviews.kinds.${r.kind}`)}</Badge>
                     <p className="mt-1 font-medium">{r.title}{r.version != null && <span className="text-slate-500"> · v{r.version}</span>}</p>
                   </td>
-                  <td className="px-4 py-3"><p>{r.kind === 'EXAM' ? t('reviews.exams') : r.lesson.lessonTitle}</p><p className="text-xs text-slate-500">{r.lesson.curriculumTitle}{r.lesson.chapterTitle ? ` · ${r.lesson.chapterTitle}` : ''}</p></td>
+                  <td className="px-4 py-3"><p>{whereLabel(r, t)}</p><p className="text-xs text-slate-500">{r.lesson.curriculumTitle}{r.lesson.semesterNumber ? ` · S${r.lesson.semesterNumber}` : ''}</p></td>
                   <td className="px-4 py-3">{r.authorName}</td>
                   <td className="px-4 py-3 text-slate-500">{formatDate(r.submittedAt)}</td>
                   <td className="px-4 py-3 text-end"><Button variant="outline" className="px-3 py-1.5" onClick={() => setOpen(r)}>{t('reviews.review')}</Button></td>
@@ -72,11 +72,13 @@ function ReviewModal({ item, onClose }: { item: ReviewQueueItem; onClose: () => 
   const queryClient = useQueryClient();
   const detail = useQuery({
     queryKey: ['admin', 'review-detail', item.kind, item.id],
-    queryFn: (): Promise<LessonContent | Exercise | Quiz | Exam> => {
+    queryFn: (): Promise<LessonContent | Exercise | Quiz | Exam | ChapterSeries | ChapterTip> => {
       switch (item.kind) {
         case 'CONTENT': return adminApi.content(item.id);
         case 'EXERCISE': return adminApi.exercise(item.id);
         case 'QUIZ': return adminApi.quiz(item.id);
+        case 'SERIES': return adminApi.series(item.id);
+        case 'TIP': return adminApi.tip(item.id);
         default: return adminApi.exam(item.id);
       }
     },
@@ -92,7 +94,7 @@ function ReviewModal({ item, onClose }: { item: ReviewQueueItem; onClose: () => 
   });
   return (
     <Modal open onClose={onClose} size="lg" title={`${t(`reviews.kinds.${item.kind}`)} : ${item.title}`}
-      description={`${item.lesson.curriculumTitle}${item.kind === 'EXAM' ? '' : ` · ${item.lesson.lessonTitle}`}${t('reviews.by', { name: item.authorName })}`}
+      description={`${item.lesson.curriculumTitle} · ${whereLabel(item, t)}${t('reviews.by', { name: item.authorName })}`}
       footer={<>
         <Button variant="outline" disabled={!comment.trim() || decide.isPending} onClick={() => decide.mutate(false)}>
           <XCircle className="size-4 text-red-600" /> {t('reviews.requestChanges')}
@@ -106,6 +108,10 @@ function ReviewModal({ item, onClose }: { item: ReviewQueueItem; onClose: () => 
       {detail.data && item.kind === 'CONTENT' && <ContentPreview content={detail.data as LessonContent} />}
       {detail.data && (item.kind === 'EXERCISE' || item.kind === 'QUIZ') && <QuestionsPreview item={detail.data as Exercise | Quiz} />}
       {detail.data && item.kind === 'EXAM' && <ExamPreview exam={detail.data as Exam} />}
+      {detail.data && item.kind === 'SERIES' && <SeriesPreview series={detail.data as ChapterSeries} />}
+      {detail.data && item.kind === 'TIP' && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950"><Markdown>{(detail.data as ChapterTip).body}</Markdown></div>
+      )}
       <label className="mt-6 block">
         <span className={labelClasses}>{t('reviews.comment')}</span>
         <Textarea rows={2} dir="auto" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} />
@@ -119,33 +125,15 @@ function ContentPreview({ content }: { content: LessonContent }) {
   return (
     <div className="space-y-4">
       <Markdown>{content.bodyMarkdown}</Markdown>
-      {content.series.length > 0 && (
-        <section className="border-t border-slate-100 pt-3">
-          <p className="mb-2 text-sm font-semibold">{t('tips.series')} ({content.series.length})</p>
-          <ul className="space-y-1 text-sm">
-            {content.series.map((x) => (
-              <li key={x.id} className="flex flex-wrap items-center gap-2"><ResourceIcon type="PDF" className="size-4" /> <span dir="auto" className="font-medium">{x.title}</span>
-                <span className="text-xs text-slate-500">{x.statement?.originalFilename ?? '—'} · {x.solution?.originalFilename ?? t('series.noSolution')}</span>
-                {x.statement && <PdfEye cacheKey={['resource', x.statement.id]} fetchUrl={() => learningApi.accessUrl(x.statement!.id)} title={`${x.title} · ${t('series.statement')}`} className="ms-auto" />}
-                {x.solution && <PdfEye cacheKey={['resource', x.solution.id]} fetchUrl={() => learningApi.accessUrl(x.solution!.id)} title={`${x.title} · ${t('series.solution')}`} />}</li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {content.tips.length > 0 && (
-        <section className="border-t border-slate-100 pt-3">
-          <p className="mb-2 text-sm font-semibold">{t('tips.title')} ({content.tips.length})</p>
-          <ul className="space-y-2">
-            {content.tips.map((tip) => (
-              <li key={tip.id} className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm">
-                <span className="text-xs font-bold text-amber-800">{tip.targetType === 'COURSE' ? t('tips.course')
-                  : tip.targetType === 'SERIES' ? content.series.find((x) => x.id === tip.targetId)?.title ?? t('tips.series')
-                  : tip.targetType === 'EXAM' ? t('tips.exams') : t('tips.online')}</span>
-                <Markdown compact>{tip.body}</Markdown>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {(content.summary || content.mindMap) && (
+        <ul className="space-y-1 border-t border-slate-100 pt-3 text-sm">
+          {[content.summary, content.mindMap].filter((r) => r != null).map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center gap-2"><ResourceIcon type={r.type} className="size-4" />
+              <span className="font-medium">{r.role === 'SUMMARY' ? t('lessonFiles.summary') : t('lessonFiles.mindMap')}</span>
+              <span className="text-xs text-slate-400">{r.originalFilename}</span>
+              <PdfEye cacheKey={['resource', r.id]} fetchUrl={() => learningApi.accessUrl(r.id)} title={r.title} className="ms-auto" /></li>
+          ))}
+        </ul>
       )}
       {content.resources.length > 0 && (
         <ul className="space-y-1 border-t border-slate-100 pt-3 text-sm">
@@ -179,6 +167,31 @@ function QuestionsPreview({ item }: { item: Exercise | Quiz }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Where an item sits: the lesson, the chapter (quizzes, series, tips) or the semester (contrôles). */
+function whereLabel(item: ReviewQueueItem, t: (key: 'reviews.exams') => string): string {
+  if (item.kind === 'EXAM') return t('reviews.exams');
+  if (item.kind === 'CONTENT') return `${item.lesson.chapterTitle} · ${item.lesson.lessonTitle}`;
+  return item.lesson.chapterTitle ?? '';
+}
+
+function SeriesPreview({ series }: { series: ChapterSeries }) {
+  const { t } = useTranslation(['admin', 'common']);
+  return (
+    <dl className="grid gap-3 text-sm sm:grid-cols-2">
+      <div><dt className="text-slate-500">{t('common:series.statement')}</dt>
+        <dd className="flex items-center gap-2 font-medium">{series.statementFilename ?? '—'}
+          {series.statementFilename && <PdfEye cacheKey={['series', series.id, 'statement']} fetchUrl={() => learningApi.seriesUrl(series.id, 'statement')} title={t('common:series.statement')} />}</dd></div>
+      <div><dt className="text-slate-500">{t('common:series.solution')}</dt>
+        <dd className="flex items-center gap-2 font-medium">{series.solutionFilename ?? t('common:series.noSolution')}
+          {series.solutionFilename && <PdfEye cacheKey={['series', series.id, 'solution']} fetchUrl={() => learningApi.seriesUrl(series.id, 'solution')} title={t('common:series.solution')} />}</dd></div>
+      {series.solutionVideoUrl && (
+        <div className="sm:col-span-2"><dt className="text-slate-500">{t('reviews.video')}</dt>
+          <dd><a className="link break-all" href={series.solutionVideoUrl} target="_blank" rel="noopener noreferrer">{series.solutionVideoUrl}</a></dd></div>
+      )}
+    </dl>
   );
 }
 

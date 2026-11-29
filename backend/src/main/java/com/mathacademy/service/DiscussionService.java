@@ -58,7 +58,7 @@ public class DiscussionService {
         q.setAuthor(me);
         q.setBody(body.trim());
         questionRepository.saveAndFlush(q);
-        assignmentRepository.findByLessonIdAndRevokedAtIsNull(lessonId).ifPresent(a ->
+        assignmentRepository.findByCurriculumIdAndRevokedAtIsNull(lesson.getCurriculum().getId()).ifPresent(a ->
                 notificationService.notify(a.getTeacher(), NotificationType.CONTENT, "Nouvelle question",
                         me.getFullName() + " a posé une question sur « " + lesson.getTitle() + " ».", link(lesson)));
         return toDto(q, me, false);

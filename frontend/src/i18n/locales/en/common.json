@@ -165,7 +165,7 @@
     "myResults": "My results",
     "browseCurricula": "Browse programmes",
     "myLessons": "My lessons",
-    "exams": "National exams",
+    "exams": "Exams and tests",
     "corrections": "Grading",
     "overview": "Overview",
     "adminCurricula": "Programmes",
@@ -220,7 +220,8 @@
   },
   "examKinds": {
     "NATIONAL": "National exam",
-    "REGIONAL": "Regional exam"
+    "REGIONAL": "Regional exam",
+    "CONTROL": "Test"
   },
   "examSessions": {
     "NORMAL": "Regular session",
@@ -308,8 +309,6 @@
     "lessons_other": "{{count}} lessons",
     "chapters_one": "{{count}} chapter",
     "chapters_other": "{{count}} chapters",
-    "categories_one": "{{count}} category",
-    "categories_other": "{{count}} categories",
     "questions_one": "{{count}} question",
     "questions_other": "{{count}} questions",
     "students_one": "{{count}} student",
@@ -323,7 +322,19 @@
     "answersToGrade_one": "{{count}} answer to grade, not counted above.",
     "answersToGrade_other": "{{count}} answers to grade, not counted above.",
     "exercises_one": "{{count}} exercise",
-    "exercises_other": "{{count}} exercises"
+    "exercises_other": "{{count}} exercises",
+    "courses_one": "{{count}} course",
+    "courses_other": "{{count}} courses",
+    "quizzes_one": "{{count}} quiz",
+    "quizzes_other": "{{count}} quizzes",
+    "series_one": "{{count}} series",
+    "series_other": "{{count}} series",
+    "tips_one": "{{count}} tip",
+    "tips_other": "{{count}} tips",
+    "controls_one": "{{count}} test",
+    "controls_other": "{{count}} tests",
+    "semesters_one": "{{count}} semester",
+    "semesters_other": "{{count}} semesters"
   },
   "pagination": {
     "label": "Pagination",
@@ -339,7 +350,14 @@
     "preparing": "This programme is being prepared.",
     "noLessons": "No lessons yet.",
     "soon": "Soon",
-    "unavailable": "Not available yet"
+    "unavailable": "Not available yet",
+    "semester": "Semester {{number}}",
+    "coursePart": "Courses",
+    "noChapters": "No chapters yet.",
+    "controls": "Tests (contrôles)",
+    "noControls": "No tests yet",
+    "addControl": "Add a test",
+    "seeControls": "See"
   },
   "exams": {
     "empty": "No exams yet",
@@ -347,7 +365,8 @@
     "subject": "Paper",
     "solution": "Solution",
     "video": "Video solution",
-    "practice": "Practise"
+    "practice": "Practise",
+    "controlBadge": "Test {{number}}"
   },
   "resources": {
     "empty": "No resources for this lesson.",
@@ -409,7 +428,14 @@
     "chooseStream": "— Choose —",
     "price": "Price in MAD (empty = free)",
     "priceHint": "Shown to students. Enrollment still needs your approval.",
-    "featured": "Feature on the home page"
+    "featured": "Feature on the home page",
+    "rules": "Programme rules",
+    "contentApproval": "Content reviewed by an administrator",
+    "contentApprovalOn": "On: the teacher submits, an administrator approves before students see the content.",
+    "contentApprovalOff": "Off: content is published as soon as the teacher submits it.",
+    "openEnrollment": "Enrollment open to all students",
+    "openEnrollmentOn": "On: any student with an account joins in one click and gets access right away.",
+    "openEnrollmentOff": "Off: each enrollment waits for an administrator's approval."
   },
   "stats": {
     "empty": "No student has answered yet",
@@ -469,27 +495,6 @@
     "deleteAnswer": "Delete the answer",
     "deleteMessage": "This message will no longer be visible. This cannot be undone."
   },
-  "tips": {
-    "title": "Tips",
-    "course": "Course",
-    "series": "Exercise series",
-    "exams": "Exam papers",
-    "count": "{{count}} tip(s)",
-    "onCourse": "Tips on this course",
-    "none": "No tips yet.",
-    "new": "New tip",
-    "attachedTo": "About",
-    "body": "Tip",
-    "placeholder": "A short sentence students will remember. Formulas between $…$",
-    "add": "Add the tip",
-    "saved": "Tips saved",
-    "moveUp": "Move up",
-    "moveDown": "Move down",
-    "edit": "Edit the tip",
-    "delete": "Delete the tip",
-    "locked": "This version is under review: withdraw it to change the tips.",
-    "online": "Online exercises"
-  },
   "series": {
     "none": "No series yet.",
     "new": "New series",
@@ -504,7 +509,7 @@
     "saved": "Series saved",
     "edit": "Edit the series",
     "delete": "Delete the series",
-    "deleteMessage": "The series “{{title}}”, its files and its tips will be removed from the draft.",
+    "deleteMessage": "The series “{{title}}” and its files will be deleted.",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "replace": "Replace",
@@ -512,7 +517,8 @@
     "noFile": "No file",
     "noSolution": "no solution",
     "removeSolution": "Remove the solution",
-    "locked": "This version is under review: withdraw it to change the series."
+    "video": "Video solution (link, optional)",
+    "withdraw": "Withdraw from review"
   },
   "pdf": {
     "show": "Show the preview: {{title}}"
@@ -521,5 +527,9 @@
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen",
     "enlarge": "Enlarge"
+  },
+  "lessonFiles": {
+    "summary": "Summary",
+    "mindMap": "Mind map"
   }
 }

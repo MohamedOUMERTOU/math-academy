@@ -14,16 +14,19 @@ import com.mathacademy.dto.ExamSummaryDto;
 import com.mathacademy.entity.Curriculum;
 import com.mathacademy.entity.Chapter;
 import com.mathacademy.entity.Exam;
+import com.mathacademy.entity.Semester;
 import com.mathacademy.entity.ExamExercise;
 import com.mathacademy.entity.ExamSession;
 import com.mathacademy.entity.UserProfile;
 import com.mathacademy.enums.ContentStatus;
+import com.mathacademy.enums.ExamKind;
 import com.mathacademy.enums.ResourceType;
 import com.mathacademy.exception.BusinessException;
 import com.mathacademy.exception.ForbiddenException;
 import com.mathacademy.exception.NotFoundException;
 import com.mathacademy.repository.CurriculumRepository;
 import com.mathacademy.repository.ChapterRepository;
+import com.mathacademy.repository.SemesterRepository;
 import com.mathacademy.repository.ExamRepository;
 import com.mathacademy.repository.ExamSessionRepository;
 import com.mathacademy.repository.TeacherAssignmentRepository;
@@ -65,6 +68,7 @@ public class ExamService {
     private final ExamRepository examRepository;
     private final ExamSessionRepository sessionRepository;
     private final ChapterRepository chapterRepository;
+    private final SemesterRepository semesterRepository;
     private final CurriculumRepository curriculumRepository;
     private final TeacherAssignmentRepository assignmentRepository;
     private final UserProfileRepository userProfileRepository;
@@ -78,9 +82,22 @@ public class ExamService {
 
     // ------------------------------------------------------------------ public
 
+    /** Published national / regional exams of a curriculum (contrôles are listed with their semester). */
     @Transactional(readOnly = true)
     public List<ExamSummaryDto> published(Long curriculumId) {
         return examRepository.findByCurriculumIdAndStatusOrderByYearDescSessionAsc(curriculumId, ContentStatus.PUBLISHED)
+                .stream().filter(e -> e.getKind() != ExamKind.CONTROL).map(ExamService::toSummary).toList();
+    }
+
+    /** Published contrôles of a semester, newest first. Students need an ACTIVE / COMPLETED enrollment. */
+    @Transactional(readOnly = true)
+    public List<ExamSummaryDto> semesterControls(Long semesterId) {
+        UserProfile me = currentUserService.require();
+        Semester semester = semesterRepository.findById(semesterId)
+                .filter(x -> !x.getCurriculum().isDeleted())
+                .orElseThrow(() -> new NotFoundException("Semester", semesterId));
+        accessPolicy.assertCanStudyCurriculum(semester.getCurriculum(), me);
+        return examRepository.findBySemesterIdAndStatusOrderByYearDescControlNumberAsc(semesterId, ContentStatus.PUBLISHED)
                 .stream().map(ExamService::toSummary).toList();
     }
 
@@ -172,7 +189,7 @@ public class ExamService {
                 .orElseThrow(() -> new NotFoundException("Curriculum", curriculumId));
         assertCanEdit(curriculum, currentUserService.require());
         return chapterRepository.findByCurriculum(curriculumId).stream()
-                .map(c -> new ChapterRefDto(c.getId(), c.getTitle(), c.getCategory().getName())).toList();
+                .map(c -> new ChapterRefDto(c.getId(), c.getTitle(), c.getSemester().getNumber())).toList();
     }
 
     /** Replaces the exercises of the paper. Like any other change, a published exam goes back to DRAFT. */
@@ -476,18 +493,30 @@ public class ExamService {
         exam.setDurationMinutes(r.durationMinutes());
         exam.setKind(r.kind());
         exam.setYear(r.year());
-        exam.setSession(r.session());
+        if (r.kind() == ExamKind.CONTROL) {
+            if (r.semesterNumber() == null || r.controlNumber() == null) {
+                throw BusinessException.badRequest("Choisissez le semestre et le numéro du contrôle");
+            }
+            exam.setSemester(semesterRepository.findByCurriculumIdAndNumber(exam.getCurriculum().getId(), r.semesterNumber())
+                    .orElseThrow(() -> BusinessException.badRequest("Ce semestre n'existe pas")));
+            exam.setControlNumber(r.controlNumber());
+            exam.setSession(com.mathacademy.enums.ExamSession.NORMAL);
+        } else {
+            exam.setSemester(null);
+            exam.setControlNumber(null);
+            exam.setSession(r.session());
+        }
         exam.setCustomTitle(StringUtils.hasText(r.title()) ? r.title().trim() : null);
         exam.setSolutionVideoUrl(StringUtils.hasText(r.solutionVideoUrl()) ? r.solutionVideoUrl().trim() : null);
     }
 
     private boolean canEdit(Curriculum curriculum, UserProfile me) {
-        return currentUserService.isAdmin() || assignmentRepository.teachesInCurriculum(me.getId(), curriculum.getId());
+        return accessPolicy.canEditCurriculum(curriculum, me);
     }
 
     private void assertCanEdit(Curriculum curriculum, UserProfile me) {
         if (!canEdit(curriculum, me)) {
-            throw new ForbiddenException("Vous ne pouvez gérer les examens que des programmes où vous enseignez");
+            throw new ForbiddenException("Vous ne pouvez gérer les examens et contrôles que des programmes où vous enseignez");
         }
     }
 
@@ -509,7 +538,9 @@ public class ExamService {
     }
 
     private static ExamDto toDto(Exam e) {
-        return new ExamDto(e.getId(), e.getCurriculum().getId(), e.getCurriculum().getTitle(), e.getKind(), e.getYear(),
+        return new ExamDto(e.getId(), e.getCurriculum().getId(), e.getCurriculum().getTitle(), e.getKind(),
+                e.getSemester() == null ? null : e.getSemester().getId(),
+                e.getSemester() == null ? null : e.getSemester().getNumber(), e.getControlNumber(), e.getYear(),
                 e.getSession(), e.getTitle(), e.getCustomTitle(), e.getSubjectFilename(), e.getSubjectSizeBytes(),
                 e.getSolutionFilename(), e.getSolutionSizeBytes(), e.getSolutionVideoUrl(), e.getStatus(), e.getReviewComment(),
                 e.getAuthor().getFullName(), e.getUpdatedAt(), e.getDurationMinutes(),
@@ -518,7 +549,8 @@ public class ExamService {
     }
 
     private static ExamSummaryDto toSummary(Exam e) {
-        return new ExamSummaryDto(e.getId(), e.getKind(), e.getYear(), e.getSession(), e.getTitle(), e.getSubjectKey() != null,
+        return new ExamSummaryDto(e.getId(), e.getKind(), e.getSemester() == null ? null : e.getSemester().getNumber(),
+                e.getControlNumber(), e.getYear(), e.getSession(), e.getTitle(), e.getSubjectKey() != null,
                 e.getSolutionKey() != null, e.getSolutionVideoUrl() != null, e.getSubjectSizeBytes(), e.getSolutionSizeBytes(),
                 e.getDurationMinutes(), e.getExercises().size());
     }

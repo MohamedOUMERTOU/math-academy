@@ -42,7 +42,7 @@ export function CorrectionsPage() {
                 {data.content.map((c) => (
                   <tr key={c.attemptId}>
                     <td className="px-4 py-3 font-medium">{c.studentName}</td>
-                    <td className="px-4 py-3"><p>{c.exerciseTitle}</p><p className="text-xs text-slate-500">{c.lesson.lessonTitle}</p></td>
+                    <td className="px-4 py-3"><p>{c.exerciseTitle}</p><p className="text-xs text-slate-500">{c.chapter.chapterTitle}</p></td>
                     <td className="px-4 py-3">{c.answersToCorrect}</td>
                     <td className="px-4 py-3 text-slate-500">{formatDate(c.submittedAt)}</td>
                     <td className="px-4 py-3 text-end"><Link to={`/teacher/corrections/${c.attemptId}`} className={cn(buttonVariants({ variant: 'outline' }), 'px-3 py-1.5')}>{t('corrections.grade')}</Link></td>

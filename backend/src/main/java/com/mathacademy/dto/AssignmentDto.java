@@ -2,5 +2,5 @@ package com.mathacademy.dto;
 
 import java.time.Instant;
 
-public record AssignmentDto(Long lessonId, TeacherSummaryDto teacher, Instant assignedAt) {
+public record AssignmentDto(Long curriculumId, TeacherSummaryDto teacher, Instant assignedAt) {
 }

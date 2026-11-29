@@ -41,11 +41,11 @@ import java.util.stream.Collectors;
 /**
  * Lesson and curriculum progress, based on mastery rather than on reading.
  * <p>
- * A lesson is <b>mastered</b> when every published quiz of the lesson has a finished attempt at or above its
- * passing score and every published exercise has a graded attempt at or above {@link #EXERCISE_PASS_PCT}. A lesson
- * without any published quiz or exercise is mastered when the student marks it as read. Curriculum progress counts
+ * A lesson is <b>mastered</b> when the student marked it as read and, in its chapter, every published quiz has a
+ * finished attempt at or above its passing score and every published exercise has a graded attempt at or above
+ * {@link #EXERCISE_PASS_PCT}. Curriculum progress counts
  * mastered lessons among the lessons a student can currently study; it is computed, not stored, so publishing a new
- * quiz on a lesson immediately asks students to pass it.
+ * quiz on a chapter immediately asks students to pass it.
  */
 @Service
 @RequiredArgsConstructor
@@ -70,14 +70,14 @@ public class ProgressService {
                                      Lesson nextLesson, Map<Long, LessonState> states) {
     }
 
-    /** One lesson for one student: read or not, and how many of its quizzes / exercises are passed. */
+    /** One lesson for one student: read or not, and how many of its chapter's quizzes / exercises are passed. */
     public record LessonCheck(boolean read, boolean started, int assessments, int passed) {
         public boolean mastered() {
-            return assessments == 0 ? read : passed >= assessments;
+            return read && passed >= assessments;
         }
 
         public LessonState state() {
-            return mastered() ? LessonState.MASTERED : started || passed > 0 ? LessonState.IN_PROGRESS : LessonState.NOT_STARTED;
+            return mastered() ? LessonState.MASTERED : started || read ? LessonState.IN_PROGRESS : LessonState.NOT_STARTED;
         }
     }
 
@@ -140,7 +140,12 @@ public class ProgressService {
      */
     @Transactional
     public ProgressDto refresh(UserProfile student, Lesson lesson) {
-        Curriculum curriculum = lesson.getCurriculum();
+        return refresh(student, lesson.getCurriculum(), lesson.getId());
+    }
+
+    /** Same, after a quiz or an exercise of the curriculum ({@code lessonId} null: no lesson to report on). */
+    @Transactional
+    public ProgressDto refresh(UserProfile student, Curriculum curriculum, Long lessonId) {
         CurriculumProgress cp = compute(student.getId(), curriculum.getId());
         boolean curriculumCompleted = false;
         if (cp.totalLessons() > 0 && cp.completedLessons() >= cp.totalLessons()) {
@@ -155,7 +160,7 @@ public class ProgressService {
                         "/student/curricula/" + curriculum.getId());
             }
         }
-        LessonState state = cp.states().getOrDefault(lesson.getId(), LessonState.NOT_STARTED);
+        LessonState state = lessonId == null ? LessonState.NOT_STARTED : cp.states().getOrDefault(lessonId, LessonState.NOT_STARTED);
         return new ProgressDto(curriculum.getId(), cp.completedLessons(), cp.totalLessons(), cp.percent(),
                 curriculumCompleted, state == LessonState.MASTERED);
     }
@@ -166,8 +171,13 @@ public class ProgressService {
         Set<Long> opened = new HashSet<>(progressRepository.findLessonIds(studentId, ProgressStatus.IN_PROGRESS, ids));
         opened.addAll(read);
 
-        List<Quiz> quizzes = quizRepository.findByLessonIdInAndStatus(ids, ContentStatus.PUBLISHED);
-        List<Exercise> exercises = exerciseRepository.findByLessonIdInAndStatus(ids, ContentStatus.PUBLISHED);
+        Map<Long, Long> chapterOf = new HashMap<>();
+        for (Lesson l : lessons) {
+            chapterOf.put(l.getId(), l.getChapter().getId());
+        }
+        List<Long> chapterIds = chapterOf.values().stream().distinct().toList();
+        List<Quiz> quizzes = quizRepository.findByChapterIdInAndStatus(chapterIds, ContentStatus.PUBLISHED);
+        List<Exercise> exercises = exerciseRepository.findByChapterIdInAndStatus(chapterIds, ContentStatus.PUBLISHED);
         Set<Long> passedQuizzes = quizzes.isEmpty() ? Set.of() : quizAttemptRepository
                 .findByStudentIdAndQuizIdInAndStatusIn(studentId, quizzes.stream().map(Quiz::getId).toList(), FINISHED_QUIZ)
                 .stream().filter(ProgressService::passed).map(a -> a.getQuiz().getId()).collect(Collectors.toSet());
@@ -179,23 +189,24 @@ public class ProgressService {
         Map<Long, Long> required = new HashMap<>();
         Map<Long, Long> passed = new HashMap<>();
         for (Quiz q : quizzes) {
-            Long lessonId = q.getLesson().getId();
-            required.merge(lessonId, 1L, Long::sum);
+            Long chapterId = q.getChapter().getId();
+            required.merge(chapterId, 1L, Long::sum);
             if (passedQuizzes.contains(q.getId())) {
-                passed.merge(lessonId, 1L, Long::sum);
+                passed.merge(chapterId, 1L, Long::sum);
             }
         }
         for (Exercise e : exercises) {
-            Long lessonId = e.getLesson().getId();
-            required.merge(lessonId, 1L, Long::sum);
+            Long chapterId = e.getChapter().getId();
+            required.merge(chapterId, 1L, Long::sum);
             if (passedExercises.contains(e.getId())) {
-                passed.merge(lessonId, 1L, Long::sum);
+                passed.merge(chapterId, 1L, Long::sum);
             }
         }
         Map<Long, LessonCheck> result = new LinkedHashMap<>();
         for (Long id : ids) {
-            result.put(id, new LessonCheck(read.contains(id), opened.contains(id),
-                    required.getOrDefault(id, 0L).intValue(), passed.getOrDefault(id, 0L).intValue()));
+            Long chapterId = chapterOf.get(id);
+            result.put(id, new LessonCheck(read.contains(id), opened.contains(id) || passed.containsKey(chapterId),
+                    required.getOrDefault(chapterId, 0L).intValue(), passed.getOrDefault(chapterId, 0L).intValue()));
         }
         return result;
     }

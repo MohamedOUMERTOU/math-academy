@@ -2,11 +2,11 @@ package com.mathacademy.dto;
 
 import java.util.List;
 
-public record CategoryNodeDto(
+public record CourseNodeDto(
         Long id,
-        String name,
+        String title,
         String description,
         int position,
         boolean active,
-        List<ChapterNodeDto> chapters) {
+        List<LessonNodeDto> lessons) {
 }

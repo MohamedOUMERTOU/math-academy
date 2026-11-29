@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FileText, FileUp, ListOrdered, MessageSquareWarning, Pencil, Plus, Send, Trash2, Undo2 } from 'lucide-react';
@@ -31,7 +32,13 @@ const THIS_YEAR = new Date().getFullYear();
 export function TeacherExamsPage() {
   const exams = useTeacherExams();
   const curricula = useTeacherCurricula();
-  const [editing, setEditing] = useState<Exam | 'new' | null>(null);
+  // a link "Ajouter un contrôle" from a semester opens the form for that programme and semester
+  const [params, setParams] = useSearchParams();
+  const preset = params.get('new') === 'control'
+    ? { curriculumId: Number(params.get('curriculum')), semesterNumber: Number(params.get('semester')) || 1 }
+    : null;
+  const [editing, setEditing] = useState<Exam | 'new' | null>(preset ? 'new' : null);
+  const closeEditor = () => { setEditing(null); if (preset) setParams({}, { replace: true }); };
   const [toDelete, setToDelete] = useState<Exam | null>(null);
   const [exercisesOf, setExercisesOf] = useState<Exam | null>(null);
   const toast = useToast();
@@ -85,8 +92,12 @@ export function TeacherExamsPage() {
           {list.map((exam) => (
             <li key={exam.id} className={cn(cardClasses, 'p-5')}>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={exam.kind === 'NATIONAL' ? 'blue' : 'violet'}>{examKindLabel(exam.kind)}</Badge>
-                <Badge variant={exam.session === 'NORMAL' ? 'green' : 'amber'}>{examSessionLabel(exam.session)}</Badge>
+                <Badge variant={exam.kind === 'NATIONAL' ? 'blue' : 'violet'}>
+                  {exam.kind === 'CONTROL' ? t('common:exams.controlBadge', { number: exam.controlNumber }) : examKindLabel(exam.kind)}
+                </Badge>
+                {exam.kind === 'CONTROL'
+                  ? <Badge variant="green">{t('common:outline.semester', { number: exam.semesterNumber })}</Badge>
+                  : <Badge variant={exam.session === 'NORMAL' ? 'green' : 'amber'}>{examSessionLabel(exam.session)}</Badge>}
                 <ContentStatusBadge status={exam.status} />
               </div>
               <p className="mt-2 text-lg font-semibold">{exam.title}</p>
@@ -129,8 +140,9 @@ export function TeacherExamsPage() {
       )}
 
       {editing && (
-        <ExamModal exam={editing === 'new' ? null : editing} curricula={curricula.data ?? []} onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); refresh(); }} />
+        <ExamModal exam={editing === 'new' ? null : editing} curricula={curricula.data ?? []} onClose={closeEditor}
+          preset={editing === 'new' ? preset : null}
+          onSaved={() => { closeEditor(); refresh(); }} />
       )}
       {exercisesOf && (
         <ExercisesModal exam={exercisesOf} onClose={() => setExercisesOf(null)}
@@ -173,16 +185,20 @@ function FileSlot({ label, filename, size, locked, onFile, open }: {
   );
 }
 
-function ExamModal({ exam, curricula, onClose, onSaved }: {
+function ExamModal({ exam, curricula, preset, onClose, onSaved }: {
+  /** New contrôle of a given programme and semester. */
+  preset?: { curriculumId: number; semesterNumber: number } | null;
   exam: Exam | null;
   curricula: CurriculumRef[];
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [curriculumId, setCurriculumId] = useState<number>(exam?.curriculumId ?? curricula[0]?.id ?? 0);
+  const [curriculumId, setCurriculumId] = useState<number>(exam?.curriculumId ?? preset?.curriculumId ?? curricula[0]?.id ?? 0);
   const { t } = useTranslation(['teacher', 'common']);
   const [form, setForm] = useState<ExamRequest>({
-    kind: exam?.kind ?? 'NATIONAL',
+    kind: exam?.kind ?? (preset ? 'CONTROL' : 'NATIONAL'),
+    semesterNumber: exam?.semesterNumber ?? preset?.semesterNumber ?? 1,
+    controlNumber: exam?.controlNumber ?? 1,
     year: exam?.year ?? THIS_YEAR - 1,
     session: exam?.session ?? 'NORMAL',
     title: exam?.customTitle ?? '',
@@ -214,12 +230,24 @@ function ExamModal({ exam, curricula, onClose, onSaved }: {
         )}
         <div className="grid gap-4 sm:grid-cols-3">
           <SelectField label={t('common:labels.type')} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as ExamKind })}>
+            <option value="CONTROL">{t('exams.control')}</option>
             <option value="NATIONAL">{t('exams.national')}</option><option value="REGIONAL">{t('exams.regional')}</option>
           </SelectField>
           <TextField label={t('common:labels.year')} type="number" min={1990} max={2100} value={form.year} onChange={(e) => setForm({ ...form, year: Number(e.target.value) })} />
-          <SelectField label={t('common:labels.session')} value={form.session} onChange={(e) => setForm({ ...form, session: e.target.value as ExamSession })}>
-            <option value="NORMAL">{t('exams.normal')}</option><option value="MAKEUP">{t('exams.makeup')}</option>
-          </SelectField>
+          {form.kind === 'CONTROL' ? (
+            <div className="grid grid-cols-2 gap-2">
+              <SelectField label={t('exams.semester')} value={form.semesterNumber ?? 1} onChange={(e) => setForm({ ...form, semesterNumber: Number(e.target.value) })}>
+                <option value={1}>S1</option><option value={2}>S2</option>
+              </SelectField>
+              <SelectField label={t('exams.controlNumber')} value={form.controlNumber ?? 1} onChange={(e) => setForm({ ...form, controlNumber: Number(e.target.value) })}>
+                <option value={1}>1</option><option value={2}>2</option>
+              </SelectField>
+            </div>
+          ) : (
+            <SelectField label={t('common:labels.session')} value={form.session} onChange={(e) => setForm({ ...form, session: e.target.value as ExamSession })}>
+              <option value="NORMAL">{t('exams.normal')}</option><option value="MAKEUP">{t('exams.makeup')}</option>
+            </SelectField>
+          )}
         </div>
         <TextField label={t('exams.titleOptional')} placeholder={t('exams.titlePlaceholder')}
           value={form.title ?? ''} onChange={(e) => setForm({ ...form, title: e.target.value })} />
@@ -232,11 +260,11 @@ function ExamModal({ exam, curricula, onClose, onSaved }: {
           <p className="mb-2 text-xs text-slate-500">{t('exams.chaptersHint')}</p>
           {(chapters.data ?? []).length === 0 ? <p className="text-sm text-slate-500">{t('exams.noChapters')}</p> : (
             <div className="max-h-56 space-y-3 overflow-y-auto rounded-xl border border-slate-200 p-3">
-              {[...new Set((chapters.data ?? []).map((c) => c.categoryName))].map((category) => (
-                <div key={category}>
-                  <p dir="auto" className="text-xs font-bold tracking-wide text-brand-700 uppercase">{category}</p>
+              {[...new Set((chapters.data ?? []).map((c) => c.semesterNumber))].map((semester) => (
+                <div key={semester}>
+                  <p className="text-xs font-bold tracking-wide text-brand-700 uppercase">{t('common:outline.semester', { number: semester })}</p>
                   <ul className="mt-1 grid gap-1 sm:grid-cols-2">
-                    {(chapters.data ?? []).filter((c) => c.categoryName === category).map((c) => (
+                    {(chapters.data ?? []).filter((c) => c.semesterNumber === semester).map((c) => (
                       <li key={c.id}>
                         <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm hover:bg-slate-50">
                           <input type="checkbox" className="size-4 accent-brand-600" checked={form.chapterIds?.includes(c.id) ?? false} onChange={() => toggleChapter(c.id)} />
@@ -290,7 +318,7 @@ function ExercisesModal({ exam, onClose, onSaved }: { exam: Exam; onClose: () =>
             <SelectField label={t('common:labels.chapter')} value={x.chapterId ?? ''}
               onChange={(e) => update(i, { chapterId: e.target.value === '' ? null : Number(e.target.value) })}>
               <option value="">{t('exams.noChapter')}</option>
-              {(chapters.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.categoryName} — {c.title}</option>)}
+              {(chapters.data ?? []).map((c) => <option key={c.id} value={c.id}>S{c.semesterNumber} — {c.title}</option>)}
             </SelectField>
             <TextAreaField label={t('exams.statement')} rows={3} dir="auto" className="font-mono" placeholder={t('exams.statementPlaceholder')}
               value={x.statement ?? ''} onChange={(e) => update(i, { statement: e.target.value })} />

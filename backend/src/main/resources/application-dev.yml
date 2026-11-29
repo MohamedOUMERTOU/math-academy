@@ -6,6 +6,8 @@ spring:
     locations: classpath:db/migration,classpath:db/devdata
     # Schema migrations numbered below the demo data (V3, V4…) must still apply to an existing dev database
     out-of-order: true
+    # V100 (demo data of the old structure) was replaced by V101: an existing dev database may still list it
+    ignore-migration-patterns: "*:missing"
 
 springdoc:
   api-docs:

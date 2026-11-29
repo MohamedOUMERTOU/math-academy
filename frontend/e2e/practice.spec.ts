@@ -49,7 +49,7 @@ test.describe('entraînement aux examens et questions', () => {
 
       // ---- teacher: a new exam with its duration, paper and exercises
       await teacher.page.goto('/teacher/exams');
-      await expect(teacher.page.getByRole('heading', { level: 1, name: 'Examens nationaux' })).toBeVisible();
+      await expect(teacher.page.getByRole('heading', { level: 1, name: 'Examens et contrôles' })).toBeVisible();
       teacherToken = await bearer(teacher.page);
       // left over from an interrupted run
       const stale = await teacher.page.request.get('/api/teacher/exams', { headers: { Authorization: teacherToken } });

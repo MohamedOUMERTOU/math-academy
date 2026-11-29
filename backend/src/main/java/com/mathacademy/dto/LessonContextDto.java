@@ -7,6 +7,8 @@ public record LessonContextDto(
         String lessonSummary,
         Long courseId,
         String courseTitle,
+        Long moduleId,
+        String moduleTitle,
         Long chapterId,
         String chapterTitle,
         Long semesterId,

@@ -334,7 +334,9 @@
     "controls_one": "{{count}} contrôle",
     "controls_other": "{{count}} contrôles",
     "semesters_one": "{{count}} semestre",
-    "semesters_other": "{{count}} semestres"
+    "semesters_other": "{{count}} semestres",
+    "modules_one": "{{count}} module",
+    "modules_other": "{{count}} modules"
   },
   "pagination": {
     "label": "Pagination",
@@ -352,12 +354,12 @@
     "soon": "Bientôt",
     "unavailable": "Pas encore disponible",
     "semester": "Semestre {{number}}",
-    "coursePart": "Cours",
     "noChapters": "Aucun chapitre pour le moment.",
     "controls": "Contrôles",
     "noControls": "Aucun contrôle pour le moment",
     "addControl": "Ajouter un contrôle",
-    "seeControls": "Voir"
+    "seeControls": "Voir",
+    "noModules": "Aucun module pour le moment."
   },
   "exams": {
     "empty": "Aucun examen pour le moment",

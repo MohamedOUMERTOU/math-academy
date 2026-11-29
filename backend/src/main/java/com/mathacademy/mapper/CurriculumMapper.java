@@ -21,8 +21,8 @@ public final class CurriculumMapper {
         int chapters = 0;
         int lessons = 0;
         for (Semester semester : c.getSemesters()) {
-            chapters += semester.getChapters().size();
-            for (Chapter chapter : semester.getChapters()) {
+            chapters += semester.chapters().size();
+            for (Chapter chapter : semester.chapters()) {
                 for (Course course : chapter.getCourses()) {
                     lessons += course.getLessons().size();
                 }

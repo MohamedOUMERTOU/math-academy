@@ -125,7 +125,7 @@ class AcademyFlowIntegrationTest {
                 .andExpect(jsonPath("$.status").value("DRAFT"))
                 .andExpect(jsonPath("$.slug").value("trigonometry"))).get("id").asLong();
         long semesterId = semesterId(curriculumId, 1);
-        long chapterId = body(postJson("/api/admin/semesters/{id}/chapters", admin, "{\"title\":\"Measuring angles\"}", semesterId)
+        long chapterId = body(postJson("/api/admin/modules/{id}/chapters", admin, "{\"title\":\"Measuring angles\"}", moduleId(semesterId))
                 .andExpect(status().isCreated())).get("id").asLong();
         long courseId = courseId(chapterId);
         long lesson1 = body(postJson("/api/admin/courses/{id}/lessons", admin, lessonJson("Degrees and radians"), courseId)
@@ -142,7 +142,7 @@ class AcademyFlowIntegrationTest {
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/admin/curricula/{id}", curriculumId).with(admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.semesters[0].chapters[0].courses[0].lessons[0].id").value(lesson2));
+                .andExpect(jsonPath("$.semesters[0].modules[0].chapters[0].courses[0].lessons[0].id").value(lesson2));
         putJson("/api/admin/courses/{id}/lessons/order", admin, "{\"ids\":[" + lesson1 + "]}", courseId)
                 .andExpect(status().isBadRequest());
         putJson("/api/admin/courses/{id}/lessons/order", admin, "{\"ids\":[" + lesson1 + "," + lesson2 + "]}", courseId)
@@ -186,7 +186,7 @@ class AcademyFlowIntegrationTest {
                 .andExpect(status().isOk());
         mvc.perform(get("/api/public/curricula/{id}", curriculumId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.semesters[0].chapters[0].courses[0].lessons.length()").value(2));
+                .andExpect(jsonPath("$.semesters[0].modules[0].chapters[0].courses[0].lessons.length()").value(2));
         long enrollmentId = body(postJson("/api/enrollments", student, "{\"curriculumId\":" + curriculumId + "}")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"))).get("id").asLong();
@@ -292,7 +292,7 @@ class AcademyFlowIntegrationTest {
         long curriculumId = body(postJson("/api/admin/curricula", admin, curriculumJson("Functions " + UUID.randomUUID())))
                 .get("id").asLong();
         long semesterId = semesterId(curriculumId, 1);
-        long chapterId = body(postJson("/api/admin/semesters/{id}/chapters", admin, "{\"title\":\"Polynomials\"}", semesterId))
+        long chapterId = body(postJson("/api/admin/modules/{id}/chapters", admin, "{\"title\":\"Polynomials\"}", moduleId(semesterId)))
                 .get("id").asLong();
         long courseId = courseId(chapterId);
         long lessonId = body(postJson("/api/admin/courses/{id}/lessons", admin, lessonJson("Expanding"), courseId))
@@ -368,7 +368,7 @@ class AcademyFlowIntegrationTest {
         // graded at 5/5 → the lesson (its only one) is mastered and the curriculum completed
         mvc.perform(get("/api/learning/curricula/{id}", curriculumId).with(student))
                 .andExpect(jsonPath("$.progressPercent").value(100))
-                .andExpect(jsonPath("$.outline.semesters[0].chapters[0].courses[0].lessons[0].state").value("MASTERED"));
+                .andExpect(jsonPath("$.outline.semesters[0].modules[0].chapters[0].courses[0].lessons[0].state").value("MASTERED"));
 
         // ---- quiz: no TEXT allowed, one attempt, answers hidden until the last attempt
         postJson("/api/teacher/chapters/{id}/quizzes", teacher, quizJson("TEXT", 1), chapterId).andExpect(status().isBadRequest());
@@ -464,7 +464,7 @@ class AcademyFlowIntegrationTest {
                 {"title":"Wrong","description":"x","level":"COMMON_CORE","stream":"SCIENCES_ECONOMIQUES"}
                 """).andExpect(status().isBadRequest());
         long semesterId = semesterId(curriculumId, 1);
-        long chapterId = body(postJson("/api/admin/semesters/{id}/chapters", admin, "{\"title\":\"Limites\"}", semesterId))
+        long chapterId = body(postJson("/api/admin/modules/{id}/chapters", admin, "{\"title\":\"Limites\"}", moduleId(semesterId)))
                 .get("id").asLong();
         long courseId = courseId(chapterId);
         long lessonId = body(postJson("/api/admin/courses/{id}/lessons", admin, lessonJson("Limites usuelles"), courseId))
@@ -588,7 +588,7 @@ class AcademyFlowIntegrationTest {
         long curriculumId = body(postJson("/api/admin/curricula", admin, curriculumJson("Signs " + UUID.randomUUID())))
                 .get("id").asLong();
         long semesterId = semesterId(curriculumId, 1);
-        long chapterId = body(postJson("/api/admin/semesters/{id}/chapters", admin, "{\"title\":\"Sums\"}", semesterId))
+        long chapterId = body(postJson("/api/admin/modules/{id}/chapters", admin, "{\"title\":\"Sums\"}", moduleId(semesterId)))
                 .get("id").asLong();
         long courseId = courseId(chapterId);
         long lessonId = body(postJson("/api/admin/courses/{id}/lessons", admin, lessonJson("Adding"), courseId))
@@ -689,9 +689,11 @@ class AcademyFlowIntegrationTest {
                 .get("id").asLong();
         long semester1 = semesterId(curriculumId, 1);
         long semester2 = semesterId(curriculumId, 2);
-        long chapterId = body(postJson("/api/admin/semesters/{id}/chapters", admin, "{\"title\":\"Derivatives\"}", semester1)
+        long module1 = moduleId(semester1);
+        long module2 = moduleId(semester2);
+        long chapterId = body(postJson("/api/admin/modules/{id}/chapters", admin, "{\"title\":\"Derivatives\"}", module1)
                 .andExpect(status().isCreated())).get("id").asLong();
-        long otherChapterId = body(postJson("/api/admin/semesters/{id}/chapters", admin, "{\"title\":\"Integrals\"}", semester2)
+        long otherChapterId = body(postJson("/api/admin/modules/{id}/chapters", admin, "{\"title\":\"Integrals\"}", module2)
                 .andExpect(status().isCreated())).get("id").asLong();
         postJson("/api/admin/chapters/{id}/courses", teacher, "{\"title\":\"Hack\"}", chapterId).andExpect(status().isForbidden());
         long courseId = courseId(chapterId);
@@ -803,8 +805,8 @@ class AcademyFlowIntegrationTest {
                 .andExpect(jsonPath("$.courses[0].lessons.length()").value(2));
         mvc.perform(get("/api/learning/chapters/{id}", chapterId).with(outsider)).andExpect(status().isForbidden());
         mvc.perform(get("/api/public/curricula/{id}", curriculumId))
-                .andExpect(jsonPath("$.semesters[0].chapters[0].tips").value(1))
-                .andExpect(jsonPath("$.semesters[0].chapters[0].series").value(0));
+                .andExpect(jsonPath("$.semesters[0].modules[0].chapters[0].tips").value(1))
+                .andExpect(jsonPath("$.semesters[0].modules[0].chapters[0].series").value(0));
         mvc.perform(get("/api/teacher/chapters/{id}", chapterId).with(teacher))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lessons.length()").value(2))
@@ -837,12 +839,12 @@ class AcademyFlowIntegrationTest {
                 .andExpect(jsonPath("$.semesters[1].number").value(2));
 
         // ---- the admin moves a chapter to the other semester
-        putJson("/api/admin/chapters/{id}/semester/{n}", teacher, "", chapterId, 2).andExpect(status().isForbidden());
-        putJson("/api/admin/chapters/{id}/semester/{n}", admin, "", chapterId, 2).andExpect(status().isNoContent());
+        putJson("/api/admin/chapters/{id}/module/{m}", teacher, "", chapterId, module2).andExpect(status().isForbidden());
+        putJson("/api/admin/chapters/{id}/module/{m}", admin, "", chapterId, module2).andExpect(status().isNoContent());
         mvc.perform(get("/api/admin/curricula/{id}", curriculumId).with(admin))
-                .andExpect(jsonPath("$.semesters[0].chapters.length()").value(0))
-                .andExpect(jsonPath("$.semesters[1].chapters.length()").value(2))
-                .andExpect(jsonPath("$.semesters[1].chapters[1].id").value(chapterId))
+                .andExpect(jsonPath("$.semesters[0].modules[0].chapters.length()").value(0))
+                .andExpect(jsonPath("$.semesters[1].modules[0].chapters.length()").value(2))
+                .andExpect(jsonPath("$.semesters[1].modules[0].chapters[1].id").value(chapterId))
                 .andExpect(jsonPath("$.teacher.id").value(teacherId));
     }
 
@@ -854,7 +856,7 @@ class AcademyFlowIntegrationTest {
         long curriculumId = body(postJson("/api/admin/curricula", admin, json)
                 .andExpect(jsonPath("$.openEnrollment").value(true))
                 .andExpect(jsonPath("$.contentApprovalRequired").value(true))).get("id").asLong();
-        long chapterId = body(postJson("/api/admin/semesters/{id}/chapters", admin, "{\"title\":\"Free\"}", semesterId(curriculumId, 1)))
+        long chapterId = body(postJson("/api/admin/modules/{id}/chapters", admin, "{\"title\":\"Free\"}", moduleId(semesterId(curriculumId, 1))))
                 .get("id").asLong();
         body(postJson("/api/admin/courses/{id}/lessons", admin, lessonJson("Open lesson"), courseId(chapterId)));
         patchJson("/api/admin/curricula/{id}/status", admin, "{\"status\":\"PUBLISHED\"}", curriculumId).andExpect(status().isOk());
@@ -912,6 +914,12 @@ class AcademyFlowIntegrationTest {
         JsonNode tree = body(mvc.perform(get("/api/admin/curricula/{id}", curriculumId).with(admin)).andExpect(status().isOk()));
         assertThat(tree.get("semesters").size()).isEqualTo(2);
         return tree.get("semesters").get(number - 1).get("id").asLong();
+    }
+
+    /** Creates a module in the semester. */
+    private long moduleId(long semesterId) throws Exception {
+        return body(postJson("/api/admin/semesters/{id}/modules", admin, "{\"title\":\"Module\"}", semesterId)
+                .andExpect(status().isCreated())).get("id").asLong();
     }
 
     /** Creates a course in the chapter. */

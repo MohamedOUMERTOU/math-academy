@@ -125,7 +125,7 @@ public class AssignmentService {
     /** Live lessons of a programme, in reading order. */
     static List<Lesson> lessonsOf(Curriculum c) {
         return c.getSemesters().stream()
-                .flatMap(s -> s.getChapters().stream())
+                .flatMap(s -> s.chapters().stream())
                 .flatMap(ch -> ch.getCourses().stream())
                 .flatMap((Course co) -> co.getLessons().stream())
                 .toList();

@@ -40,6 +40,7 @@ export function ChapterPage() {
         <nav className="text-sm text-slate-600" aria-label={t('lesson.breadcrumb')}>
           <Link to={`/student/curricula/${c.curriculumId}`} className="font-medium text-brand-700 hover:text-ink-950"><bdi>{c.curriculumTitle}</bdi></Link>
           <span className="mx-2" aria-hidden>/</span>{t('common:outline.semester', { number: c.semesterNumber })}
+          <span className="mx-2" aria-hidden>/</span><bdi>{c.moduleTitle}</bdi>
         </nav>
         <h1 dir="auto" className="mt-4 text-3xl leading-tight font-extrabold tracking-tight text-ink-950 sm:text-[2.5rem] rtl:text-right">{c.chapterTitle}</h1>
         {data.description && <p dir="auto" className="mt-3 max-w-3xl text-lg leading-relaxed text-slate-600 rtl:text-right">{data.description}</p>}

@@ -1,11 +1,11 @@
 import { api } from './api';
 import type {
-  AccountStatus, AdminStats, Assignment, AuditEntry, ChapterNode, ChapterSeries, ChapterTip, CourseNode, ContactMessage, CurriculumOutline,
+  AccountStatus, AdminStats, Assignment, AuditEntry, ChapterNode, ModuleNode, ChapterSeries, ChapterTip, CourseNode, ContactMessage, CurriculumOutline,
   CurriculumRequest, CurriculumStatus, CurriculumSummary, Enrollment, EnrollmentStatus, Exam, Exercise, LessonContent, LessonNode,
   Page, Quiz, ReviewKind, ReviewQueueItem, Setting, UserProfile, UserRole,
 } from '@/types';
 
-export type StructureLevel = 'chapters' | 'courses' | 'lessons';
+export type StructureLevel = 'modules' | 'chapters' | 'courses' | 'lessons';
 
 export const adminApi = {
   stats: () => api.get<AdminStats>('/api/admin/stats').then((r) => r.data),
@@ -40,15 +40,20 @@ export const adminApi = {
   },
 
   // structure: the two semesters are fixed; chapters, courses, lessons
-  addChapter: (semesterId: number, body: { title: string; description?: string }) =>
-    api.post<ChapterNode>(`/api/admin/semesters/${semesterId}/chapters`, body).then((r) => r.data),
+  addModule: (semesterId: number, body: { title: string; description?: string }) =>
+    api.post<ModuleNode>(`/api/admin/semesters/${semesterId}/modules`, body).then((r) => r.data),
+  updateModule: (id: number, body: { title: string; description?: string }) =>
+    api.put<ModuleNode>(`/api/admin/modules/${id}`, body).then((r) => r.data),
+  addChapter: (moduleId: number, body: { title: string; description?: string }) =>
+    api.post<ChapterNode>(`/api/admin/modules/${moduleId}/chapters`, body).then((r) => r.data),
   addCourse: (chapterId: number, body: { title: string; description?: string }) =>
     api.post<CourseNode>(`/api/admin/chapters/${chapterId}/courses`, body).then((r) => r.data),
   addLesson: (courseId: number, body: { title: string; summary?: string; estimatedMinutes: number }) =>
     api.post<LessonNode>(`/api/admin/courses/${courseId}/lessons`, body).then((r) => r.data),
   updateCourse: (id: number, body: { title: string; description?: string }) =>
     api.put<CourseNode>(`/api/admin/courses/${id}`, body).then((r) => r.data),
-  moveChapter: (id: number, semesterNumber: number) => api.put(`/api/admin/chapters/${id}/semester/${semesterNumber}`),
+  /** Moves the chapter to another module of its programme (any semester). */
+  moveChapter: (id: number, moduleId: number) => api.put(`/api/admin/chapters/${id}/module/${moduleId}`),
   updateChapter: (id: number, body: { title: string; description?: string }) =>
     api.put<ChapterNode>(`/api/admin/chapters/${id}`, body).then((r) => r.data),
   updateLesson: (id: number, body: { title: string; summary?: string; estimatedMinutes: number }) =>
@@ -56,7 +61,7 @@ export const adminApi = {
   setActive: (level: StructureLevel, id: number, active: boolean) =>
     api.patch(`/api/admin/${level}/${id}/active`, { active }),
   remove: (level: StructureLevel, id: number) => api.delete(`/api/admin/${level}/${id}`),
-  /** {@code parentPath} e.g. "semesters/3/chapters", "chapters/5/courses", "courses/8/lessons". */
+  /** {@code parentPath} e.g. "semesters/3/modules", "modules/4/chapters", "chapters/5/courses", "courses/8/lessons". */
   reorder: (parentPath: string, ids: number[]) => api.put(`/api/admin/${parentPath}/order`, { ids }),
   /** One teacher per programme. */
   assignTeacher: (curriculumId: number, teacherId: number) =>

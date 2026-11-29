@@ -30,6 +30,7 @@ public final class ContentMapper {
         Semester semester = chapter.getSemester();
         return new LessonContextDto(l.getId(), l.getTitle(), l.getSummary(),
                 course.getId(), course.getTitle(),
+                chapter.getModule().getId(), chapter.getModule().getTitle(),
                 chapter.getId(), chapter.getTitle(),
                 semester.getId(), semester.getNumber(),
                 semester.getCurriculum().getId(), semester.getCurriculum().getTitle());
@@ -39,6 +40,7 @@ public final class ContentMapper {
     public static LessonContextDto context(Chapter chapter) {
         Semester semester = chapter.getSemester();
         return new LessonContextDto(null, null, null, null, null,
+                chapter.getModule().getId(), chapter.getModule().getTitle(),
                 chapter.getId(), chapter.getTitle(),
                 semester.getId(), semester.getNumber(),
                 semester.getCurriculum().getId(), semester.getCurriculum().getTitle());

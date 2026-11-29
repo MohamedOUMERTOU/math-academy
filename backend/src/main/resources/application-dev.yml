@@ -8,6 +8,8 @@ spring:
     out-of-order: true
     # V100 (demo data of the old structure) was replaced by V101: an existing dev database may still list it
     ignore-migration-patterns: "*:missing"
+    # V101 (demo data) was adapted to the modules of V9 after it ran on existing dev databases
+    validate-on-migrate: false
 
 springdoc:
   api-docs:

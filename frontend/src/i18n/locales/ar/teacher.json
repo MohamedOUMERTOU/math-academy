@@ -171,7 +171,9 @@
     "noChapters": "لا يحتوي هذا البرنامج على فصول بعد.",
     "control": "فرض",
     "semester": "الأسدس",
-    "controlNumber": "رقم الفرض"
+    "controlNumber": "رقم الفرض",
+    "newControl": "فرض جديد",
+    "controlTitlePlaceholder": "يُنشأ تلقائياً: Contrôle 1 – semestre 1 – 2025"
   },
   "corrections": {
     "title": "التصحيح",

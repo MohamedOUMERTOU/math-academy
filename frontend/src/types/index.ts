@@ -12,15 +12,17 @@ export type Stream =
   | 'SCIENCES_MATHS' | 'SCIENCES_EXPERIMENTALES' | 'SCIENCES_ECO_GESTION'
   | 'SM_A' | 'SM_B' | 'PC' | 'SVT' | 'SCIENCES_AGRONOMIQUES' | 'SCIENCES_ECONOMIQUES' | 'SGC'
   | 'STE' | 'STM' | 'LETTRES_SH';
-export type ExamKind = 'NATIONAL' | 'REGIONAL';
+export type ExamKind = 'NATIONAL' | 'REGIONAL' | 'CONTROL';
 export type ExamSession = 'NORMAL' | 'MAKEUP';
 export type ResourceType = 'PDF' | 'VIDEO' | 'DOCUMENT' | 'IMAGE' | 'LINK';
+/** A lesson file: the course itself, the lesson's summary, or its mind map. */
+export type ResourceRole = 'COURSE' | 'SUMMARY' | 'MIND_MAP';
 export type ExerciseDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
 export type QuestionType = 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'NUMERIC' | 'TEXT' | 'EXPRESSION';
 export type AttemptStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'GRADED' | 'EXPIRED';
 export type AnswerVisibility = 'AFTER_SUBMIT' | 'AFTER_LAST_ATTEMPT' | 'NEVER';
 export type ReviewDecision = 'APPROVED' | 'REJECTED';
-export type ReviewKind = 'CONTENT' | 'EXERCISE' | 'QUIZ' | 'EXAM';
+export type ReviewKind = 'CONTENT' | 'EXERCISE' | 'QUIZ' | 'EXAM' | 'SERIES' | 'TIP';
 export type NotificationType = 'INFO' | 'ENROLLMENT' | 'CONTENT' | 'ACCOUNT' | 'SYSTEM';
 
 export interface Page<T> {
@@ -75,10 +77,15 @@ export interface CurriculumSummary {
   free: boolean;
   status: CurriculumStatus;
   featured: boolean;
-  categoryCount: number;
+  /** Teachers' content waits for an administrator (false: published as soon as it is submitted). */
+  contentApprovalRequired: boolean;
+  /** Students join in one click (false: an administrator approves each enrollment). */
+  openEnrollment: boolean;
   chapterCount: number;
   lessonCount: number;
   createdAt: string;
+  /** The programme's teacher (administrators' list only). */
+  teacher: TeacherSummary | null;
 }
 
 export interface LessonNode {
@@ -88,8 +95,6 @@ export interface LessonNode {
   position: number;
   estimatedMinutes: number;
   active: boolean;
-  /** Admin view only. */
-  teacher: TeacherSummary | null;
   /** Has published content. */
   available: boolean;
   /** Admin view only. */
@@ -100,10 +105,10 @@ export interface LessonNode {
   state: LessonState | null;
 }
 
-/** MASTERED = the lesson's quizzes and exercises are passed (or, without any, it was marked as read). */
+/** MASTERED = the lesson was read and its chapter's quizzes and exercises are passed. */
 export type LessonState = 'NOT_STARTED' | 'IN_PROGRESS' | 'MASTERED';
 
-export interface ChapterNode {
+export interface CourseNode {
   id: number;
   title: string;
   description: string | null;
@@ -112,20 +117,35 @@ export interface ChapterNode {
   lessons: LessonNode[];
 }
 
-export interface CategoryNode {
+/** A chapter with its courses and how many quizzes, exercises, series and tips it has (published ones for students). */
+export interface ChapterNode {
   id: number;
-  name: string;
+  title: string;
   description: string | null;
   position: number;
   active: boolean;
+  courses: CourseNode[];
+  quizzes: number;
+  exercises: number;
+  series: number;
+  tips: number;
+}
+
+/** One of the two semesters of a programme: its chapters ("Cours") and how many contrôles it has. */
+export interface SemesterNode {
+  id: number;
+  number: 1 | 2;
   chapters: ChapterNode[];
+  controls: number;
 }
 
 export interface CurriculumOutline {
   curriculum: CurriculumSummary;
   description: string;
-  categories: CategoryNode[];
+  semesters: SemesterNode[];
   enrolledStudents: number;
+  /** The programme's teacher (admins only). */
+  teacher: TeacherSummary | null;
 }
 
 export interface CurriculumRequest {
@@ -135,23 +155,30 @@ export interface CurriculumRequest {
   stream: Stream | null;
   price: number | null;
   featured?: boolean;
+  contentApprovalRequired?: boolean;
+  openEnrollment?: boolean;
 }
 
+/**
+ * Where an item sits in its programme. Lesson and course fields are null for chapter items (quiz, series, tip);
+ * for exam papers, `lessonTitle` holds the paper's title and the chapter is null.
+ */
 export interface LessonContext {
-  /** Null for exams (they belong to a curriculum, not a lesson). */
   lessonId: number | null;
-  lessonTitle: string;
+  lessonTitle: string | null;
   lessonSummary: string | null;
-  chapterId: number;
-  chapterTitle: string;
-  categoryId: number;
-  categoryName: string;
+  courseId: number | null;
+  courseTitle: string | null;
+  chapterId: number | null;
+  chapterTitle: string | null;
+  semesterId: number | null;
+  semesterNumber: number | null;
   curriculumId: number;
   curriculumTitle: string;
 }
 
 export interface Assignment {
-  lessonId: number;
+  curriculumId: number;
   teacher: TeacherSummary;
   assignedAt: string;
 }
@@ -163,6 +190,7 @@ export interface Resource {
   contentId: number;
   title: string;
   type: ResourceType;
+  role: ResourceRole;
   externalUrl: string | null;
   originalFilename: string | null;
   contentType: string | null;
@@ -178,30 +206,43 @@ export interface AccessUrl {
   type: ResourceType;
 }
 
-/** What a lesson tip is about: the course, a PDF series, an exam paper of the chapter, or an online exercise. */
-export type TipTarget = 'COURSE' | 'SERIES' | 'EXAM' | 'EXERCISE';
-
-/** An exercise series of a lesson: statement PDF and optional solution PDF. */
-export interface Series {
+/** An exercise series of a chapter: statement PDF, and a solution as a PDF and/or a video link. */
+export interface ChapterSeries {
   id: number;
+  chapterId: number;
   position: number;
   title: string;
   difficulty: ExerciseDifficulty;
-  statement: Resource | null;
-  solution: Resource | null;
+  statementFilename: string | null;
+  statementSizeBytes: number | null;
+  solutionFilename: string | null;
+  solutionSizeBytes: number | null;
+  solutionVideoUrl: string | null;
+  status: ContentStatus;
+  reviewComment: string | null;
+  updatedAt: string;
 }
 
-export interface LessonTip {
+export interface SeriesRequest {
+  title: string;
+  difficulty: ExerciseDifficulty;
+  solutionVideoUrl: string | null;
+}
+
+/** A tip ("astuce") of a chapter, in Markdown with formulas. */
+export interface ChapterTip {
   id: number;
-  targetType: TipTarget;
-  /** Exercise or exam exercise id; null for the course. */
-  targetId: number | null;
+  chapterId: number;
+  position: number;
+  title: string;
   body: string;
+  status: ContentStatus;
+  reviewComment: string | null;
+  updatedAt: string;
 }
 
-export interface TipInput {
-  targetType: TipTarget;
-  targetId: number | null;
+export interface TipRequest {
+  title: string;
   body: string;
 }
 
@@ -215,9 +256,10 @@ export interface LessonContent {
   submittedAt: string | null;
   publishedAt: string | null;
   reviewComment: string | null;
+  /** Files of the course itself. */
   resources: Resource[];
-  tips: LessonTip[];
-  series: Series[];
+  summary: Resource | null;
+  mindMap: Resource | null;
   updatedAt: string;
 }
 
@@ -239,10 +281,26 @@ export interface LessonWorkspace {
   working: LessonContent | null;
   approvalRequired: boolean;
   reviews: Review[];
-  exercises: Exercise[];
+}
+
+/** Everything the programme's teacher writes for one chapter, with the state of each item. */
+export interface ChapterWorkspace {
+  chapter: LessonContext;
+  description: string | null;
+  lessons: AssignedLesson[];
   quizzes: Quiz[];
-  /** Published exam papers covering the lesson's chapter (tips can be attached to them). */
-  exams: ExamSummary[];
+  exercises: Exercise[];
+  series: ChapterSeries[];
+  tips: ChapterTip[];
+  approvalRequired: boolean;
+}
+
+/** A programme assigned to the teacher, with its tree and the state of every lesson. */
+export interface AssignedCurriculum {
+  curriculum: CurriculumSummary;
+  assignedAt: string;
+  outline: CurriculumOutline;
+  lessons: AssignedLesson[];
 }
 
 export interface AssignedLesson {
@@ -269,6 +327,9 @@ export interface ReviewQueueItem {
 
 export interface ExamRequest {
   kind: ExamKind;
+  /** Contrôles only. */
+  semesterNumber?: number | null;
+  controlNumber?: number | null;
   year: number;
   session: ExamSession;
   title?: string | null;
@@ -283,6 +344,9 @@ export interface Exam {
   curriculumId: number;
   curriculumTitle: string;
   kind: ExamKind;
+  semesterId: number | null;
+  semesterNumber: number | null;
+  controlNumber: number | null;
   year: number;
   session: ExamSession;
   title: string;
@@ -298,13 +362,15 @@ export interface Exam {
   updatedAt: string;
   durationMinutes: number | null;
   exercises: ExamExercise[];
-  /** Chapters the paper covers: it is listed on their lessons. */
+  /** Chapters the paper covers: it is listed on those chapters. */
   chapterIds: number[];
 }
 
 export interface ExamSummary {
   id: number;
   kind: ExamKind;
+  semesterNumber: number | null;
+  controlNumber: number | null;
   year: number;
   session: ExamSession;
   title: string;
@@ -341,7 +407,7 @@ export interface ExamExerciseInput {
 export interface ChapterRef {
   id: number;
   title: string;
-  categoryName: string;
+  semesterNumber: number;
 }
 
 /** A mock exam of the student. `scores`: exam exercise id → points the student gave themself. */
@@ -362,6 +428,9 @@ export interface ExamPractice {
   curriculumId: number;
   curriculumTitle: string;
   kind: ExamKind;
+  semesterId: number | null;
+  semesterNumber: number | null;
+  controlNumber: number | null;
   year: number;
   session: ExamSession;
   title: string;
@@ -463,7 +532,7 @@ export interface QuizRequest {
 
 export interface Exercise {
   id: number;
-  lessonId: number;
+  chapterId: number;
   title: string;
   instructions: string | null;
   difficulty: ExerciseDifficulty;
@@ -478,7 +547,7 @@ export interface Exercise {
 
 export interface Quiz {
   id: number;
-  lessonId: number;
+  chapterId: number;
   title: string;
   description: string | null;
   timeLimitMinutes: number | null;
@@ -524,8 +593,8 @@ export interface AttemptSummary {
   kind: 'EXERCISE' | 'QUIZ';
   itemId: number;
   itemTitle: string;
-  lessonId: number;
-  lessonTitle: string;
+  chapterId: number;
+  chapterTitle: string;
   attemptNumber: number;
   status: AttemptStatus;
   score: number | null;
@@ -537,8 +606,8 @@ export interface AttemptSummary {
 
 export interface ExerciseForStudent {
   id: number;
-  lessonId: number;
-  lessonTitle: string;
+  chapterId: number;
+  chapterTitle: string;
   title: string;
   instructions: string | null;
   difficulty: ExerciseDifficulty;
@@ -589,7 +658,7 @@ export interface AttemptResult {
   kind: 'EXERCISE' | 'QUIZ';
   itemId: number;
   itemTitle: string;
-  lessonId: number;
+  chapterId: number;
   studentName: string;
   attemptNumber: number;
   status: AttemptStatus;
@@ -607,7 +676,7 @@ export interface CorrectionQueueItem {
   attemptId: number;
   exerciseId: number;
   exerciseTitle: string;
-  lesson: LessonContext;
+  chapter: LessonContext;
   studentName: string;
   submittedAt: string;
   answersToCorrect: number;
@@ -649,8 +718,8 @@ export interface LessonView {
   bodyMarkdown: string;
   publishedAt: string | null;
   resources: Resource[];
-  exercises: ExerciseSummary[];
-  quizzes: QuizSummary[];
+  summary: Resource | null;
+  mindMap: Resource | null;
   previousLessonId: number | null;
   previousLessonTitle: string | null;
   nextLessonId: number | null;
@@ -659,14 +728,20 @@ export interface LessonView {
   read: boolean;
   /** Students: counts towards progress. */
   mastered: boolean;
-  /** Published quizzes + exercises of the lesson, and how many the student passed. */
+  /** Published quizzes + exercises of the lesson's chapter, and how many the student passed. */
   assessments: number;
   passedAssessments: number;
-  /** Exercise series (statement and solution PDF). */
-  series: Series[];
-  /** Tips of the published version that students may see. */
-  tips: LessonTip[];
-  /** Published exam papers covering the lesson's chapter, newest first. */
+}
+
+/** A chapter for students: its courses and lessons, and its published quizzes, exercises, series, tips and exam papers. */
+export interface ChapterView {
+  chapter: LessonContext;
+  description: string | null;
+  courses: CourseNode[];
+  quizzes: QuizSummary[];
+  exercises: ExerciseSummary[];
+  series: ChapterSeries[];
+  tips: ChapterTip[];
   exams: ExamSummary[];
 }
 
@@ -728,6 +803,7 @@ export interface TeacherDashboard {
   rejectedLessons: number;
   emptyLessons: number;
   pendingCorrections: number;
+  curricula: CurriculumSummary[];
   lessons: AssignedLesson[];
 }
 
@@ -813,8 +889,8 @@ export interface AssessmentStats {
   kind: 'QUIZ' | 'EXERCISE';
   id: number;
   title: string;
-  lessonId: number;
-  lessonTitle: string;
+  chapterId: number;
+  chapterTitle: string;
   students: number;
   attempts: number;
   averageFirstPct: number | null;
@@ -843,8 +919,8 @@ export interface QuestionStats {
 export interface Mistake {
   exerciseId: number;
   exerciseTitle: string;
-  lessonId: number;
-  lessonTitle: string;
+  chapterId: number;
+  chapterTitle: string;
   attemptId: number;
   answeredAt: string;
   due: boolean;

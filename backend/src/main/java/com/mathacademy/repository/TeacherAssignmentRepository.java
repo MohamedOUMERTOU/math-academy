@@ -12,35 +12,29 @@ import java.util.Optional;
 
 public interface TeacherAssignmentRepository extends JpaRepository<TeacherAssignment, Long> {
 
-    Optional<TeacherAssignment> findByLessonIdAndRevokedAtIsNull(Long lessonId);
-
-    boolean existsByLessonIdAndTeacherIdAndRevokedAtIsNull(Long lessonId, Long teacherId);
+    Optional<TeacherAssignment> findByCurriculumIdAndRevokedAtIsNull(Long curriculumId);
 
     long countByTeacherIdAndRevokedAtIsNull(Long teacherId);
 
-    List<TeacherAssignment> findByLessonIdInAndRevokedAtIsNull(Collection<Long> lessonIds);
+    List<TeacherAssignment> findByCurriculumIdInAndRevokedAtIsNull(Collection<Long> curriculumIds);
 
-    /** Current assignments of a teacher on lessons that still exist, in curriculum reading order. */
+    /** Current assignments of a teacher on programmes that still exist, by title. */
     @Query("""
-            select a from TeacherAssignment a join fetch a.lesson l join fetch l.chapter ch
-            join fetch ch.category ca join fetch ca.curriculum cu
-            where a.teacher.id = :teacherId and a.revokedAt is null
-            and l.deletedAt is null and ch.deletedAt is null and ca.deletedAt is null and cu.deletedAt is null
-            order by cu.title, ca.position, ch.position, l.position
+            select a from TeacherAssignment a join fetch a.curriculum cu
+            where a.teacher.id = :teacherId and a.revokedAt is null and cu.deletedAt is null
+            order by cu.title
             """)
     List<TeacherAssignment> findCurrentByTeacher(@Param("teacherId") Long teacherId);
 
     @Query("""
-            select distinct cu from TeacherAssignment a join a.lesson l join l.chapter ch join ch.category ca join ca.curriculum cu
-            where a.teacher.id = :teacherId and a.revokedAt is null
-            and l.deletedAt is null and ch.deletedAt is null and ca.deletedAt is null and cu.deletedAt is null
+            select cu from TeacherAssignment a join a.curriculum cu
+            where a.teacher.id = :teacherId and a.revokedAt is null and cu.deletedAt is null
             """)
     List<Curriculum> findCurriculaOfTeacher(@Param("teacherId") Long teacherId);
 
     @Query("""
             select count(a) > 0 from TeacherAssignment a
-            where a.teacher.id = :teacherId and a.revokedAt is null
-            and a.lesson.chapter.category.curriculum.id = :curriculumId
+            where a.teacher.id = :teacherId and a.revokedAt is null and a.curriculum.id = :curriculumId
             """)
     boolean teachesInCurriculum(@Param("teacherId") Long teacherId, @Param("curriculumId") Long curriculumId);
 }

@@ -40,7 +40,7 @@ const NAV_BY_ROLE: Record<UserRole, { items: NavItem[] }> = {
   TEACHER: {
     items: [
       { to: '/teacher', label: 'nav.dashboard', icon: LayoutDashboard, end: true },
-      { to: '/teacher/lessons', label: 'nav.myLessons', icon: BookOpen },
+      { to: '/teacher/lessons', label: 'nav.myCurricula', icon: BookOpen },
       { to: '/teacher/exams', label: 'nav.exams', icon: FileText },
       { to: '/teacher/corrections', label: 'nav.corrections', icon: ClipboardCheck },
       { to: '/teacher/questions', label: 'nav.questions', icon: MessageCircleQuestion },

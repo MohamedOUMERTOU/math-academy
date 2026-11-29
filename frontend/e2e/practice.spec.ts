@@ -223,8 +223,8 @@ test.describe('entraînement aux examens et questions', () => {
       await snap(student.page, 'eleve-cahier-erreurs');
 
       await teacher.page.goto('/teacher/lessons');
-      await teacher.page.locator('a[href^="/teacher/lessons/"]').first().click();
-      await expect(teacher.page).toHaveURL(/\/teacher\/lessons\/\d+$/);
+      await teacher.page.locator('main a[href^="/teacher/chapters/"]').first().click();
+      await expect(teacher.page).toHaveURL(/\/teacher\/chapters\/\d+$/);
       await teacher.page.goto(`${teacher.page.url()}/exercises/new`);
       await expect(teacher.page.getByText(/Indice \(facultatif/).first()).toBeVisible();
       await expect(teacher.page.getByText(/une étape par paragraphe/).first()).toBeVisible();

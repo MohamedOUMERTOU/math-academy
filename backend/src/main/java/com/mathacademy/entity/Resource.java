@@ -1,6 +1,7 @@
 package com.mathacademy.entity;
 
 import com.mathacademy.enums.ResourceType;
+import com.mathacademy.enums.ResourceRole;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -50,6 +51,11 @@ public class Resource extends Auditable {
     @Column(nullable = false)
     private Integer position = 1;
 
+    /** Course file (default), the lesson summary, or its mind map. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private ResourceRole role = ResourceRole.COURSE;
+
     /** Same file or link, attached to another content version. */
     public Resource copyTo(LessonContent target) {
         Resource copy = new Resource();
@@ -62,6 +68,7 @@ public class Resource extends Auditable {
         copy.setContentType(contentType);
         copy.setSizeBytes(sizeBytes);
         copy.setPosition(position);
+        copy.setRole(role);
         return copy;
     }
 }

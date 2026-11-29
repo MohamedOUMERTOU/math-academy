@@ -1,6 +1,6 @@
 # Math Academy
 
-Full-stack platform for a private mathematics school. Administrators define the official curriculum (curriculum → categories → chapters → lessons) and assign one teacher per lesson; teachers write versioned lesson content with KaTeX formulas, files, exercises and timed quizzes that go through an approval workflow; students enroll (admin-approved), study, get graded automatically or by their teacher, and track their progress. Curricula follow the Moroccan system (level + filière), each has a *national exams* section (past papers + corrigés), and the whole interface is in French.
+Full-stack platform for a private mathematics school. Administrators define the official curriculum (programme → 2 semesters → chapters → courses → lessons) and assign one teacher per programme; teachers write versioned lesson content (course, summary, mind map) with KaTeX formulas and files, and for each chapter its quizzes, exercises, PDF exercise series and tips, plus each semester's contrôles, all through an approval workflow; students enroll (admin-approved), study, get graded automatically or by their teacher, and track their progress. Curricula follow the Moroccan system (level + filière), each has a *national exams* section (past papers + corrigés), and the whole interface is in French.
 
 | Layer | Stack |
 |---|---|
@@ -42,7 +42,7 @@ The first start takes 2–4 minutes (Maven and npm builds, then the Keycloak rea
 | `teacher` | `Teacher123!` | TEACHER (assigned to the demo lessons) |
 | `student` | `Student123!` | STUDENT (ACTIVE in *Middle School Mathematics*, PENDING in *Baccalaureate Mathematics*) |
 
-The dev profile loads three curricula (two published, one draft), their categories, chapters and lessons, teacher assignments, published content with formulas, a content version waiting for review, two exercises and a quiz (`db/devdata`). They are linked to the fixed user IDs in `keycloak/realm-math-academy.json`.
+The dev profile loads three curricula (two published, one draft), their semesters, chapters, courses and lessons, teacher assignments, published content with formulas, a content version waiting for review, two exercises and a quiz (`db/devdata`). They are linked to the fixed user IDs in `keycloak/realm-math-academy.json`.
 
 ## 2. Local development (hot reload)
 
@@ -62,7 +62,7 @@ npm run dev
 
 ## 3. Try the main flows
 
-1. **Build the curriculum (admin):** Administration → Curricula → open a curriculum → add, rename, reorder (↑ ↓), activate / deactivate or delete categories, chapters and lessons → pick the teacher of each lesson → *Publish*.
+1. **Build the curriculum (admin):** Administration → Curricula → open a curriculum → in each of the two semesters, add, rename, reorder (↑ ↓), move, activate / deactivate or delete chapters, courses and lessons → pick the programme's teacher → *Publish*.
 2. **Write a lesson (teacher):** My lessons → open a lesson → write Markdown with `$…$` / `$$…$$` formulas (live preview) → upload PDFs, images or videos (MinIO) → add exercises and quizzes → *Submit for review*.
 3. **Review (admin):** Reviews → open the item → *Approve & publish* or *Request changes* with a comment. With Settings → *Content approval* off, teachers publish directly.
 4. **Enroll (student):** Curricula → *Request enrollment* → the admin approves it in Enrollments.

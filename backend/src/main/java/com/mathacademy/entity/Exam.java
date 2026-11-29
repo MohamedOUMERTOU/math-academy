@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Past national (2ème Bac) or regional (1ère Bac) exam of a curriculum: the paper as a PDF and its solution
+ * Past national (2ème Bac) or regional (1ère Bac) exam of a curriculum, or a contrôle of one of its semesters: the paper as a PDF and its solution
  * (PDF and/or video). Added by a teacher of the curriculum, published after review like other content.
  */
 @Getter
@@ -36,6 +36,15 @@ public class Exam extends SoftDeletable implements Reviewable {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ExamKind kind = ExamKind.NATIONAL;
+
+    /** Semester of a contrôle (kind CONTROL only). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "semester_id")
+    private Semester semester;
+
+    /** Contrôle 1 or 2 of its semester (kind CONTROL only). */
+    @Column(name = "control_number")
+    private Integer controlNumber;
 
     @Column(nullable = false)
     private Integer year;
@@ -104,6 +113,9 @@ public class Exam extends SoftDeletable implements Reviewable {
     public String getTitle() {
         if (customTitle != null && !customTitle.isBlank()) {
             return customTitle;
+        }
+        if (kind == ExamKind.CONTROL) {
+            return "Contrôle " + controlNumber + " – semestre " + semester.getNumber() + " – " + year;
         }
         return (kind == ExamKind.NATIONAL ? "Examen national " : "Examen régional ") + year
                 + (session == ExamSession.NORMAL ? " – session normale" : " – session de rattrapage");

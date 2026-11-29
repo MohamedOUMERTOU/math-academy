@@ -3,10 +3,10 @@ package com.mathacademy.controller;
 import com.mathacademy.dto.ActiveRequest;
 import com.mathacademy.dto.AssignmentDto;
 import com.mathacademy.dto.AssignmentRequest;
-import com.mathacademy.dto.CategoryNodeDto;
-import com.mathacademy.dto.CategoryRequest;
 import com.mathacademy.dto.ChapterNodeDto;
 import com.mathacademy.dto.ChapterRequest;
+import com.mathacademy.dto.CourseNodeDto;
+import com.mathacademy.dto.CourseRequest;
 import com.mathacademy.dto.CurriculumOutlineDto;
 import com.mathacademy.dto.CurriculumRequest;
 import com.mathacademy.dto.CurriculumStatusRequest;
@@ -65,6 +65,11 @@ public class AdminCurriculumController {
         return curriculumService.updateCurriculum(id, request);
     }
 
+    @PatchMapping("/curricula/{id}/options")
+    public CurriculumSummaryDto changeCurriculumOptions(@PathVariable Long id, @RequestBody com.mathacademy.dto.CurriculumOptionsRequest request) {
+        return curriculumService.updateOptions(id, request);
+    }
+
     @PatchMapping("/curricula/{id}/status")
     public CurriculumSummaryDto changeCurriculumStatus(@PathVariable Long id, @Valid @RequestBody CurriculumStatusRequest request) {
         return curriculumService.changeStatus(id, request.status());
@@ -81,52 +86,29 @@ public class AdminCurriculumController {
         return curriculumService.uploadThumbnail(id, file);
     }
 
-    // ---- categories
-    @PostMapping("/curricula/{curriculumId}/categories")
+    // ---- chapters (in one of the two semesters)
+    @PostMapping("/semesters/{semesterId}/chapters")
     @ResponseStatus(HttpStatus.CREATED)
-    public CategoryNodeDto addCategory(@PathVariable Long curriculumId, @Valid @RequestBody CategoryRequest request) {
-        return curriculumService.addCategory(curriculumId, request);
+    public ChapterNodeDto addChapter(@PathVariable Long semesterId, @Valid @RequestBody ChapterRequest request) {
+        return curriculumService.addChapter(semesterId, request);
     }
 
-    @PutMapping("/curricula/{curriculumId}/categories/order")
+    @PutMapping("/semesters/{semesterId}/chapters/order")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void reorderCategories(@PathVariable Long curriculumId, @Valid @RequestBody OrderRequest request) {
-        curriculumService.reorderCategories(curriculumId, request.ids());
-    }
-
-    @PutMapping("/categories/{id}")
-    public CategoryNodeDto updateCategory(@PathVariable Long id, @Valid @RequestBody CategoryRequest request) {
-        return curriculumService.updateCategory(id, request);
-    }
-
-    @PatchMapping("/categories/{id}/active")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void setCategoryActive(@PathVariable Long id, @Valid @RequestBody ActiveRequest request) {
-        curriculumService.setCategoryActive(id, request.active());
-    }
-
-    @DeleteMapping("/categories/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteCategory(@PathVariable Long id) {
-        curriculumService.deleteCategory(id);
-    }
-
-    // ---- chapters
-    @PostMapping("/categories/{categoryId}/chapters")
-    @ResponseStatus(HttpStatus.CREATED)
-    public ChapterNodeDto addChapter(@PathVariable Long categoryId, @Valid @RequestBody ChapterRequest request) {
-        return curriculumService.addChapter(categoryId, request);
-    }
-
-    @PutMapping("/categories/{categoryId}/chapters/order")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void reorderChapters(@PathVariable Long categoryId, @Valid @RequestBody OrderRequest request) {
-        curriculumService.reorderChapters(categoryId, request.ids());
+    public void reorderChapters(@PathVariable Long semesterId, @Valid @RequestBody OrderRequest request) {
+        curriculumService.reorderChapters(semesterId, request.ids());
     }
 
     @PutMapping("/chapters/{id}")
     public ChapterNodeDto updateChapter(@PathVariable Long id, @Valid @RequestBody ChapterRequest request) {
         return curriculumService.updateChapter(id, request);
+    }
+
+    /** Moves the chapter to semester 1 or 2 of its programme. */
+    @PutMapping("/chapters/{id}/semester/{number}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void moveChapter(@PathVariable Long id, @PathVariable int number) {
+        curriculumService.moveChapter(id, number);
     }
 
     @PatchMapping("/chapters/{id}/active")
@@ -141,17 +123,47 @@ public class AdminCurriculumController {
         curriculumService.deleteChapter(id);
     }
 
-    // ---- lessons
-    @PostMapping("/chapters/{chapterId}/lessons")
+    // ---- courses
+    @PostMapping("/chapters/{chapterId}/courses")
     @ResponseStatus(HttpStatus.CREATED)
-    public LessonNodeDto addLesson(@PathVariable Long chapterId, @Valid @RequestBody LessonRequest request) {
-        return curriculumService.addLesson(chapterId, request);
+    public CourseNodeDto addCourse(@PathVariable Long chapterId, @Valid @RequestBody CourseRequest request) {
+        return curriculumService.addCourse(chapterId, request);
     }
 
-    @PutMapping("/chapters/{chapterId}/lessons/order")
+    @PutMapping("/chapters/{chapterId}/courses/order")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void reorderLessons(@PathVariable Long chapterId, @Valid @RequestBody OrderRequest request) {
-        curriculumService.reorderLessons(chapterId, request.ids());
+    public void reorderCourses(@PathVariable Long chapterId, @Valid @RequestBody OrderRequest request) {
+        curriculumService.reorderCourses(chapterId, request.ids());
+    }
+
+    @PutMapping("/courses/{id}")
+    public CourseNodeDto updateCourse(@PathVariable Long id, @Valid @RequestBody CourseRequest request) {
+        return curriculumService.updateCourse(id, request);
+    }
+
+    @PatchMapping("/courses/{id}/active")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setCourseActive(@PathVariable Long id, @Valid @RequestBody ActiveRequest request) {
+        curriculumService.setCourseActive(id, request.active());
+    }
+
+    @DeleteMapping("/courses/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCourse(@PathVariable Long id) {
+        curriculumService.deleteCourse(id);
+    }
+
+    // ---- lessons
+    @PostMapping("/courses/{courseId}/lessons")
+    @ResponseStatus(HttpStatus.CREATED)
+    public LessonNodeDto addLesson(@PathVariable Long courseId, @Valid @RequestBody LessonRequest request) {
+        return curriculumService.addLesson(courseId, request);
+    }
+
+    @PutMapping("/courses/{courseId}/lessons/order")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reorderLessons(@PathVariable Long courseId, @Valid @RequestBody OrderRequest request) {
+        curriculumService.reorderLessons(courseId, request.ids());
     }
 
     @PutMapping("/lessons/{id}")
@@ -171,13 +183,13 @@ public class AdminCurriculumController {
         curriculumService.deleteLesson(id);
     }
 
-    // ---- teacher assignment (one current teacher per lesson)
-    @PutMapping("/lessons/{id}/teacher")
+    // ---- teacher assignment (one current teacher per programme)
+    @PutMapping("/curricula/{id}/teacher")
     public AssignmentDto assignTeacher(@PathVariable Long id, @Valid @RequestBody AssignmentRequest request) {
         return assignmentService.assign(id, request.teacherId());
     }
 
-    @DeleteMapping("/lessons/{id}/teacher")
+    @DeleteMapping("/curricula/{id}/teacher")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void revokeTeacher(@PathVariable Long id) {
         assignmentService.revoke(id);

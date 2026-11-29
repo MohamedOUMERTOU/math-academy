@@ -1,20 +1,18 @@
 package com.mathacademy.service;
 
 import com.mathacademy.dto.AttemptSummaryDto;
-import com.mathacademy.dto.ExamSummaryDto;
-import com.mathacademy.dto.ExerciseSummaryDto;
-import com.mathacademy.dto.LessonTipDto;
+import com.mathacademy.dto.ChapterNodeDto;
+import com.mathacademy.dto.ChapterViewDto;
+import com.mathacademy.dto.CourseNodeDto;
 import com.mathacademy.dto.LearningCurriculumDto;
 import com.mathacademy.dto.LessonViewDto;
 import com.mathacademy.dto.ProgressDto;
+import com.mathacademy.entity.Chapter;
 import com.mathacademy.entity.Curriculum;
 import com.mathacademy.entity.Lesson;
 import com.mathacademy.entity.LessonContent;
-import com.mathacademy.entity.LessonSeries;
-import com.mathacademy.entity.LessonTip;
 import com.mathacademy.entity.UserProfile;
 import com.mathacademy.enums.EnrollmentStatus;
-import com.mathacademy.enums.TipTarget;
 import com.mathacademy.enums.UserRole;
 import com.mathacademy.exception.BusinessException;
 import com.mathacademy.exception.NotFoundException;
@@ -45,6 +43,8 @@ public class LearningService {
     private final ExerciseService exerciseService;
     private final QuizService quizService;
     private final ExamService examService;
+    private final SeriesService seriesService;
+    private final TipService tipService;
 
     @Transactional(readOnly = true)
     public LearningCurriculumDto curriculum(Long id) {
@@ -79,46 +79,34 @@ public class LearningService {
         }
         ProgressService.LessonCheck check = student ? progressService.check(me.getId(), lesson)
                 : new ProgressService.LessonCheck(false, false, 0, 0);
-        List<ExerciseSummaryDto> exercises = exerciseService.summaries(id, me);
-        List<ExamSummaryDto> exams = examService.chapterExams(lesson.getCurriculum().getId(), lesson.getChapter().getId());
         return new LessonViewDto(ContentMapper.context(lesson), lesson.getEstimatedMinutes(), content.getVersion(),
                 content.getBodyMarkdown(), content.getPublishedAt(),
                 ContentMapper.courseResources(content),
-                exercises, quizService.summaries(id, me),
+                content.summary().map(ContentMapper::toResourceDto).orElse(null),
+                content.mindMap().map(ContentMapper::toResourceDto).orElse(null),
                 previous == null ? null : previous.getId(), previous == null ? null : previous.getTitle(),
                 next == null ? null : next.getId(), next == null ? null : next.getTitle(),
-                check.read(), student && check.mastered(), check.assessments(), check.passed(),
-                content.getSeries().stream().map(ContentMapper::toSeriesDto).toList(),
-                visibleTips(content, exercises, exams), exams);
+                check.read(), student && check.mastered(), check.assessments(), check.passed());
     }
 
     /**
-     * Tips students may see: one on an online exercise that is not published is left out; one whose series or
-     * exam paper is no longer listed on the lesson is shown as a tip on the course.
+     * A chapter for students: its courses and lessons (with the caller's progress), and its published quizzes,
+     * exercises, series, tips and the exam papers that cover it.
      */
-    private static List<LessonTipDto> visibleTips(LessonContent content, List<ExerciseSummaryDto> exercises,
-                                                  List<ExamSummaryDto> exams) {
-        Set<Long> online = exercises.stream().map(ExerciseSummaryDto::id).collect(Collectors.toSet());
-        Set<Long> series = content.getSeries().stream().map(LessonSeries::getId).collect(Collectors.toSet());
-        Set<Long> papers = exams.stream().map(ExamSummaryDto::id).collect(Collectors.toSet());
-        List<LessonTipDto> out = new ArrayList<>();
-        for (LessonTip t : content.getTips()) {
-            switch (t.getTargetType()) {
-                case COURSE -> out.add(ContentMapper.toTipDto(t));
-                case EXERCISE -> {
-                    if (online.contains(t.getTargetId())) {
-                        out.add(ContentMapper.toTipDto(t));
-                    }
-                }
-                case SERIES -> out.add(series.contains(t.getTargetId()) ? ContentMapper.toTipDto(t) : onCourse(t));
-                case EXAM -> out.add(papers.contains(t.getTargetId()) ? ContentMapper.toTipDto(t) : onCourse(t));
-            }
-        }
-        return out;
-    }
-
-    private static LessonTipDto onCourse(LessonTip t) {
-        return new LessonTipDto(t.getId(), TipTarget.COURSE, null, t.getBody());
+    @Transactional(readOnly = true)
+    public ChapterViewDto chapter(Long id) {
+        UserProfile me = currentUserService.require();
+        Chapter chapter = curriculumService.findChapter(id);
+        accessPolicy.assertCanStudyChapter(chapter, me);
+        Curriculum c = chapter.getCurriculum();
+        ProgressService.CurriculumProgress progress = progressService.compute(me.getId(), c.getId());
+        List<CourseNodeDto> courses = curriculumService.outline(c, CurriculumService.OutlineView.PUBLIC, progress.states())
+                .semesters().stream().flatMap(s -> s.chapters().stream())
+                .filter(ch -> ch.id().equals(id)).findFirst().map(ChapterNodeDto::courses).orElse(List.of());
+        return new ChapterViewDto(ContentMapper.context(chapter), chapter.getDescription(), courses,
+                quizService.summaries(id, me), exerciseService.summaries(id, me),
+                seriesService.published(chapter), tipService.published(chapter),
+                examService.chapterExams(c.getId(), id));
     }
 
     @PreAuthorize("hasRole('STUDENT')")

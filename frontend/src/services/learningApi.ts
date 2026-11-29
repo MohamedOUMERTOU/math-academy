@@ -1,6 +1,6 @@
 import { api } from './api';
 import type {
-  AccessUrl, AnswerInput, AttemptResult, AttemptSummary, Enrollment, ExamPractice, ExamRevisionItem, ExerciseForStudent,
+  AccessUrl, AnswerInput, ChapterView, ExamSummary, AttemptResult, AttemptSummary, Enrollment, ExamPractice, ExamRevisionItem, ExerciseForStudent,
   LearningCurriculum, LessonQuestion, LessonView, Mistake, Page, Progress, QuizAttemptStart, StudentDashboard,
 } from '@/types';
 
@@ -15,6 +15,11 @@ export const learningApi = {
   // studying
   curriculum: (id: number) => api.get<LearningCurriculum>(`/api/learning/curricula/${id}`).then((r) => r.data),
   lesson: (id: number) => api.get<LessonView>(`/api/learning/lessons/${id}`).then((r) => r.data),
+  chapter: (id: number) => api.get<ChapterView>(`/api/learning/chapters/${id}`).then((r) => r.data),
+  /** Published contrôles of a semester. */
+  controls: (semesterId: number) => api.get<ExamSummary[]>(`/api/learning/semesters/${semesterId}/controls`).then((r) => r.data),
+  seriesUrl: (seriesId: number, part: 'statement' | 'solution' | 'video') =>
+    api.get<AccessUrl>(`/api/learning/series/${seriesId}/${part}-url`).then((r) => r.data),
   complete: (lessonId: number) => api.post<Progress>(`/api/learning/lessons/${lessonId}/complete`).then((r) => r.data),
   accessUrl: (resourceId: number) => api.get<AccessUrl>(`/api/resources/${resourceId}/access-url`).then((r) => r.data),
   results: () => api.get<AttemptSummary[]>('/api/learning/results').then((r) => r.data),

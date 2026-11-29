@@ -20,21 +20,11 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class SettingsService {
 
-    public static final String APPROVAL_REQUIRED = "content.approval-required";
-
-    private static final Map<String, List<String>> ALLOWED_VALUES = Map.of(
-            APPROVAL_REQUIRED, List.of("true", "false"));
+    /** Settings whose value is one of a fixed list (none at the moment: approval and enrollment are set per programme). */
+    private static final Map<String, List<String>> ALLOWED_VALUES = Map.of();
 
     private final PlatformSettingRepository settingRepository;
     private final AuditService auditService;
-
-    /** True: teachers submit content and an administrator approves it. False: teachers publish directly. */
-    @Transactional(readOnly = true)
-    public boolean approvalRequired() {
-        return settingRepository.findById(APPROVAL_REQUIRED)
-                .map(s -> Boolean.parseBoolean(s.getValue()))
-                .orElse(true);
-    }
 
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)

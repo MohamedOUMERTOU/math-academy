@@ -1,12 +1,15 @@
 -- DEV ONLY demo data (loaded by the "dev" profile), in French like the interface.
+-- Structure: programme → 2 semesters → chapters → courses → lessons; quizzes, exercises and tips per chapter.
 -- keycloak_id values match the fixed user IDs in keycloak/realm-math-academy.json.
+-- Replaces V100 (old structure); users are kept when they already exist.
 
 INSERT INTO user_profile (keycloak_id, email, first_name, last_name, bio, role, status, role_request_status, created_at, updated_at, created_by, updated_by) VALUES
   ('11111111-1111-4111-8111-111111111111', 'admin@mathacademy.local',   'Amina',   'Admin',   NULL, 'ADMIN',   'ACTIVE', 'NONE', now(), now(), 'system', 'system'),
   ('22222222-2222-4222-8222-222222222222', 'teacher@mathacademy.local', 'Youssef', 'Bennani',
    'Professeur agrégé de mathématiques, 12 ans d''expérience au lycée et en classes préparatoires.',
    'TEACHER', 'ACTIVE', 'NONE', now(), now(), 'system', 'system'),
-  ('33333333-3333-4333-8333-333333333333', 'student@mathacademy.local', 'Sara',    'Alaoui',  NULL, 'STUDENT', 'ACTIVE', 'NONE', now(), now(), 'system', 'system');
+  ('33333333-3333-4333-8333-333333333333', 'student@mathacademy.local', 'Sara',    'Alaoui',  NULL, 'STUDENT', 'ACTIVE', 'NONE', now(), now(), 'system', 'system')
+ON CONFLICT (keycloak_id) DO NOTHING;
 
 -- Programmes ---------------------------------------------------------------------
 INSERT INTO curriculum (title, slug, description, level, stream, price, status, featured, created_at, updated_at, created_by, updated_by) VALUES
@@ -20,58 +23,67 @@ INSERT INTO curriculum (title, slug, description, level, stream, price, status, 
    'Programme de 2ème année Bac Sciences mathématiques A. En cours de préparation.',
    'SECOND_BAC', 'SM_A', NULL, 'DRAFT', FALSE, now() - interval '1 day', now(), 'system', 'system');
 
--- Catégories -------------------------------------------------------------------------
-INSERT INTO category (curriculum_id, name, description, position, created_at, updated_at, created_by, updated_by)
-SELECT cu.id, v.name, v.description, v.pos, now(), now(), 'system', 'system'
-FROM (VALUES
-  ('maths-3eme-college',              'Algèbre',      'Des lettres pour représenter des nombres.', 1),
-  ('maths-3eme-college',              'Géométrie',    'Longueurs, angles et figures du plan.', 2),
-  ('maths-2bac-sciences-economiques', 'Analyse',      'Fonctions, limites et dérivées.', 1),
-  ('maths-2bac-sciences-economiques', 'Probabilités', 'Raisonner dans l''incertain.', 2),
-  ('maths-2bac-sm-a',                 'Algèbre',      'Structures algébriques.', 1)
-) AS v(slug, name, description, pos)
-JOIN curriculum cu ON cu.slug = v.slug;
+-- Deux semestres par programme ---------------------------------------------------------
+INSERT INTO semester (curriculum_id, number, created_at, updated_at, created_by, updated_by)
+SELECT cu.id, n.number, now(), now(), 'system', 'system'
+FROM curriculum cu CROSS JOIN (VALUES (1), (2)) AS n(number);
 
 -- Chapitres ---------------------------------------------------------------------------
-INSERT INTO chapter (category_id, title, description, position, created_at, updated_at, created_by, updated_by)
-SELECT ca.id, v.title, v.description, v.pos, now(), now(), 'system', 'system'
+INSERT INTO chapter (semester_id, title, description, position, created_at, updated_at, created_by, updated_by)
+SELECT s.id, v.title, v.description, v.pos, now(), now(), 'system', 'system'
 FROM (VALUES
-  ('maths-3eme-college',              'Algèbre',      'Calcul littéral',               'Expressions, développement et factorisation.', 1),
-  ('maths-3eme-college',              'Algèbre',      'Équations du premier degré',    NULL, 2),
-  ('maths-3eme-college',              'Géométrie',    'Triangles',                     'Triangle rectangle et longueurs proportionnelles.', 1),
-  ('maths-2bac-sciences-economiques', 'Analyse',      'Limites et continuité',         NULL, 1),
-  ('maths-2bac-sciences-economiques', 'Analyse',      'Dérivation',                    NULL, 2),
-  ('maths-2bac-sciences-economiques', 'Probabilités', 'Probabilités conditionnelles',  NULL, 1),
-  ('maths-2bac-sm-a',                 'Algèbre',      'Structures algébriques',        NULL, 1)
-) AS v(slug, category, title, description, pos)
+  ('maths-3eme-college',              1, 'Calcul littéral',               'Expressions, développement et factorisation.', 1),
+  ('maths-3eme-college',              1, 'Équations du premier degré',    NULL, 2),
+  ('maths-3eme-college',              2, 'Triangles',                     'Triangle rectangle et longueurs proportionnelles.', 1),
+  ('maths-2bac-sciences-economiques', 1, 'Limites et continuité',         NULL, 1),
+  ('maths-2bac-sciences-economiques', 1, 'Dérivation',                    NULL, 2),
+  ('maths-2bac-sciences-economiques', 2, 'Probabilités conditionnelles',  NULL, 1),
+  ('maths-2bac-sm-a',                 1, 'Structures algébriques',        NULL, 1)
+) AS v(slug, semester, title, description, pos)
 JOIN curriculum cu ON cu.slug = v.slug
-JOIN category ca ON ca.curriculum_id = cu.id AND ca.name = v.category;
+JOIN semester s ON s.curriculum_id = cu.id AND s.number = v.semester;
 
--- Leçons (titres uniques dans ce jeu de démonstration) ----------------------------------
-INSERT INTO lesson (chapter_id, title, summary, position, estimated_minutes, created_at, updated_at, created_by, updated_by)
-SELECT ch.id, v.title, v.summary, v.pos, v.minutes, now(), now(), 'system', 'system'
+-- Cours (titres uniques dans ce jeu de démonstration) ------------------------------------
+INSERT INTO course (chapter_id, title, description, position, created_at, updated_at, created_by, updated_by)
+SELECT ch.id, v.title, NULL, v.pos, now(), now(), 'system', 'system'
 FROM (VALUES
-  ('Calcul littéral',              'Expressions littérales',        'Traduire une phrase par une expression algébrique.', 1, 30),
-  ('Calcul littéral',              'Développer et réduire',         'Regrouper les termes semblables et supprimer les parenthèses.', 2, 35),
-  ('Équations du premier degré',   'Résoudre ax + b = c',           'Isoler l''inconnue par des opérations équilibrées.', 1, 40),
-  ('Équations du premier degré',   'Mise en équation de problèmes', 'Modéliser une situation par une équation.', 2, 45),
-  ('Triangles',                    'Théorème de Pythagore',         'Le triangle rectangle et la relation entre ses côtés.', 1, 40),
-  ('Triangles',                    'Théorème de Thalès',            'Droites parallèles et longueurs proportionnelles.', 2, 40),
-  ('Limites et continuité',        'Limites d''une fonction',       'Comportement d''une fonction au voisinage d''un point et à l''infini.', 1, 50),
-  ('Limites et continuité',        'Continuité',                    'Fonctions continues et théorème des valeurs intermédiaires.', 2, 45),
-  ('Dérivation',                   'Règles de dérivation',          'Somme, produit, quotient et composée.', 1, 55),
-  ('Probabilités conditionnelles', 'Formule de Bayes',              'Mettre à jour une probabilité avec une nouvelle information.', 1, 50),
-  ('Structures algébriques',       'Groupes et sous-groupes',       'Axiomes, exemples et caractérisation des sous-groupes.', 1, 60)
-) AS v(chapter, title, summary, pos, minutes)
+  ('Calcul littéral',              'Le calcul littéral',             1),
+  ('Équations du premier degré',   'Résoudre une équation',          1),
+  ('Équations du premier degré',   'Problèmes',                      2),
+  ('Triangles',                    'Triangle rectangle',             1),
+  ('Triangles',                    'Proportionnalité dans le triangle', 2),
+  ('Limites et continuité',        'Limites et continuité d''une fonction', 1),
+  ('Dérivation',                   'Dérivées usuelles',              1),
+  ('Probabilités conditionnelles', 'Conditionnement',                1),
+  ('Structures algébriques',       'Groupes',                        1)
+) AS v(chapter, title, pos)
 JOIN chapter ch ON ch.title = v.chapter;
 
--- Attributions : l'enseignant de démonstration a toutes les leçons sauf deux (laissées libres exprès) --
-INSERT INTO teacher_assignment (lesson_id, teacher_id, assigned_by, assigned_at, created_at, updated_at, created_by, updated_by)
-SELECT l.id, t.id, a.id, now(), now(), now(), 'system', 'system'
-FROM lesson l
+-- Leçons (titres uniques dans ce jeu de démonstration) ----------------------------------
+INSERT INTO lesson (course_id, title, summary, position, estimated_minutes, created_at, updated_at, created_by, updated_by)
+SELECT co.id, v.title, v.summary, v.pos, v.minutes, now(), now(), 'system', 'system'
+FROM (VALUES
+  ('Le calcul littéral',                    'Expressions littérales',        'Traduire une phrase par une expression algébrique.', 1, 30),
+  ('Le calcul littéral',                    'Développer et réduire',         'Regrouper les termes semblables et supprimer les parenthèses.', 2, 35),
+  ('Résoudre une équation',                 'Résoudre ax + b = c',           'Isoler l''inconnue par des opérations équilibrées.', 1, 40),
+  ('Problèmes',                             'Mise en équation de problèmes', 'Modéliser une situation par une équation.', 1, 45),
+  ('Triangle rectangle',                    'Théorème de Pythagore',         'Le triangle rectangle et la relation entre ses côtés.', 1, 40),
+  ('Proportionnalité dans le triangle',     'Théorème de Thalès',            'Droites parallèles et longueurs proportionnelles.', 1, 40),
+  ('Limites et continuité d''une fonction', 'Limites d''une fonction',       'Comportement d''une fonction au voisinage d''un point et à l''infini.', 1, 50),
+  ('Limites et continuité d''une fonction', 'Continuité',                    'Fonctions continues et théorème des valeurs intermédiaires.', 2, 45),
+  ('Dérivées usuelles',                     'Règles de dérivation',          'Somme, produit, quotient et composée.', 1, 55),
+  ('Conditionnement',                       'Formule de Bayes',              'Mettre à jour une probabilité avec une nouvelle information.', 1, 50),
+  ('Groupes',                               'Groupes et sous-groupes',       'Axiomes, exemples et caractérisation des sous-groupes.', 1, 60)
+) AS v(course, title, summary, pos, minutes)
+JOIN course co ON co.title = v.course;
+
+-- Attributions : un enseignant par programme ; le programme SM A reste libre exprès ------------
+INSERT INTO teacher_assignment (curriculum_id, teacher_id, assigned_by, assigned_at, created_at, updated_at, created_by, updated_by)
+SELECT cu.id, t.id, a.id, now(), now(), now(), 'system', 'system'
+FROM curriculum cu
 CROSS JOIN (SELECT id FROM user_profile WHERE keycloak_id = '22222222-2222-4222-8222-222222222222') t
 CROSS JOIN (SELECT id FROM user_profile WHERE keycloak_id = '11111111-1111-4111-8111-111111111111') a
-WHERE l.title NOT IN ('Formule de Bayes', 'Groupes et sous-groupes');
+WHERE cu.slug IN ('maths-3eme-college', 'maths-2bac-sciences-economiques');
 
 -- Contenu publié (version 1) -------------------------------------------------------------
 INSERT INTO lesson_content (lesson_id, version, body_markdown, status, author_id, submitted_at, published_at, created_at, updated_at, created_by, updated_by)
@@ -100,12 +112,12 @@ CROSS JOIN (SELECT id FROM user_profile WHERE keycloak_id = '22222222-2222-4222-
 WHERE l.title = 'Règles de dérivation';
 
 -- Un lien externe sur la leçon publiée « Théorème de Pythagore » ------------------------------
-INSERT INTO resource (lesson_content_id, title, type, external_url, position, created_at, updated_at, created_by, updated_by)
-SELECT lc.id, 'Théorème de Pythagore (Wikipédia)', 'LINK', 'https://fr.wikipedia.org/wiki/Th%C3%A9or%C3%A8me_de_Pythagore', 1, now(), now(), 'system', 'system'
+INSERT INTO resource (lesson_content_id, title, type, role, external_url, position, created_at, updated_at, created_by, updated_by)
+SELECT lc.id, 'Théorème de Pythagore (Wikipédia)', 'LINK', 'COURSE', 'https://fr.wikipedia.org/wiki/Th%C3%A9or%C3%A8me_de_Pythagore', 1, now(), now(), 'system', 'system'
 FROM lesson_content lc JOIN lesson l ON l.id = lc.lesson_id
 WHERE l.title = 'Théorème de Pythagore' AND lc.status = 'PUBLISHED';
 
--- Élève : inscription ACTIVE au collège, EN ATTENTE en 2ème Bac, première leçon terminée -------
+-- Élève : inscription ACTIVE au collège, EN ATTENTE en 2ème Bac, première leçon lue -------
 INSERT INTO enrollment (student_id, curriculum_id, status, decided_by, decided_at, activated_at, created_at, updated_at, created_by, updated_by)
 SELECT s.id, cu.id, 'ACTIVE', a.id, now() - interval '1 day', now() - interval '1 day', now() - interval '2 days', now(), 'system', 'system'
 FROM curriculum cu
@@ -125,14 +137,14 @@ FROM lesson l
 CROSS JOIN (SELECT id FROM user_profile WHERE keycloak_id = '33333333-3333-4333-8333-333333333333') s
 WHERE l.title = 'Expressions littérales';
 
--- Exercices et quiz (publiés) ----------------------------------------------------------------
-INSERT INTO exercise (lesson_id, title, instructions, difficulty, position, status, author_id, submitted_at, published_at, created_at, updated_at, created_by, updated_by)
-SELECT l.id, v.title, v.instructions, v.difficulty, 1, 'PUBLISHED', t.id, now(), now(), now(), now(), 'system', 'system'
+-- Exercices et quiz (publiés), rattachés au chapitre ------------------------------------------
+INSERT INTO exercise (chapter_id, title, instructions, difficulty, position, status, author_id, submitted_at, published_at, created_at, updated_at, created_by, updated_by)
+SELECT ch.id, v.title, v.instructions, v.difficulty, 1, 'PUBLISHED', t.id, now(), now(), now(), now(), 'system', 'system'
 FROM (VALUES
-  ('Résoudre ax + b = c',   'Entraînement : équations du premier degré', 'Résolvez chaque équation. Donnez les valeurs exactes.', 'EASY'),
-  ('Développer et réduire', 'Entraînement : développer et réduire',     'Donnez vos réponses sous forme réduite.', 'MEDIUM')
-) AS v(lesson, title, instructions, difficulty)
-JOIN lesson l ON l.title = v.lesson
+  ('Équations du premier degré', 'Entraînement : équations du premier degré', 'Résolvez chaque équation. Donnez les valeurs exactes.', 'EASY'),
+  ('Calcul littéral',            'Entraînement : développer et réduire',     'Donnez vos réponses sous forme réduite.', 'MEDIUM')
+) AS v(chapter, title, instructions, difficulty)
+JOIN chapter ch ON ch.title = v.chapter
 CROSS JOIN (SELECT id FROM user_profile WHERE keycloak_id = '22222222-2222-4222-8222-222222222222') t;
 
 INSERT INTO exercise_question (exercise_id, position, type, prompt, points, expected_numeric, tolerance, expected_text, expected_expression, explanation, created_at, updated_at, created_by, updated_by)
@@ -159,11 +171,11 @@ FROM (VALUES
 ) AS v(prompt, label, correct, pos)
 JOIN exercise_question q ON q.prompt = v.prompt;
 
-INSERT INTO quiz (lesson_id, title, description, time_limit_minutes, max_attempts, passing_score_pct, show_answers, shuffle_questions, position, status, author_id, submitted_at, published_at, created_at, updated_at, created_by, updated_by)
-SELECT l.id, 'Quiz : théorème de Pythagore', 'Trois questions, 10 minutes, 3 tentatives.', 10, 3, 60, 'AFTER_SUBMIT', TRUE, 1, 'PUBLISHED', t.id, now(), now(), now(), now(), 'system', 'system'
-FROM lesson l
+INSERT INTO quiz (chapter_id, title, description, time_limit_minutes, max_attempts, passing_score_pct, show_answers, shuffle_questions, position, status, author_id, submitted_at, published_at, created_at, updated_at, created_by, updated_by)
+SELECT ch.id, 'Quiz : théorème de Pythagore', 'Trois questions, 10 minutes, 3 tentatives.', 10, 3, 60, 'AFTER_SUBMIT', TRUE, 1, 'PUBLISHED', t.id, now(), now(), now(), now(), 'system', 'system'
+FROM chapter ch
 CROSS JOIN (SELECT id FROM user_profile WHERE keycloak_id = '22222222-2222-4222-8222-222222222222') t
-WHERE l.title = 'Théorème de Pythagore';
+WHERE ch.title = 'Triangles';
 
 INSERT INTO quiz_question (quiz_id, position, type, prompt, points, expected_numeric, tolerance, expected_expression, explanation, created_at, updated_at, created_by, updated_by)
 SELECT z.id, v.pos, v.type, v.prompt, 1, v.num, v.tol, v.expr, v.explanation, now(), now(), 'system', 'system'
@@ -178,3 +190,13 @@ INSERT INTO quiz_option (question_id, label, correct, position, created_at, upda
 SELECT q.id, v.label, v.correct, v.pos, now(), now(), 'system', 'system'
 FROM (VALUES ('Vrai', TRUE, 1), ('Faux', FALSE, 2)) AS v(label, correct, pos)
 JOIN quiz_question q ON q.type = 'TRUE_FALSE';
+
+-- Astuces (publiées) --------------------------------------------------------------------------
+INSERT INTO chapter_tip (chapter_id, title, body, position, status, author_id, submitted_at, published_at, created_at, updated_at, created_by, updated_by)
+SELECT ch.id, v.title, v.body, v.pos, 'PUBLISHED', t.id, now(), now(), now(), now(), 'system', 'system'
+FROM (VALUES
+  ('Calcul littéral', 'Vérifier un développement', 'Remplacez $x$ par une valeur simple (par exemple $x = 1$) dans l''expression de départ et dans le résultat : les deux nombres doivent être égaux.', 1),
+  ('Triangles',       'Repérer l''hypoténuse',     'L''hypoténuse est toujours le côté **opposé à l''angle droit**, et c''est le plus long des trois côtés.', 1)
+) AS v(chapter, title, body, pos)
+JOIN chapter ch ON ch.title = v.chapter
+CROSS JOIN (SELECT id FROM user_profile WHERE keycloak_id = '22222222-2222-4222-8222-222222222222') t;

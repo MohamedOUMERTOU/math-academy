@@ -13,7 +13,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Top of the official structure: Curriculum → Category → Chapter → Lesson. Managed by administrators only. */
+/** Top of the official structure: Curriculum → Semester → Chapter → Course → Lesson. Managed by administrators only. */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -58,9 +58,17 @@ public class Curriculum extends SoftDeletable {
     @Column(nullable = false)
     private boolean featured;
 
+    /** True: the teacher's content waits for an administrator. False: it is published as soon as it is submitted. */
+    @Column(name = "content_approval_required", nullable = false)
+    private boolean contentApprovalRequired = true;
+
+    /** True: students join in one click. False: an administrator approves each enrollment. */
+    @Column(name = "open_enrollment", nullable = false)
+    private boolean openEnrollment;
+
     @OneToMany(mappedBy = "curriculum")
-    @OrderBy("position ASC")
-    private List<Category> categories = new ArrayList<>();
+    @OrderBy("number ASC")
+    private List<Semester> semesters = new ArrayList<>();
 
     public boolean isFree() {
         return price == null || price.signum() == 0;

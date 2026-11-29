@@ -7,7 +7,7 @@ import lombok.Setter;
 
 import java.time.Instant;
 
-/** Links a lesson to the one teacher allowed to edit its content. Revoked rows are kept as history. */
+/** Links a programme to the one teacher who writes all its content. Revoked rows are kept as history. */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -20,8 +20,8 @@ public class TeacherAssignment extends Auditable {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "lesson_id", nullable = false)
-    private Lesson lesson;
+    @JoinColumn(name = "curriculum_id", nullable = false)
+    private Curriculum curriculum;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "teacher_id", nullable = false)

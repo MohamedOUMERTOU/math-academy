@@ -11,11 +11,12 @@ public interface LessonQuestionRepository extends JpaRepository<LessonQuestion, 
 
     List<LessonQuestion> findByLessonIdOrderByCreatedAtDesc(Long lessonId);
 
-    /** Latest questions on lessons currently assigned to the teacher (all lessons for null). */
+    /** Latest questions on lessons of programmes currently assigned to the teacher (all lessons for null). */
     @Query("""
             select q from LessonQuestion q join q.lesson l
             where l.deletedAt is null
-            and (:teacherId is null or exists (select 1 from TeacherAssignment t where t.lesson = l
+            and (:teacherId is null or exists (select 1 from TeacherAssignment t
+                 where t.curriculum = l.course.chapter.semester.curriculum
                  and t.teacher.id = :teacherId and t.revokedAt is null))
             order by q.createdAt desc
             limit 200

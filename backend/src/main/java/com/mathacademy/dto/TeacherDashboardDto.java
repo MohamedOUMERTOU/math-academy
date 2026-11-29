@@ -10,5 +10,6 @@ public record TeacherDashboardDto(
         int rejectedLessons,
         int emptyLessons,
         long pendingCorrections,
+        List<CurriculumSummaryDto> curricula,
         List<AssignedLessonDto> lessons) {
 }

@@ -9,7 +9,7 @@ import java.util.List;
 /** Quiz as seen by its teacher or an admin. */
 public record QuizDto(
         Long id,
-        Long lessonId,
+        Long chapterId,
         String title,
         String description,
         Integer timeLimitMinutes,

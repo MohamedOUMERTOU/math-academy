@@ -6,8 +6,8 @@ import java.util.List;
 
 public record ExerciseForStudentDto(
         Long id,
-        Long lessonId,
-        String lessonTitle,
+        Long chapterId,
+        String chapterTitle,
         String title,
         String instructions,
         ExerciseDifficulty difficulty,

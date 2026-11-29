@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Decision on a submitted lesson content version, exercise or quiz (exactly one target is set).
+ * Decision on a submitted lesson content version, exercise, quiz, exam paper, series or tip (exactly one target is set).
  * {@link #automatic} = published directly (approval disabled).
  */
 @Getter
@@ -36,6 +36,14 @@ public class ContentReview extends Auditable {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "exam_id")
     private Exam exam;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "series_id")
+    private ChapterSeries series;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tip_id")
+    private ChapterTip tip;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "reviewer_id", nullable = false)

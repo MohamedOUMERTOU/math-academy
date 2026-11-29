@@ -23,6 +23,8 @@ export const qk = {
   myEnrollments: ['student', 'enrollments'] as const,
   learningCurriculum: (id: number) => ['student', 'curriculum', id] as const,
   learningLesson: (id: number) => ['student', 'lesson', id] as const,
+  learningChapter: (id: number) => ['student', 'chapter', id] as const,
+  controls: (semesterId: number) => ['student', 'controls', semesterId] as const,
   exercise: (id: number) => ['student', 'exercise', id] as const,
   results: ['student', 'results'] as const,
   exam: (id: number) => ['student', 'exam', id] as const,
@@ -32,6 +34,8 @@ export const qk = {
   // teacher
   teacherDashboard: ['teacher', 'dashboard'] as const,
   teacherLessons: ['teacher', 'lessons'] as const,
+  assignedCurricula: ['teacher', 'assigned-curricula'] as const,
+  teacherChapter: (chapterId: number) => ['teacher', 'chapter', chapterId] as const,
   assessmentStats: (kind: string, id: number) => ['teacher', 'stats', kind, id] as const,
   workspace: (lessonId: number) => ['teacher', 'workspace', lessonId] as const,
   versions: (lessonId: number) => ['teacher', 'versions', lessonId] as const,
@@ -86,6 +90,10 @@ export const useLearningCurriculum = (id: number) =>
   useQuery({ queryKey: qk.learningCurriculum(id), queryFn: () => learningApi.curriculum(id), enabled: validId(id), retry: false });
 export const useLessonView = (id: number) =>
   useQuery({ queryKey: qk.learningLesson(id), queryFn: () => learningApi.lesson(id), enabled: validId(id), retry: false });
+export const useChapterView = (id: number) =>
+  useQuery({ queryKey: qk.learningChapter(id), queryFn: () => learningApi.chapter(id), enabled: validId(id), retry: false });
+export const useSemesterControls = (semesterId: number) =>
+  useQuery({ queryKey: qk.controls(semesterId), queryFn: () => learningApi.controls(semesterId), enabled: validId(semesterId), retry: false });
 export const useStudentExercise = (id: number) =>
   useQuery({ queryKey: qk.exercise(id), queryFn: () => learningApi.exercise(id), enabled: validId(id), retry: false });
 export const useMyResults = () => useQuery({ queryKey: qk.results, queryFn: learningApi.results });
@@ -102,6 +110,9 @@ export const useTeacherDashboard = () => useQuery({ queryKey: qk.teacherDashboar
 export const useAssessmentStats = (kind: 'quizzes' | 'exercises', id: number) =>
   useQuery({ queryKey: qk.assessmentStats(kind, id), queryFn: () => teacherApi.stats(kind, id), enabled: validId(id) });
 export const useTeacherLessons = () => useQuery({ queryKey: qk.teacherLessons, queryFn: teacherApi.lessons });
+export const useAssignedCurricula = () => useQuery({ queryKey: qk.assignedCurricula, queryFn: teacherApi.assignedCurricula });
+export const useTeacherChapter = (chapterId: number) =>
+  useQuery({ queryKey: qk.teacherChapter(chapterId), queryFn: () => teacherApi.chapter(chapterId), enabled: validId(chapterId), retry: false });
 export const useWorkspace = (lessonId: number) =>
   useQuery({ queryKey: qk.workspace(lessonId), queryFn: () => teacherApi.workspace(lessonId), enabled: validId(lessonId), retry: false });
 export const useVersions = (lessonId: number, enabled: boolean) =>

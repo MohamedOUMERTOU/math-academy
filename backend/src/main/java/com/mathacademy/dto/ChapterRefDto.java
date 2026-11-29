@@ -1,5 +1,5 @@
 package com.mathacademy.dto;
 
-/** Chapter of a curriculum, for pickers. */
-public record ChapterRefDto(Long id, String title, String categoryName) {
+/** A chapter in a picker (exam papers: chapters they cover). */
+public record ChapterRefDto(Long id, String title, int semesterNumber) {
 }

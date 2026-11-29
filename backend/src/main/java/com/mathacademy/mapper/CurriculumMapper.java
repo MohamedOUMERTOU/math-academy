@@ -1,9 +1,10 @@
 package com.mathacademy.mapper;
 
 import com.mathacademy.dto.CurriculumSummaryDto;
-import com.mathacademy.entity.Category;
 import com.mathacademy.entity.Chapter;
+import com.mathacademy.entity.Course;
 import com.mathacademy.entity.Curriculum;
+import com.mathacademy.entity.Semester;
 
 public final class CurriculumMapper {
 
@@ -13,12 +14,18 @@ public final class CurriculumMapper {
     }
 
     public static CurriculumSummaryDto toSummary(Curriculum c) {
+        return toSummary(c, null);
+    }
+
+    public static CurriculumSummaryDto toSummary(Curriculum c, com.mathacademy.dto.TeacherSummaryDto teacher) {
         int chapters = 0;
         int lessons = 0;
-        for (Category category : c.getCategories()) {
-            chapters += category.getChapters().size();
-            for (Chapter chapter : category.getChapters()) {
-                lessons += chapter.getLessons().size();
+        for (Semester semester : c.getSemesters()) {
+            chapters += semester.getChapters().size();
+            for (Chapter chapter : semester.getChapters()) {
+                for (Course course : chapter.getCourses()) {
+                    lessons += course.getLessons().size();
+                }
             }
         }
         return new CurriculumSummaryDto(
@@ -33,10 +40,12 @@ public final class CurriculumMapper {
                 c.isFree(),
                 c.getStatus(),
                 c.isFeatured(),
-                c.getCategories().size(),
+                c.isContentApprovalRequired(),
+                c.isOpenEnrollment(),
                 chapters,
                 lessons,
-                c.getCreatedAt());
+                c.getCreatedAt(),
+                teacher);
     }
 
     /** Public, cache-busted thumbnail URL (thumbnails are catalog images, not protected content). */

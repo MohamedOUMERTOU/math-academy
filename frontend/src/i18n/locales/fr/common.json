@@ -165,7 +165,7 @@
     "myResults": "Mes résultats",
     "browseCurricula": "Parcourir les programmes",
     "myLessons": "Mes leçons",
-    "exams": "Examens nationaux",
+    "exams": "Examens et contrôles",
     "corrections": "Corrections",
     "overview": "Vue d’ensemble",
     "adminCurricula": "Programmes",
@@ -220,7 +220,8 @@
   },
   "examKinds": {
     "NATIONAL": "Examen national",
-    "REGIONAL": "Examen régional"
+    "REGIONAL": "Examen régional",
+    "CONTROL": "Contrôle"
   },
   "examSessions": {
     "NORMAL": "Session normale",
@@ -308,8 +309,6 @@
     "lessons_other": "{{count}} leçons",
     "chapters_one": "{{count}} chapitre",
     "chapters_other": "{{count}} chapitres",
-    "categories_one": "{{count}} catégorie",
-    "categories_other": "{{count}} catégories",
     "questions_one": "{{count}} question",
     "questions_other": "{{count}} questions",
     "students_one": "{{count}} élève",
@@ -323,7 +322,19 @@
     "answersToGrade_one": "{{count}} réponse à corriger, non comptée ci-dessus.",
     "answersToGrade_other": "{{count}} réponses à corriger, non comptées ci-dessus.",
     "exercises_one": "{{count}} exercice",
-    "exercises_other": "{{count}} exercices"
+    "exercises_other": "{{count}} exercices",
+    "courses_one": "{{count}} cours",
+    "courses_other": "{{count}} cours",
+    "quizzes_one": "{{count}} quiz",
+    "quizzes_other": "{{count}} quiz",
+    "series_one": "{{count}} série",
+    "series_other": "{{count}} séries",
+    "tips_one": "{{count}} astuce",
+    "tips_other": "{{count}} astuces",
+    "controls_one": "{{count}} contrôle",
+    "controls_other": "{{count}} contrôles",
+    "semesters_one": "{{count}} semestre",
+    "semesters_other": "{{count}} semestres"
   },
   "pagination": {
     "label": "Pagination",
@@ -339,7 +350,14 @@
     "preparing": "Le programme est en cours de préparation.",
     "noLessons": "Aucune leçon pour le moment.",
     "soon": "Bientôt",
-    "unavailable": "Pas encore disponible"
+    "unavailable": "Pas encore disponible",
+    "semester": "Semestre {{number}}",
+    "coursePart": "Cours",
+    "noChapters": "Aucun chapitre pour le moment.",
+    "controls": "Contrôles",
+    "noControls": "Aucun contrôle pour le moment",
+    "addControl": "Ajouter un contrôle",
+    "seeControls": "Voir"
   },
   "exams": {
     "empty": "Aucun examen pour le moment",
@@ -347,7 +365,8 @@
     "subject": "Sujet",
     "solution": "Corrigé",
     "video": "Correction vidéo",
-    "practice": "S’entraîner"
+    "practice": "S’entraîner",
+    "controlBadge": "Contrôle {{number}}"
   },
   "resources": {
     "empty": "Aucune ressource pour cette leçon.",
@@ -409,7 +428,14 @@
     "chooseStream": "— Choisir —",
     "price": "Prix en MAD (vide = gratuit)",
     "priceHint": "Affiché aux élèves. L’inscription reste soumise à votre validation.",
-    "featured": "Mettre en avant sur la page d’accueil"
+    "featured": "Mettre en avant sur la page d’accueil",
+    "rules": "Règles du programme",
+    "contentApproval": "Validation du contenu par l'administrateur",
+    "contentApprovalOn": "Activée : l'enseignant soumet, un administrateur valide avant que les élèves voient le contenu.",
+    "contentApprovalOff": "Désactivée : le contenu est publié dès que l'enseignant le soumet.",
+    "openEnrollment": "Inscription ouverte à tous les élèves",
+    "openEnrollmentOn": "Activée : tout élève avec un compte s'inscrit en un clic et accède au programme tout de suite.",
+    "openEnrollmentOff": "Désactivée : chaque inscription attend l'accord d'un administrateur."
   },
   "stats": {
     "empty": "Aucun élève n’a encore répondu",
@@ -469,27 +495,6 @@
     "deleteAnswer": "Supprimer la réponse",
     "deleteMessage": "Ce message ne sera plus visible. Cette action est définitive."
   },
-  "tips": {
-    "title": "Astuces",
-    "course": "Cours",
-    "series": "Séries d'exercices",
-    "exams": "Sujets d'examen",
-    "count": "{{count}} astuce(s)",
-    "onCourse": "Astuces sur ce cours",
-    "none": "Aucune astuce pour le moment.",
-    "new": "Nouvelle astuce",
-    "attachedTo": "Rattachée à",
-    "body": "Astuce",
-    "placeholder": "Une phrase courte que l'élève retiendra. Formules entre $…$",
-    "add": "Ajouter l'astuce",
-    "saved": "Astuces enregistrées",
-    "moveUp": "Monter",
-    "moveDown": "Descendre",
-    "edit": "Modifier l'astuce",
-    "delete": "Supprimer l'astuce",
-    "locked": "Cette version est en validation : retirez-la pour modifier les astuces.",
-    "online": "Exercices en ligne"
-  },
   "series": {
     "none": "Aucune série pour le moment.",
     "new": "Nouvelle série",
@@ -501,10 +506,10 @@
     "statementPdf": "Énoncé (PDF)",
     "solutionPdf": "Corrigé (PDF, facultatif)",
     "add": "Ajouter la série",
-    "saved": "Séries enregistrées",
+    "saved": "Série enregistrée",
     "edit": "Modifier la série",
     "delete": "Supprimer la série",
-    "deleteMessage": "La série « {{title}} », ses fichiers et ses astuces seront retirés du brouillon.",
+    "deleteMessage": "La série « {{title}} » et ses fichiers seront supprimés.",
     "moveUp": "Monter",
     "moveDown": "Descendre",
     "replace": "Remplacer",
@@ -512,7 +517,8 @@
     "noFile": "Pas de fichier",
     "noSolution": "pas de corrigé",
     "removeSolution": "Retirer le corrigé",
-    "locked": "Cette version est en validation : retirez-la pour modifier les séries."
+    "video": "Corrigé en vidéo (lien, facultatif)",
+    "withdraw": "Retirer de la validation"
   },
   "pdf": {
     "show": "Afficher l'aperçu : {{title}}"
@@ -521,5 +527,9 @@
     "fullscreen": "Plein écran",
     "exitFullscreen": "Quitter le plein écran",
     "enlarge": "Agrandir"
+  },
+  "lessonFiles": {
+    "summary": "Résumé",
+    "mindMap": "Carte mentale"
   }
 }

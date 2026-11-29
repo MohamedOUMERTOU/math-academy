@@ -28,7 +28,7 @@
   },
   "curricula": {
     "title": "البرامج",
-    "subtitle": "البنية الرسمية: برنامج ← فئات ← فصول ← دروس. لا يمكن تعديلها إلا للمسؤولين.",
+    "subtitle": "الهيكل الرسمي: البرنامج ← أسدسان ← الفصول ← الدروس. يمكن للمسؤولين فقط تعديله.",
     "new": "برنامج جديد",
     "created": "تم إنشاء البرنامج كمسودة",
     "allStatuses": "كل الحالات",
@@ -40,7 +40,13 @@
     "status": "الحالة",
     "createdOn": "تاريخ الإنشاء",
     "featured": "★ مميَّز",
-    "structureLine": "{{categories}} فئة · {{chapters}} فصل · {{lessons}}"
+    "structureLine": "{{chapters}} فصل · {{lessons}}",
+    "enrollment": "التسجيل",
+    "enrollmentOpen": "مفتوح",
+    "enrollmentApproval": "بعد الموافقة",
+    "teacher": "الأستاذ",
+    "teacherOf": "أستاذ {{title}}",
+    "changed": "تم تحديث البرنامج"
   },
   "editor": {
     "updated": "تم تحديث البرنامج",
@@ -55,14 +61,12 @@
     "info": "المعلومات",
     "imageUpdated": "تم تحديث الصورة",
     "image": "الصورة",
-    "startHint": "ابدأ بإضافة فئة (مثال: الجبر، الهندسة، التحليل).",
-    "category": "الفئة",
+    "startHint": "أضف فصول كل أسدس، ثم دروسها.",
     "chapter": "الفصل",
     "teacherAssigned": "تم إسناد الأستاذ",
     "teacherRemoved": "تم سحب الأستاذ",
     "addLesson": "إضافة درس",
     "addChapter": "إضافة فصل",
-    "addCategory": "إضافة فئة",
     "infoTitle": "معلومات البرنامج",
     "deleteTitle": "حذف هذا العنصر؟",
     "deleteMessage": "سيُحذف «{{title}}» وكل محتواه من البرنامج. يُحتفظ بتقدّم التلاميذ.",
@@ -74,15 +78,25 @@
     "noPublishedContent": "لا يوجد محتوى منشور",
     "teacherOf": "أستاذ {{title}}",
     "noTeacher": "— لا يوجد أستاذ —",
-    "addCategoryTitle": "إضافة فئة",
     "addChapterTitle": "إضافة فصل",
     "addLessonTitle": "إضافة درس",
-    "editCategoryTitle": "تعديل الفئة",
     "editChapterTitle": "تعديل الفصل",
     "editLessonTitle": "تعديل الدرس",
     "summary": "الملخص (اختياري)",
     "descriptionOptional": "الوصف (اختياري)",
-    "minutes": "المدة التقديرية (بالدقائق)"
+    "minutes": "المدة التقديرية (بالدقائق)",
+    "programmeTeacher": "أستاذ البرنامج",
+    "programmeTeacherHint": "يكتب كل المحتوى: الدروس والاختبارات والسلاسل والنصائح والفروض.",
+    "moveToSemester": "نقل إلى الأسدس {{number}}",
+    "course": "درس",
+    "addCourse": "إضافة درس",
+    "addCourseTitle": "درس جديد",
+    "editCourseTitle": "تعديل الدرس",
+    "noChapters": "لا يوجد فصل في هذا الأسدس.",
+    "approvalOn": "المحتوى يراجعه المسؤول",
+    "approvalOff": "المحتوى يُنشر مباشرة",
+    "enrollmentOpen": "تسجيل مفتوح",
+    "enrollmentApproved": "تسجيل بعد الموافقة"
   },
   "reviews": {
     "title": "المصادقات",
@@ -99,7 +113,9 @@
       "CONTENT": "محتوى درس",
       "EXERCISE": "تمرين",
       "QUIZ": "اختبار",
-      "EXAM": "امتحان"
+      "EXAM": "امتحان",
+      "SERIES": "سلسلة تمارين",
+      "TIP": "نصيحة"
     },
     "approved": "تمت المصادقة والنشر",
     "sentBack": "أُعيد إلى الأستاذ",
@@ -194,11 +210,8 @@
     "title": "الإعدادات",
     "subtitle": "يُسجَّل كل تعديل في سجل التدقيق.",
     "saved": "تم حفظ الإعداد",
-    "approvalTitle": "المصادقة على المحتوى",
-    "approvalText": "مفعّلة: يرسل الأساتذة ويصادق مسؤول. معطّلة: ينشر الأساتذة مباشرة.",
     "lastChange": "آخر تعديل في {{date}}",
-    "required": "المصادقة إلزامية",
-    "direct": "النشر المباشر"
+    "perProgramme": "تُضبط مراجعة المحتوى وفتح التسجيل في كل برنامج: البرامج ← افتح برنامجاً ← المعلومات."
   },
   "audit": {
     "title": "سجل التدقيق",

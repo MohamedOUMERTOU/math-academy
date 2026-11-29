@@ -1,5 +1,6 @@
 package com.mathacademy.entity;
 
+import com.mathacademy.enums.CurriculumStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -9,6 +10,10 @@ import org.hibernate.annotations.SQLRestriction;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * A chapter of a semester. It holds its courses (each split into lessons) and, for the whole chapter,
+ * quizzes, online exercises, PDF exercise series and tips.
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -22,8 +27,8 @@ public class Chapter extends SoftDeletable {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "category_id", nullable = false)
-    private Category category;
+    @JoinColumn(name = "semester_id", nullable = false)
+    private Semester semester;
 
     @Column(nullable = false, length = 200)
     private String title;
@@ -31,7 +36,7 @@ public class Chapter extends SoftDeletable {
     @Column(columnDefinition = "text")
     private String description;
 
-    /** Display order inside the category (1-based). */
+    /** Display order inside the semester (1-based). */
     @Column(nullable = false)
     private Integer position;
 
@@ -40,5 +45,15 @@ public class Chapter extends SoftDeletable {
 
     @OneToMany(mappedBy = "chapter")
     @OrderBy("position ASC")
-    private List<Lesson> lessons = new ArrayList<>();
+    private List<Course> courses = new ArrayList<>();
+
+    public Curriculum getCurriculum() {
+        return semester.getCurriculum();
+    }
+
+    /** Active and not deleted, inside a published programme. */
+    public boolean isVisibleToStudents() {
+        Curriculum curriculum = getCurriculum();
+        return active && !isDeleted() && !curriculum.isDeleted() && curriculum.getStatus() == CurriculumStatus.PUBLISHED;
+    }
 }

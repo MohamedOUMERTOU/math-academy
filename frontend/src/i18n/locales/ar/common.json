@@ -165,7 +165,7 @@
     "myResults": "نتائجي",
     "browseCurricula": "تصفّح البرامج",
     "myLessons": "دروسي",
-    "exams": "الامتحانات الوطنية",
+    "exams": "الامتحانات والفروض",
     "corrections": "التصحيح",
     "overview": "نظرة عامة",
     "adminCurricula": "البرامج",
@@ -224,7 +224,8 @@
   },
   "examKinds": {
     "NATIONAL": "الامتحان الوطني",
-    "REGIONAL": "الامتحان الجهوي"
+    "REGIONAL": "الامتحان الجهوي",
+    "CONTROL": "فرض"
   },
   "examSessions": {
     "NORMAL": "الدورة العادية",
@@ -320,12 +321,6 @@
     "chapters_few": "{{count}} فصول",
     "chapters_many": "{{count}} فصلًا",
     "chapters_other": "{{count}} فصل",
-    "categories_zero": "لا فئات",
-    "categories_one": "فئة واحدة",
-    "categories_two": "فئتان",
-    "categories_few": "{{count}} فئات",
-    "categories_many": "{{count}} فئة",
-    "categories_other": "{{count}} فئة",
     "questions_zero": "لا أسئلة",
     "questions_one": "سؤال واحد",
     "questions_two": "سؤالان",
@@ -367,7 +362,43 @@
     "exercises_two": "تمرينان",
     "exercises_few": "{{count}} تمارين",
     "exercises_many": "{{count}} تمرينًا",
-    "exercises_other": "{{count}} تمرين"
+    "exercises_other": "{{count}} تمرين",
+    "courses_zero": "لا دروس",
+    "courses_one": "درس واحد",
+    "courses_two": "درسان",
+    "courses_few": "{{count}} دروس",
+    "courses_many": "{{count}} درسًا",
+    "courses_other": "{{count}} درس",
+    "quizzes_zero": "لا اختبارات",
+    "quizzes_one": "اختبار واحد",
+    "quizzes_two": "اختباران",
+    "quizzes_few": "{{count}} اختبارات",
+    "quizzes_many": "{{count}} اختبارًا",
+    "quizzes_other": "{{count}} اختبار",
+    "series_zero": "لا سلاسل",
+    "series_one": "سلسلة واحدة",
+    "series_two": "سلسلتان",
+    "series_few": "{{count}} سلاسل",
+    "series_many": "{{count}} سلسلة",
+    "series_other": "{{count}} سلسلة",
+    "tips_zero": "لا نصائح",
+    "tips_one": "نصيحة واحدة",
+    "tips_two": "نصيحتان",
+    "tips_few": "{{count}} نصائح",
+    "tips_many": "{{count}} نصيحة",
+    "tips_other": "{{count}} نصيحة",
+    "controls_zero": "لا فروض",
+    "controls_one": "فرض واحد",
+    "controls_two": "فرضان",
+    "controls_few": "{{count}} فروض",
+    "controls_many": "{{count}} فرضًا",
+    "controls_other": "{{count}} فرض",
+    "semesters_zero": "لا أسدس",
+    "semesters_one": "أسدس واحد",
+    "semesters_two": "أسدسان",
+    "semesters_few": "{{count}} أسدس",
+    "semesters_many": "{{count}} أسدسًا",
+    "semesters_other": "{{count}} أسدس"
   },
   "pagination": {
     "label": "ترقيم الصفحات",
@@ -383,7 +414,14 @@
     "preparing": "البرنامج قيد الإعداد.",
     "noLessons": "لا توجد دروس حاليًا.",
     "soon": "قريبًا",
-    "unavailable": "غير متاح بعد"
+    "unavailable": "غير متاح بعد",
+    "semester": "الأسدس {{number}}",
+    "coursePart": "الدروس",
+    "noChapters": "لا توجد فصول بعد.",
+    "controls": "الفروض",
+    "noControls": "لا توجد فروض بعد",
+    "addControl": "إضافة فرض",
+    "seeControls": "عرض"
   },
   "exams": {
     "empty": "لا توجد امتحانات حاليًا",
@@ -391,7 +429,8 @@
     "subject": "الموضوع",
     "solution": "التصحيح",
     "video": "التصحيح بالفيديو",
-    "practice": "تدرَّب"
+    "practice": "تدرَّب",
+    "controlBadge": "الفرض {{number}}"
   },
   "resources": {
     "empty": "لا توجد موارد لهذا الدرس.",
@@ -453,7 +492,14 @@
     "chooseStream": "— اختر —",
     "price": "الثمن بالدرهم (فارغ = مجاني)",
     "priceHint": "يظهر للتلاميذ. يبقى التسجيل خاضعًا لمصادقتك.",
-    "featured": "إبراز البرنامج في الصفحة الرئيسية"
+    "featured": "إبراز البرنامج في الصفحة الرئيسية",
+    "rules": "قواعد البرنامج",
+    "contentApproval": "مراجعة المحتوى من طرف المسؤول",
+    "contentApprovalOn": "مفعّلة: يرسل الأستاذ المحتوى ويصادق عليه المسؤول قبل أن يراه التلاميذ.",
+    "contentApprovalOff": "معطّلة: يُنشر المحتوى بمجرد أن يرسله الأستاذ.",
+    "openEnrollment": "التسجيل مفتوح لجميع التلاميذ",
+    "openEnrollmentOn": "مفعّل: يسجّل كل تلميذ لديه حساب بنقرة واحدة ويصل إلى البرنامج فوراً.",
+    "openEnrollmentOff": "معطّل: ينتظر كل تسجيل موافقة المسؤول."
   },
   "stats": {
     "empty": "لم يُجب أي تلميذ بعد",
@@ -513,27 +559,6 @@
     "deleteAnswer": "حذف الإجابة",
     "deleteMessage": "لن تبقى هذه الرسالة ظاهرة. لا يمكن التراجع عن هذا الإجراء."
   },
-  "tips": {
-    "title": "نصائح",
-    "course": "الدرس",
-    "series": "سلاسل التمارين",
-    "exams": "مواضيع الامتحانات",
-    "count": "{{count}} نصيحة",
-    "onCourse": "نصائح حول هذا الدرس",
-    "none": "لا توجد نصائح بعد.",
-    "new": "نصيحة جديدة",
-    "attachedTo": "مرتبطة بـ",
-    "body": "النصيحة",
-    "placeholder": "جملة قصيرة يتذكرها التلميذ. الصيغ بين $…$",
-    "add": "إضافة النصيحة",
-    "saved": "تم حفظ النصائح",
-    "moveUp": "إلى الأعلى",
-    "moveDown": "إلى الأسفل",
-    "edit": "تعديل النصيحة",
-    "delete": "حذف النصيحة",
-    "locked": "هذه النسخة قيد المراجعة: اسحبها لتعديل النصائح.",
-    "online": "تمارين على الإنترنت"
-  },
   "series": {
     "none": "لا توجد سلاسل بعد.",
     "new": "سلسلة جديدة",
@@ -545,10 +570,10 @@
     "statementPdf": "نص التمارين (PDF)",
     "solutionPdf": "التصحيح (PDF، اختياري)",
     "add": "إضافة السلسلة",
-    "saved": "تم حفظ السلاسل",
+    "saved": "تم حفظ السلسلة",
     "edit": "تعديل السلسلة",
     "delete": "حذف السلسلة",
-    "deleteMessage": "ستُحذف السلسلة «{{title}}» وملفاتها ونصائحها من المسودة.",
+    "deleteMessage": "سيتم حذف السلسلة «{{title}}» وملفاتها.",
     "moveUp": "إلى الأعلى",
     "moveDown": "إلى الأسفل",
     "replace": "استبدال",
@@ -556,7 +581,8 @@
     "noFile": "لا يوجد ملف",
     "noSolution": "بدون تصحيح",
     "removeSolution": "حذف التصحيح",
-    "locked": "هذه النسخة قيد المراجعة: اسحبها لتعديل السلاسل."
+    "video": "التصحيح بالفيديو (رابط، اختياري)",
+    "withdraw": "سحب من المراجعة"
   },
   "pdf": {
     "show": "عرض المعاينة: {{title}}"
@@ -565,5 +591,9 @@
     "fullscreen": "ملء الشاشة",
     "exitFullscreen": "الخروج من ملء الشاشة",
     "enlarge": "تكبير"
+  },
+  "lessonFiles": {
+    "summary": "الملخص",
+    "mindMap": "الخريطة الذهنية"
   }
 }

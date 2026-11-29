@@ -28,7 +28,7 @@
   },
   "curricula": {
     "title": "Programmes",
-    "subtitle": "La structure officielle : programme → catégories → chapitres → leçons. Seuls les administrateurs peuvent la modifier.",
+    "subtitle": "La structure officielle : programme → 2 semestres → chapitres → cours → leçons. Seuls les administrateurs peuvent la modifier.",
     "new": "Nouveau programme",
     "created": "Programme créé en brouillon",
     "allStatuses": "Tous les statuts",
@@ -40,7 +40,13 @@
     "status": "Statut",
     "createdOn": "Créé le",
     "featured": "★ à la une",
-    "structureLine": "{{categories}} cat. · {{chapters}} chap. · {{lessons}}"
+    "structureLine": "{{chapters}} chap. · {{lessons}}",
+    "enrollment": "Inscription",
+    "enrollmentOpen": "Ouverte",
+    "enrollmentApproval": "Sur validation",
+    "teacher": "Enseignant",
+    "teacherOf": "Enseignant de {{title}}",
+    "changed": "Programme mis à jour"
   },
   "editor": {
     "updated": "Programme mis à jour",
@@ -55,14 +61,12 @@
     "info": "Informations",
     "imageUpdated": "Image mise à jour",
     "image": "Image",
-    "startHint": "Commencez par ajouter une catégorie (ex. Algèbre, Géométrie, Analyse).",
-    "category": "Catégorie",
+    "startHint": "Ajoutez les chapitres de chaque semestre, puis leurs cours et leurs leçons.",
     "chapter": "Chapitre",
     "teacherAssigned": "Enseignant attribué",
     "teacherRemoved": "Enseignant retiré",
     "addLesson": "Ajouter une leçon",
     "addChapter": "Ajouter un chapitre",
-    "addCategory": "Ajouter une catégorie",
     "infoTitle": "Informations du programme",
     "deleteTitle": "Supprimer cet élément ?",
     "deleteMessage": "« {{title}} » et tout son contenu disparaîtront du programme. La progression des élèves est conservée.",
@@ -74,15 +78,25 @@
     "noPublishedContent": "Pas de contenu publié",
     "teacherOf": "Enseignant de {{title}}",
     "noTeacher": "— Aucun enseignant —",
-    "addCategoryTitle": "Ajouter une catégorie",
     "addChapterTitle": "Ajouter un chapitre",
     "addLessonTitle": "Ajouter une leçon",
-    "editCategoryTitle": "Modifier la catégorie",
     "editChapterTitle": "Modifier le chapitre",
     "editLessonTitle": "Modifier la leçon",
     "summary": "Résumé (facultatif)",
     "descriptionOptional": "Description (facultative)",
-    "minutes": "Durée estimée (minutes)"
+    "minutes": "Durée estimée (minutes)",
+    "programmeTeacher": "Enseignant du programme",
+    "programmeTeacherHint": "Il écrit tout le contenu : cours, leçons, quiz, séries, astuces et contrôles.",
+    "moveToSemester": "Déplacer au semestre {{number}}",
+    "course": "Cours",
+    "addCourse": "Ajouter un cours",
+    "addCourseTitle": "Nouveau cours",
+    "editCourseTitle": "Modifier le cours",
+    "noChapters": "Aucun chapitre dans ce semestre.",
+    "approvalOn": "Contenu validé par l'admin",
+    "approvalOff": "Contenu publié directement",
+    "enrollmentOpen": "Inscription ouverte",
+    "enrollmentApproved": "Inscription sur validation"
   },
   "reviews": {
     "title": "Validations",
@@ -99,7 +113,9 @@
       "CONTENT": "Contenu de leçon",
       "EXERCISE": "Exercice",
       "QUIZ": "Quiz",
-      "EXAM": "Examen"
+      "EXAM": "Examen",
+      "SERIES": "Série d'exercices",
+      "TIP": "Astuce"
     },
     "approved": "Validé et publié",
     "sentBack": "Renvoyé à l’enseignant",
@@ -194,11 +210,8 @@
     "title": "Paramètres",
     "subtitle": "Chaque modification est enregistrée dans le journal d’audit.",
     "saved": "Paramètre enregistré",
-    "approvalTitle": "Validation des contenus",
-    "approvalText": "Activée : les enseignants soumettent et un administrateur valide. Désactivée : les enseignants publient directement.",
     "lastChange": "Dernière modification le {{date}}",
-    "required": "Validation obligatoire",
-    "direct": "Publication directe"
+    "perProgramme": "La validation du contenu et l'ouverture des inscriptions se règlent dans chaque programme : Programmes → ouvrir un programme → Informations."
   },
   "audit": {
     "title": "Journal d’audit",

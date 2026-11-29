@@ -1,6 +1,7 @@
 package com.mathacademy.entity;
 
 import com.mathacademy.enums.ContentStatus;
+import com.mathacademy.enums.ResourceRole;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -58,24 +59,14 @@ public class LessonContent extends Auditable {
     @OrderBy("position ASC, id ASC")
     private List<Resource> resources = new ArrayList<>();
 
-    /** Tips of this version, in reading order. */
-    @OneToMany(mappedBy = "lessonContent", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("position ASC, id ASC")
-    private List<LessonTip> tips = new ArrayList<>();
+    /** The summary file of this version, if any. */
+    public java.util.Optional<Resource> summary() {
+        return resources.stream().filter(r -> r.getRole() == ResourceRole.SUMMARY).findFirst();
+    }
 
-    /** Exercise series (PDF statement + solution), in reading order. */
-    @OneToMany(mappedBy = "lessonContent", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("position ASC, id ASC")
-    private List<LessonSeries> series = new ArrayList<>();
-
-    /** Resources that are the files of a series (not shown with the course files). */
-    public java.util.Set<Long> seriesResourceIds() {
-        java.util.Set<Long> ids = new java.util.HashSet<>();
-        for (LessonSeries s : series) {
-            if (s.getStatement() != null) ids.add(s.getStatement().getId());
-            if (s.getSolution() != null) ids.add(s.getSolution().getId());
-        }
-        return ids;
+    /** The mind map file of this version, if any. */
+    public java.util.Optional<Resource> mindMap() {
+        return resources.stream().filter(r -> r.getRole() == ResourceRole.MIND_MAP).findFirst();
     }
 
     public boolean isEditable() {

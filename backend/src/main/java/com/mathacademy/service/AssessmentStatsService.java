@@ -58,7 +58,7 @@ public class AssessmentStatsService {
     @Transactional(readOnly = true)
     public AssessmentStatsDto quiz(Long quizId) {
         Quiz quiz = quizRepository.findById(quizId).orElseThrow(() -> new NotFoundException("Quiz", quizId));
-        accessPolicy.assertCanEditLesson(quiz.getLesson(), currentUserService.require());
+        accessPolicy.assertCanEditChapter(quiz.getChapter(), currentUserService.require());
         List<QuizAttempt> attempts = quizAttemptRepository
                 .findByQuizIdAndStatusInOrderByStudentIdAscAttemptNumberAsc(quizId, FINISHED_QUIZ);
 
@@ -77,7 +77,7 @@ public class AssessmentStatsService {
             }
         }
         Integer average = average(first.values().stream().map(a -> ExerciseService.percent(a.getScore(), a.getMaxScore())).toList());
-        return build("QUIZ", quiz.getId(), quiz.getTitle(), quiz.getLesson().getId(), quiz.getLesson().getTitle(),
+        return build("QUIZ", quiz.getId(), quiz.getTitle(), quiz.getChapter().getId(), quiz.getChapter().getTitle(),
                 first.size(), attempts.size(), average, passed, quiz.getQuestions(), byQuestion);
     }
 
@@ -85,7 +85,7 @@ public class AssessmentStatsService {
     public AssessmentStatsDto exercise(Long exerciseId) {
         Exercise exercise = exerciseRepository.findById(exerciseId)
                 .orElseThrow(() -> new NotFoundException("Exercise", exerciseId));
-        accessPolicy.assertCanEditLesson(exercise.getLesson(), currentUserService.require());
+        accessPolicy.assertCanEditChapter(exercise.getChapter(), currentUserService.require());
         List<ExerciseAttempt> attempts = exerciseAttemptRepository.findByExerciseIdAndSubmittedAtNotNullOrderBySubmittedAtAsc(exerciseId);
 
         Map<Long, ExerciseAttempt> first = new LinkedHashMap<>();
@@ -105,8 +105,8 @@ public class AssessmentStatsService {
         Integer average = average(first.values().stream()
                 .filter(a -> a.getStatus() == AttemptStatus.GRADED)
                 .map(a -> ExerciseService.percent(a.getScore(), a.getMaxScore())).toList());
-        return build("EXERCISE", exercise.getId(), exercise.getTitle(), exercise.getLesson().getId(),
-                exercise.getLesson().getTitle(), first.size(), attempts.size(), average, passed, exercise.getQuestions(),
+        return build("EXERCISE", exercise.getId(), exercise.getTitle(), exercise.getChapter().getId(),
+                exercise.getChapter().getTitle(), first.size(), attempts.size(), average, passed, exercise.getQuestions(),
                 byQuestion);
     }
 

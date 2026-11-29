@@ -7,7 +7,12 @@ public class NotFoundException extends RuntimeException {
 
     private static final Map<String, String> LABELS = Map.ofEntries(
             Map.entry("Curriculum", "Programme"),
-            Map.entry("Category", "Catégorie"),
+            Map.entry("Semester", "Semestre"),
+            Map.entry("Course", "Cours"),
+            Map.entry("Series", "Série d'exercices"),
+            Map.entry("Series statement", "Énoncé de la série"),
+            Map.entry("Series solution", "Corrigé de la série"),
+            Map.entry("Tip", "Astuce"),
             Map.entry("Chapter", "Chapitre"),
             Map.entry("Lesson", "Leçon"),
             Map.entry("Published content of lesson", "Contenu publié de la leçon"),

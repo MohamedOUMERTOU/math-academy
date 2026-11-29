@@ -1,22 +1,23 @@
 package com.mathacademy.mapper;
 
+import com.mathacademy.dto.ChapterSeriesDto;
+import com.mathacademy.dto.ChapterTipDto;
 import com.mathacademy.dto.LessonContentDto;
 import com.mathacademy.dto.LessonContextDto;
-import com.mathacademy.dto.LessonTipDto;
 import com.mathacademy.dto.ResourceDto;
 import com.mathacademy.dto.ReviewDto;
-import com.mathacademy.dto.SeriesDto;
-import com.mathacademy.entity.Category;
 import com.mathacademy.entity.Chapter;
+import com.mathacademy.entity.ChapterSeries;
+import com.mathacademy.entity.ChapterTip;
 import com.mathacademy.entity.ContentReview;
+import com.mathacademy.entity.Course;
 import com.mathacademy.entity.Lesson;
 import com.mathacademy.entity.LessonContent;
-import com.mathacademy.entity.LessonSeries;
-import com.mathacademy.entity.LessonTip;
 import com.mathacademy.entity.Resource;
+import com.mathacademy.entity.Semester;
+import com.mathacademy.enums.ResourceRole;
 
 import java.util.List;
-import java.util.Set;
 
 public final class ContentMapper {
 
@@ -24,12 +25,23 @@ public final class ContentMapper {
     }
 
     public static LessonContextDto context(Lesson l) {
-        Chapter chapter = l.getChapter();
-        Category category = chapter.getCategory();
+        Course course = l.getCourse();
+        Chapter chapter = course.getChapter();
+        Semester semester = chapter.getSemester();
         return new LessonContextDto(l.getId(), l.getTitle(), l.getSummary(),
+                course.getId(), course.getTitle(),
                 chapter.getId(), chapter.getTitle(),
-                category.getId(), category.getName(),
-                category.getCurriculum().getId(), category.getCurriculum().getTitle());
+                semester.getId(), semester.getNumber(),
+                semester.getCurriculum().getId(), semester.getCurriculum().getTitle());
+    }
+
+    /** Context of a chapter item (quiz, exercise, series, tip): no lesson nor course. */
+    public static LessonContextDto context(Chapter chapter) {
+        Semester semester = chapter.getSemester();
+        return new LessonContextDto(null, null, null, null, null,
+                chapter.getId(), chapter.getTitle(),
+                semester.getId(), semester.getNumber(),
+                semester.getCurriculum().getId(), semester.getCurriculum().getTitle());
     }
 
     public static LessonContentDto toDto(LessonContent c) {
@@ -39,30 +51,32 @@ public final class ContentMapper {
         return new LessonContentDto(c.getId(), c.getLesson().getId(), c.getVersion(), c.getBodyMarkdown(),
                 c.getStatus(), c.getAuthor().getFullName(), c.getSubmittedAt(), c.getPublishedAt(),
                 c.getReviewComment(), courseResources(c),
-                c.getTips().stream().map(ContentMapper::toTipDto).toList(),
-                c.getSeries().stream().map(ContentMapper::toSeriesDto).toList(),
+                c.summary().map(ContentMapper::toResourceDto).orElse(null),
+                c.mindMap().map(ContentMapper::toResourceDto).orElse(null),
                 c.getUpdatedAt());
     }
 
-    /** The files of the course itself: the PDF files of the series are listed with their series. */
+    /** The files of the course itself (the summary and the mind map are given apart). */
     public static List<ResourceDto> courseResources(LessonContent c) {
-        Set<Long> seriesFiles = c.seriesResourceIds();
-        return c.getResources().stream().filter(r -> !seriesFiles.contains(r.getId())).map(ContentMapper::toResourceDto).toList();
-    }
-
-    public static SeriesDto toSeriesDto(LessonSeries s) {
-        return new SeriesDto(s.getId(), s.getPosition(), s.getTitle(), s.getDifficulty(),
-                s.getStatement() == null ? null : toResourceDto(s.getStatement()),
-                s.getSolution() == null ? null : toResourceDto(s.getSolution()));
-    }
-
-    public static LessonTipDto toTipDto(LessonTip t) {
-        return new LessonTipDto(t.getId(), t.getTargetType(), t.getTargetId(), t.getBody());
+        return c.getResources().stream().filter(r -> r.getRole() == ResourceRole.COURSE)
+                .map(ContentMapper::toResourceDto).toList();
     }
 
     public static ResourceDto toResourceDto(Resource r) {
-        return new ResourceDto(r.getId(), r.getLessonContent().getId(), r.getTitle(), r.getType(), r.getExternalUrl(),
-                r.getOriginalFilename(), r.getContentType(), r.getSizeBytes(), r.getPosition(), r.getCreatedAt());
+        return new ResourceDto(r.getId(), r.getLessonContent().getId(), r.getTitle(), r.getType(), r.getRole(),
+                r.getExternalUrl(), r.getOriginalFilename(), r.getContentType(), r.getSizeBytes(), r.getPosition(),
+                r.getCreatedAt());
+    }
+
+    public static ChapterSeriesDto toDto(ChapterSeries s) {
+        return new ChapterSeriesDto(s.getId(), s.getChapter().getId(), s.getPosition(), s.getTitle(), s.getDifficulty(),
+                s.getStatementFilename(), s.getStatementSizeBytes(), s.getSolutionFilename(), s.getSolutionSizeBytes(),
+                s.getSolutionVideoUrl(), s.getStatus(), s.getReviewComment(), s.getUpdatedAt());
+    }
+
+    public static ChapterTipDto toDto(ChapterTip t) {
+        return new ChapterTipDto(t.getId(), t.getChapter().getId(), t.getPosition(), t.getTitle(), t.getBody(),
+                t.getStatus(), t.getReviewComment(), t.getUpdatedAt());
     }
 
     public static ReviewDto toReviewDto(ContentReview r) {
@@ -79,6 +93,12 @@ public final class ContentMapper {
         } else if (r.getExam() != null) {
             kind = "EXAM";
             targetId = r.getExam().getId();
+        } else if (r.getSeries() != null) {
+            kind = "SERIES";
+            targetId = r.getSeries().getId();
+        } else if (r.getTip() != null) {
+            kind = "TIP";
+            targetId = r.getTip().getId();
         } else {
             kind = "QUIZ";
             targetId = r.getQuiz().getId();

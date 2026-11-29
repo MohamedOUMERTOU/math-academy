@@ -12,7 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Timed, automatically scored quiz of a lesson with a limited number of attempts. */
+/** Timed, automatically scored quiz of a chapter with a limited number of attempts. */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -26,8 +26,8 @@ public class Quiz extends SoftDeletable implements Reviewable {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "lesson_id", nullable = false)
-    private Lesson lesson;
+    @JoinColumn(name = "chapter_id", nullable = false)
+    private Chapter chapter;
 
     @Column(nullable = false, length = 200)
     private String title;

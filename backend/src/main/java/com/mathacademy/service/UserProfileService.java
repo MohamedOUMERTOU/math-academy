@@ -37,6 +37,7 @@ public class UserProfileService {
 
     private final UserProfileRepository userProfileRepository;
     private final TeacherAssignmentRepository assignmentRepository;
+    private final com.mathacademy.repository.LessonRepository lessonRepository;
     private final CurrentUserService currentUserService;
     private final KeycloakAdminService keycloakAdminService;
     private final NotificationService notificationService;
@@ -95,7 +96,7 @@ public class UserProfileService {
     public List<TeacherPublicDto> publicTeachers() {
         return userProfileRepository.findByRoleAndStatusOrderByLastNameAsc(UserRole.TEACHER, AccountStatus.ACTIVE).stream()
                 .map(t -> new TeacherPublicDto(t.getId(), t.getFullName(), t.getBio(),
-                        assignmentRepository.countByTeacherIdAndRevokedAtIsNull(t.getId())))
+                        lessonRepository.countTaughtBy(t.getId())))
                 .toList();
     }
 

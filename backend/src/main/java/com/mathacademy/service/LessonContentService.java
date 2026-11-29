@@ -1,27 +1,24 @@
 package com.mathacademy.service;
 
-import com.mathacademy.dto.ExamSummaryDto;
-import com.mathacademy.dto.ExerciseDto;
 import com.mathacademy.dto.LessonContentDto;
 import com.mathacademy.dto.LessonContextDto;
 import com.mathacademy.dto.LessonWorkspaceDto;
 import com.mathacademy.dto.ReviewQueueItemDto;
-import com.mathacademy.dto.TipInput;
 import com.mathacademy.entity.ContentReview;
 import com.mathacademy.entity.Lesson;
 import com.mathacademy.entity.LessonContent;
-import com.mathacademy.entity.LessonSeries;
-import com.mathacademy.entity.LessonTip;
 import com.mathacademy.entity.Resource;
 import com.mathacademy.entity.UserProfile;
 import com.mathacademy.enums.ContentStatus;
-import com.mathacademy.enums.TipTarget;
 import com.mathacademy.enums.NotificationType;
+import com.mathacademy.enums.ResourceRole;
 import com.mathacademy.enums.ResourceType;
 import com.mathacademy.enums.ReviewDecision;
 import com.mathacademy.exception.BusinessException;
 import com.mathacademy.exception.NotFoundException;
 import com.mathacademy.mapper.ContentMapper;
+import com.mathacademy.repository.ChapterSeriesRepository;
+import com.mathacademy.repository.ChapterTipRepository;
 import com.mathacademy.repository.ContentReviewRepository;
 import com.mathacademy.repository.LessonContentRepository;
 import com.mathacademy.repository.UserProfileRepository;
@@ -36,12 +33,10 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Versioned lesson content and its publication workflow:
@@ -50,7 +45,7 @@ import java.util.stream.Collectors;
  *   ^                  |reject
  *   +----- edit ---- REJECTED
  * </pre>
- * With {@code content.approval-required=false}, submit publishes immediately. Editing a published lesson
+ * When the programme does not require approval, submit publishes immediately. Editing a published lesson
  * creates version n+1 as a copy, so students keep seeing version n until n+1 is published.
  */
 @Service
@@ -65,12 +60,13 @@ public class LessonContentService {
     private final CurriculumService curriculumService;
     private final CurrentUserService currentUserService;
     private final AccessPolicy accessPolicy;
-    private final SettingsService settingsService;
     private final NotificationService notificationService;
     private final AuditService auditService;
     private final ExerciseService exerciseService;
     private final QuizService quizService;
     private final ExamService examService;
+    private final ChapterSeriesRepository seriesRepository;
+    private final ChapterTipRepository tipRepository;
 
     // ------------------------------------------------------------------ teacher
 
@@ -95,48 +91,6 @@ public class LessonContentService {
         return toWorkspace(lesson);
     }
 
-    /**
-     * Replaces the tips of the working version (a new draft is started from the published one if needed).
-     * A tip may target the course, a series of this lesson, a published exam paper of its chapter, or an online exercise.
-     */
-    @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
-    @Transactional
-    public LessonWorkspaceDto saveTips(Long lessonId, List<TipInput> tips) {
-        UserProfile me = currentUserService.require();
-        Lesson lesson = curriculumService.findLesson(lessonId);
-        accessPolicy.assertCanEditLesson(lesson, me);
-        Set<Long> exercises = exerciseService.forLesson(lessonId).stream().map(ExerciseDto::id).collect(Collectors.toSet());
-        Set<Long> exams = examService.chapterExams(lesson.getCurriculum().getId(), lesson.getChapter().getId())
-                .stream().map(ExamSummaryDto::id).collect(Collectors.toSet());
-        LessonContent working = editableWorkingVersion(lesson, me);
-        working.getTips().clear();
-        int position = 1;
-        for (TipInput in : tips) {
-            Long targetId = switch (in.targetType()) {
-                case COURSE -> null;
-                case SERIES -> resolveSeries(working, in.targetId()).getId();
-                case EXAM -> requireTarget(in.targetId(), exams, "Ce sujet d'examen ne porte pas sur le chapitre de la leçon");
-                case EXERCISE -> requireTarget(in.targetId(), exercises, "Cet exercice n'appartient pas à la leçon");
-            };
-            LessonTip tip = new LessonTip();
-            tip.setLessonContent(working);
-            tip.setPosition(position++);
-            tip.setTargetType(in.targetType());
-            tip.setTargetId(targetId);
-            tip.setBody(in.body().trim());
-            working.getTips().add(tip);
-        }
-        contentRepository.saveAndFlush(working);
-        return toWorkspace(lesson);
-    }
-
-    private static Long requireTarget(Long id, Set<Long> allowed, String message) {
-        if (id == null || !allowed.contains(id)) {
-            throw BusinessException.badRequest(message);
-        }
-        return id;
-    }
-
     /** Sends the working version for review, or publishes it directly when approval is disabled. */
     @PreAuthorize("hasAnyRole('TEACHER','ADMIN')")
     @Transactional
@@ -150,12 +104,12 @@ public class LessonContentService {
             throw BusinessException.conflict("Cette version est déjà en cours de validation");
         }
         if (!hasCourse(working)) {
-            throw BusinessException.badRequest("Ajoutez le cours en PDF (ou rédigez son texte) avant de le soumettre");
+            throw BusinessException.badRequest("Ajoutez le cours (un fichier PDF ou son texte) avant de soumettre la leçon");
         }
         working.setSubmittedAt(Instant.now());
         working.setReviewComment(null);
 
-        if (settingsService.approvalRequired()) {
+        if (lesson.getCurriculum().isContentApprovalRequired()) {
             working.setStatus(ContentStatus.PENDING);
             contentRepository.saveAndFlush(working);
             auditService.record("CONTENT_SUBMITTED", "LessonContent", working.getId(), details(working));
@@ -198,7 +152,7 @@ public class LessonContentService {
 
     // ------------------------------------------------------------------ admin review
 
-    /** Everything waiting for an administrator: lesson content versions, exercises and quizzes, oldest first. */
+    /** Everything waiting for an administrator: lesson versions, exercises, quizzes, exam papers, series and tips, oldest first. */
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)
     public List<ReviewQueueItemDto> reviewQueue() {
@@ -208,11 +162,19 @@ public class LessonContentService {
                     ContentMapper.context(c.getLesson()), c.getAuthor().getFullName(), c.getSubmittedAt()));
         }
         exerciseService.pending().forEach(e -> items.add(new ReviewQueueItemDto("EXERCISE", e.getId(), e.getTitle(), null,
-                ContentMapper.context(e.getLesson()), e.getAuthor().getFullName(), e.getSubmittedAt())));
+                ContentMapper.context(e.getChapter()), e.getAuthor().getFullName(), e.getSubmittedAt())));
         quizService.pending().forEach(q -> items.add(new ReviewQueueItemDto("QUIZ", q.getId(), q.getTitle(), null,
-                ContentMapper.context(q.getLesson()), q.getAuthor().getFullName(), q.getSubmittedAt())));
+                ContentMapper.context(q.getChapter()), q.getAuthor().getFullName(), q.getSubmittedAt())));
+        seriesRepository.findByStatusOrderBySubmittedAtAsc(ContentStatus.PENDING).stream().filter(x -> !x.getChapter().isDeleted())
+                .forEach(x -> items.add(new ReviewQueueItemDto("SERIES", x.getId(), x.getTitle(), null,
+                        ContentMapper.context(x.getChapter()), x.getAuthor().getFullName(), x.getSubmittedAt())));
+        tipRepository.findByStatusOrderBySubmittedAtAsc(ContentStatus.PENDING).stream().filter(x -> !x.getChapter().isDeleted())
+                .forEach(x -> items.add(new ReviewQueueItemDto("TIP", x.getId(), x.getTitle(), null,
+                        ContentMapper.context(x.getChapter()), x.getAuthor().getFullName(), x.getSubmittedAt())));
         examService.pending().forEach(x -> items.add(new ReviewQueueItemDto("EXAM", x.getId(), x.getTitle(), null,
                 new LessonContextDto(null, x.getTitle(), null, null, null, null, null,
+                        x.getSemester() == null ? null : x.getSemester().getId(),
+                        x.getSemester() == null ? null : x.getSemester().getNumber(),
                         x.getCurriculum().getId(), x.getCurriculum().getTitle()),
                 x.getAuthor().getFullName(), x.getSubmittedAt())));
         items.sort(Comparator.comparing(ReviewQueueItemDto::submittedAt, Comparator.nullsLast(Comparator.naturalOrder())));
@@ -284,43 +246,13 @@ public class LessonContentService {
         draft.setVersion(contentRepository.maxVersion(lesson.getId()) + 1);
         draft.setStatus(ContentStatus.DRAFT);
         draft.setAuthor(userProfileRepository.getReferenceById(me.getId()));
-        Optional<LessonContent> published = publishedVersion(lesson.getId());
-        Map<Long, LessonSeries> seriesCopies = new HashMap<>();
-        published.ifPresent(source -> {
+        publishedVersion(lesson.getId()).ifPresent(source -> {
             draft.setBodyMarkdown(source.getBodyMarkdown());
-            Map<Long, Resource> files = new HashMap<>();
             for (Resource r : source.getResources()) {
-                Resource copy = r.copyTo(draft);
-                files.put(r.getId(), copy);
-                draft.getResources().add(copy);
-            }
-            for (LessonSeries s : source.getSeries()) {
-                LessonSeries copy = new LessonSeries();
-                copy.setLessonContent(draft);
-                copy.setPosition(s.getPosition());
-                copy.setTitle(s.getTitle());
-                copy.setDifficulty(s.getDifficulty());
-                copy.setStatement(s.getStatement() == null ? null : files.get(s.getStatement().getId()));
-                copy.setSolution(s.getSolution() == null ? null : files.get(s.getSolution().getId()));
-                seriesCopies.put(s.getId(), copy);
-                draft.getSeries().add(copy);
+                draft.getResources().add(r.copyTo(draft));
             }
         });
-        LessonContent saved = contentRepository.saveAndFlush(draft);
-        published.ifPresent(source -> {
-            for (LessonTip tip : source.getTips()) {
-                LessonTip copy = tip.copyTo(saved);
-                if (tip.getTargetType() == TipTarget.SERIES) {
-                    LessonSeries target = seriesCopies.get(tip.getTargetId());
-                    if (target == null) {
-                        continue;
-                    }
-                    copy.setTargetId(target.getId());
-                }
-                saved.getTips().add(copy);
-            }
-        });
-        return contentRepository.saveAndFlush(saved);
+        return contentRepository.saveAndFlush(draft);
     }
 
     // ------------------------------------------------------------------ helpers
@@ -349,35 +281,13 @@ public class LessonContentService {
         reviewRepository.save(review);
     }
 
-    /**
-     * The series of the working version that {@code seriesId} designates. The id may be one of the published
-     * version's series (the page showed it before the draft existed): its copy has the same position.
-     */
-    LessonSeries resolveSeries(LessonContent working, Long seriesId) {
-        if (seriesId == null) {
-            throw BusinessException.badRequest("Série introuvable");
-        }
-        for (LessonSeries s : working.getSeries()) {
-            if (seriesId.equals(s.getId())) {
-                return s;
-            }
-        }
-        Integer position = publishedVersion(working.getLesson().getId()).stream()
-                .flatMap(p -> p.getSeries().stream()).filter(s -> seriesId.equals(s.getId()))
-                .map(LessonSeries::getPosition).findFirst()
-                .orElseThrow(() -> BusinessException.badRequest("Cette série n'appartient pas à la leçon"));
-        return working.getSeries().stream().filter(s -> position.equals(s.getPosition())).findFirst()
-                .orElseThrow(() -> BusinessException.badRequest("Cette série n'appartient pas à la leçon"));
-    }
-
-    /** A lesson has a course once it has a PDF of the course (not a series file) or a written text. */
+    /** A lesson has a course once it has a written text, or a PDF or video file of the course (not the summary nor the mind map). */
     private static boolean hasCourse(LessonContent content) {
         if (StringUtils.hasText(content.getBodyMarkdown())) {
             return true;
         }
-        Set<Long> seriesFiles = content.seriesResourceIds();
-        return content.getResources().stream()
-                .anyMatch(r -> r.getType() == ResourceType.PDF && !seriesFiles.contains(r.getId()));
+        return content.getResources().stream().anyMatch(r -> r.getRole() == ResourceRole.COURSE
+                && (r.getType() == ResourceType.PDF || r.getType() == ResourceType.VIDEO));
     }
 
     LessonWorkspaceDto workspaceOf(Lesson lesson) {
@@ -388,12 +298,9 @@ public class LessonContentService {
         return new LessonWorkspaceDto(ContentMapper.context(lesson),
                 ContentMapper.toDto(publishedVersion(lesson.getId()).orElse(null)),
                 ContentMapper.toDto(workingVersion(lesson.getId()).orElse(null)),
-                settingsService.approvalRequired(),
+                lesson.getCurriculum().isContentApprovalRequired(),
                 reviewRepository.findByLessonContentLessonIdOrderByCreatedAtDesc(lesson.getId()).stream()
-                        .map(ContentMapper::toReviewDto).toList(),
-                exerciseService.forLesson(lesson.getId()),
-                quizService.forLesson(lesson.getId()),
-                examService.chapterExams(lesson.getCurriculum().getId(), lesson.getChapter().getId()));
+                        .map(ContentMapper::toReviewDto).toList());
     }
 
     private LessonContent findContent(Long id) {

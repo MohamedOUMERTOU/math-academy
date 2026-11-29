@@ -4,18 +4,20 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.SQLRestriction;
 
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Half of a programme's school year. Every programme has exactly two, created with it. A semester holds the
+ * chapters (its "Cours" part) and the contrôles (exam papers of kind CONTROL).
+ */
 @Getter
 @Setter
 @NoArgsConstructor
 @Entity
-@Table(name = "category")
-@SQLRestriction("deleted_at IS NULL")
-public class Category extends SoftDeletable {
+@Table(name = "semester")
+public class Semester extends Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -25,20 +27,11 @@ public class Category extends SoftDeletable {
     @JoinColumn(name = "curriculum_id", nullable = false)
     private Curriculum curriculum;
 
-    @Column(nullable = false, length = 150)
-    private String name;
-
-    @Column(columnDefinition = "text")
-    private String description;
-
-    /** Display order inside the curriculum (1-based). */
+    /** 1 or 2. */
     @Column(nullable = false)
-    private Integer position;
+    private Integer number;
 
-    @Column(nullable = false)
-    private boolean active = true;
-
-    @OneToMany(mappedBy = "category")
+    @OneToMany(mappedBy = "semester")
     @OrderBy("position ASC")
     private List<Chapter> chapters = new ArrayList<>();
 }

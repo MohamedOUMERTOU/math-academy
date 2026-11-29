@@ -88,7 +88,16 @@
     "series": "Séries d'exercices",
     "seriesHint": "Chaque série est un PDF d'énoncé, avec son corrigé en PDF si vous le souhaitez. Elles sont validées avec la leçon.",
     "courseFiles": "Cours : PDF et vidéo",
-    "courseFilesHint": "Ajoutez le cours en PDF. Une vidéo (fichier ou lien) est facultative, comme les autres fichiers."
+    "courseFilesHint": "Ajoutez le cours en PDF. Une vidéo (fichier ou lien) est facultative, comme les autres fichiers.",
+    "summarySaved": "Résumé enregistré dans le brouillon",
+    "mindMapSaved": "Carte mentale enregistrée dans le brouillon",
+    "summaryAndMap": "Résumé et carte mentale",
+    "summaryAndMapHint": "Une image ou un PDF pour chacun. Ils sont validés avec la leçon.",
+    "summary": "Résumé",
+    "mindMap": "Carte mentale",
+    "noLessonFile": "Pas encore de fichier.",
+    "replaceFile": "Remplacer",
+    "addImageOrPdf": "Ajouter une image ou un PDF"
   },
   "editor": {
     "exerciseSaved": "Exercice enregistré en brouillon",
@@ -115,7 +124,7 @@
     "tabResults": "Résultats des élèves"
   },
   "exams": {
-    "title": "Examens nationaux",
+    "title": "Examens et contrôles",
     "subtitle": "Ajoutez les sujets des examens nationaux et régionaux des années précédentes, avec leur corrigé. Ils sont publiés après validation.",
     "new": "Nouvel examen",
     "edit": "Modifier l’examen",
@@ -158,8 +167,11 @@
     "addExercise": "Ajouter un exercice",
     "exercisesSaved": "Exercices enregistrés",
     "chapters": "Chapitres couverts",
-    "chaptersHint": "Le sujet apparaîtra dans les leçons de ces chapitres.",
-    "noChapters": "Ce programme n'a pas encore de chapitre."
+    "chaptersHint": "Le sujet apparaîtra dans ces chapitres.",
+    "noChapters": "Ce programme n'a pas encore de chapitre.",
+    "control": "Contrôle",
+    "semester": "Semestre",
+    "controlNumber": "N° du contrôle"
   },
   "corrections": {
     "title": "Corrections",
@@ -186,5 +198,41 @@
     "empty": "Aucune question pour le moment",
     "noneWaiting": "Aucune question en attente",
     "emptyHint": "Les élèves posent leurs questions en bas de chaque leçon."
+  },
+  "chapterTips": {
+    "saved": "Astuce enregistrée",
+    "none": "Aucune astuce pour le moment.",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "edit": "Modifier l'astuce",
+    "delete": "Supprimer l'astuce",
+    "deleteMessage": "L'astuce « {{title}} » sera supprimée.",
+    "new": "Nouvelle astuce",
+    "add": "Ajouter l'astuce",
+    "title": "Titre",
+    "titlePlaceholder": "Ex. Lever une forme indéterminée",
+    "body": "Astuce",
+    "bodyPlaceholder": "Une méthode ou un piège à éviter. Formules entre $…$",
+    "preview": "Aperçu"
+  },
+  "programmes": {
+    "title": "Mes programmes",
+    "subtitle": "Les programmes dont vous êtes l'enseignant : ouvrez un chapitre pour écrire ses cours, quiz, séries et astuces.",
+    "examsAndControls": "Examens et contrôles",
+    "empty": "Aucun programme pour le moment",
+    "emptyHint": "Un administrateur vous attribuera un programme.",
+    "assignedOn": "Attribué le {{date}}"
+  },
+  "chapterPage": {
+    "lessons": "Leçons",
+    "quizzes": "Quiz",
+    "exercises": "Exercices en ligne",
+    "series": "Séries d'exercices",
+    "tips": "Astuces",
+    "noLessons": "L'administrateur n'a pas encore créé de cours dans ce chapitre.",
+    "empty": "Vide",
+    "lessonsHint": "Ouvrez une leçon pour écrire son cours et ajouter son résumé et sa carte mentale.",
+    "seriesHint": "Un énoncé en PDF et son corrigé (PDF et/ou vidéo). Chaque série est validée à part.",
+    "tipsHint": "Méthodes et pièges à éviter sur tout le chapitre. Chaque astuce est validée à part."
   }
 }

@@ -1,12 +1,17 @@
 package com.mathacademy.service;
 
 import com.mathacademy.entity.ContentReview;
+import com.mathacademy.entity.Chapter;
+import com.mathacademy.entity.Curriculum;
+import com.mathacademy.entity.ChapterSeries;
+import com.mathacademy.entity.ChapterTip;
 import com.mathacademy.entity.Exam;
 import com.mathacademy.entity.Exercise;
 import com.mathacademy.entity.Quiz;
 import com.mathacademy.entity.Reviewable;
 import com.mathacademy.entity.UserProfile;
 import com.mathacademy.enums.ContentStatus;
+import com.mathacademy.enums.ExamKind;
 import com.mathacademy.enums.NotificationType;
 import com.mathacademy.enums.ReviewDecision;
 import com.mathacademy.exception.BusinessException;
@@ -19,14 +24,13 @@ import java.time.Instant;
 import java.util.Map;
 
 /**
- * DRAFT → PENDING → PUBLISHED / REJECTED for exercises, quizzes and past exams (lesson content has its own
- * versioned flow in {@link LessonContentService}). With approval disabled, submitting publishes directly.
+ * DRAFT → PENDING → PUBLISHED / REJECTED for exercises, quizzes, exam papers, series and tips (lesson content has its own
+ * versioned flow in {@link LessonContentService}). When the item's programme does not require approval, submitting publishes directly.
  */
 @Component
 @RequiredArgsConstructor
 public class PublicationWorkflow {
 
-    private final SettingsService settingsService;
     private final ContentReviewRepository reviewRepository;
     private final UserProfileRepository userProfileRepository;
     private final NotificationService notificationService;
@@ -38,7 +42,7 @@ public class PublicationWorkflow {
         }
         item.setSubmittedAt(Instant.now());
         item.setReviewComment(null);
-        if (settingsService.approvalRequired()) {
+        if (curriculumOf(item).isContentApprovalRequired()) {
             item.setStatus(ContentStatus.PENDING);
             auditService.record(kind(item) + "_SUBMITTED", entityType(item), item.getId(), details(item));
             notificationService.notifyAdmins(NotificationType.CONTENT, "Contenu à valider",
@@ -81,6 +85,12 @@ public class PublicationWorkflow {
         if (item instanceof Quiz) {
             return "QUIZ";
         }
+        if (item instanceof ChapterSeries) {
+            return "SERIES";
+        }
+        if (item instanceof ChapterTip) {
+            return "TIP";
+        }
         return item instanceof Exam ? "EXAM" : "EXERCISE";
     }
 
@@ -98,6 +108,10 @@ public class PublicationWorkflow {
             review.setQuiz(q);
         } else if (item instanceof Exam x) {
             review.setExam(x);
+        } else if (item instanceof ChapterSeries x) {
+            review.setSeries(x);
+        } else if (item instanceof ChapterTip x) {
+            review.setTip(x);
         }
         review.setReviewer(userProfileRepository.getReferenceById(reviewer.getId()));
         review.setDecision(decision);
@@ -116,6 +130,8 @@ public class PublicationWorkflow {
         return switch (kind(item)) {
             case "QUIZ" -> "Quiz";
             case "EXAM" -> "Exam";
+            case "SERIES" -> "ChapterSeries";
+            case "TIP" -> "ChapterTip";
             default -> "Exercise";
         };
     }
@@ -123,7 +139,9 @@ public class PublicationWorkflow {
     private static String label(Reviewable item) {
         return switch (kind(item)) {
             case "QUIZ" -> "le quiz";
-            case "EXAM" -> "l'examen";
+            case "EXAM" -> item instanceof Exam x && x.getKind() == ExamKind.CONTROL ? "le contrôle" : "l'examen";
+            case "SERIES" -> "la série d'exercices";
+            case "TIP" -> "l'astuce";
             default -> "l'exercice";
         };
     }
@@ -133,20 +151,32 @@ public class PublicationWorkflow {
     }
 
     private static String teacherLink(Reviewable item) {
-        if (item instanceof Exercise e) {
-            return "/teacher/lessons/" + e.getLesson().getId();
+        Chapter chapter = item instanceof Exercise e ? e.getChapter()
+                : item instanceof Quiz q ? q.getChapter()
+                : item instanceof ChapterSeries x ? x.getChapter()
+                : item instanceof ChapterTip t ? t.getChapter() : null;
+        return chapter == null ? "/teacher/exams" : "/teacher/chapters/" + chapter.getId();
+    }
+
+    private static Curriculum curriculumOf(Reviewable item) {
+        if (item instanceof Exam x) {
+            return x.getCurriculum();
         }
-        if (item instanceof Quiz q) {
-            return "/teacher/lessons/" + q.getLesson().getId();
-        }
-        return "/teacher/exams";
+        Chapter chapter = item instanceof Exercise e ? e.getChapter()
+                : item instanceof Quiz q ? q.getChapter()
+                : item instanceof ChapterSeries s ? s.getChapter()
+                : ((ChapterTip) item).getChapter();
+        return chapter.getCurriculum();
     }
 
     private static Map<String, Object> details(Reviewable item) {
         if (item instanceof Exam x) {
             return Map.of("curriculumId", x.getCurriculum().getId(), "title", x.getTitle());
         }
-        Long lessonId = item instanceof Exercise e ? e.getLesson().getId() : ((Quiz) item).getLesson().getId();
-        return Map.of("lessonId", lessonId, "title", item.getTitle());
+        Long chapterId = item instanceof Exercise e ? e.getChapter().getId()
+                : item instanceof Quiz q ? q.getChapter().getId()
+                : item instanceof ChapterSeries x ? x.getChapter().getId()
+                : ((ChapterTip) item).getChapter().getId();
+        return Map.of("chapterId", chapterId, "title", item.getTitle());
     }
 }

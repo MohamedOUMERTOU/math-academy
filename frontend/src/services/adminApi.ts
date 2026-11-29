@@ -1,11 +1,11 @@
 import { api } from './api';
 import type {
-  AccountStatus, AdminStats, Assignment, AuditEntry, CategoryNode, ChapterNode, ContactMessage, CurriculumOutline,
+  AccountStatus, AdminStats, Assignment, AuditEntry, ChapterNode, ChapterSeries, ChapterTip, CourseNode, ContactMessage, CurriculumOutline,
   CurriculumRequest, CurriculumStatus, CurriculumSummary, Enrollment, EnrollmentStatus, Exam, Exercise, LessonContent, LessonNode,
   Page, Quiz, ReviewKind, ReviewQueueItem, Setting, UserProfile, UserRole,
 } from '@/types';
 
-export type StructureLevel = 'categories' | 'chapters' | 'lessons';
+export type StructureLevel = 'chapters' | 'courses' | 'lessons';
 
 export const adminApi = {
   stats: () => api.get<AdminStats>('/api/admin/stats').then((r) => r.data),
@@ -30,21 +30,25 @@ export const adminApi = {
   setCurriculumStatus: (id: number, status: CurriculumStatus) =>
     api.patch<CurriculumSummary>(`/api/admin/curricula/${id}/status`, { status }).then((r) => r.data),
   deleteCurriculum: (id: number) => api.delete(`/api/admin/curricula/${id}`),
+  /** The programme's rules: content approval and open enrollment (an omitted one is kept). */
+  setCurriculumOptions: (id: number, body: { contentApprovalRequired?: boolean; openEnrollment?: boolean }) =>
+    api.patch<CurriculumSummary>(`/api/admin/curricula/${id}/options`, body).then((r) => r.data),
   uploadThumbnail: (id: number, file: File) => {
     const form = new FormData();
     form.append('file', file);
     return api.post<CurriculumSummary>(`/api/admin/curricula/${id}/thumbnail`, form).then((r) => r.data);
   },
 
-  // structure: categories, chapters, lessons
-  addCategory: (curriculumId: number, body: { name: string; description?: string }) =>
-    api.post<CategoryNode>(`/api/admin/curricula/${curriculumId}/categories`, body).then((r) => r.data),
-  addChapter: (categoryId: number, body: { title: string; description?: string }) =>
-    api.post<ChapterNode>(`/api/admin/categories/${categoryId}/chapters`, body).then((r) => r.data),
-  addLesson: (chapterId: number, body: { title: string; summary?: string; estimatedMinutes: number }) =>
-    api.post<LessonNode>(`/api/admin/chapters/${chapterId}/lessons`, body).then((r) => r.data),
-  updateCategory: (id: number, body: { name: string; description?: string }) =>
-    api.put<CategoryNode>(`/api/admin/categories/${id}`, body).then((r) => r.data),
+  // structure: the two semesters are fixed; chapters, courses, lessons
+  addChapter: (semesterId: number, body: { title: string; description?: string }) =>
+    api.post<ChapterNode>(`/api/admin/semesters/${semesterId}/chapters`, body).then((r) => r.data),
+  addCourse: (chapterId: number, body: { title: string; description?: string }) =>
+    api.post<CourseNode>(`/api/admin/chapters/${chapterId}/courses`, body).then((r) => r.data),
+  addLesson: (courseId: number, body: { title: string; summary?: string; estimatedMinutes: number }) =>
+    api.post<LessonNode>(`/api/admin/courses/${courseId}/lessons`, body).then((r) => r.data),
+  updateCourse: (id: number, body: { title: string; description?: string }) =>
+    api.put<CourseNode>(`/api/admin/courses/${id}`, body).then((r) => r.data),
+  moveChapter: (id: number, semesterNumber: number) => api.put(`/api/admin/chapters/${id}/semester/${semesterNumber}`),
   updateChapter: (id: number, body: { title: string; description?: string }) =>
     api.put<ChapterNode>(`/api/admin/chapters/${id}`, body).then((r) => r.data),
   updateLesson: (id: number, body: { title: string; summary?: string; estimatedMinutes: number }) =>
@@ -52,11 +56,12 @@ export const adminApi = {
   setActive: (level: StructureLevel, id: number, active: boolean) =>
     api.patch(`/api/admin/${level}/${id}/active`, { active }),
   remove: (level: StructureLevel, id: number) => api.delete(`/api/admin/${level}/${id}`),
-  /** {@code parentPath} e.g. "curricula/3/categories", "categories/5/chapters", "chapters/8/lessons". */
+  /** {@code parentPath} e.g. "semesters/3/chapters", "chapters/5/courses", "courses/8/lessons". */
   reorder: (parentPath: string, ids: number[]) => api.put(`/api/admin/${parentPath}/order`, { ids }),
-  assignTeacher: (lessonId: number, teacherId: number) =>
-    api.put<Assignment>(`/api/admin/lessons/${lessonId}/teacher`, { teacherId }).then((r) => r.data),
-  revokeTeacher: (lessonId: number) => api.delete(`/api/admin/lessons/${lessonId}/teacher`),
+  /** One teacher per programme. */
+  assignTeacher: (curriculumId: number, teacherId: number) =>
+    api.put<Assignment>(`/api/admin/curricula/${curriculumId}/teacher`, { teacherId }).then((r) => r.data),
+  revokeTeacher: (curriculumId: number) => api.delete(`/api/admin/curricula/${curriculumId}/teacher`),
 
   // reviews
   reviews: () => api.get<ReviewQueueItem[]>('/api/admin/reviews').then((r) => r.data),
@@ -64,6 +69,8 @@ export const adminApi = {
   exercise: (id: number) => api.get<Exercise>(`/api/admin/exercises/${id}`).then((r) => r.data),
   quiz: (id: number) => api.get<Quiz>(`/api/admin/quizzes/${id}`).then((r) => r.data),
   exam: (id: number) => api.get<Exam>(`/api/admin/exams/${id}`).then((r) => r.data),
+  series: (id: number) => api.get<ChapterSeries>(`/api/admin/series/${id}`).then((r) => r.data),
+  tip: (id: number) => api.get<ChapterTip>(`/api/admin/tips/${id}`).then((r) => r.data),
   approve: (kind: ReviewKind, id: number) => api.post(`/api/admin/${reviewPath(kind)}/${id}/approve`).then((r) => r.data),
   reject: (kind: ReviewKind, id: number, comment: string) =>
     api.post(`/api/admin/${reviewPath(kind)}/${id}/reject`, { comment }).then((r) => r.data),
@@ -84,5 +91,5 @@ export const adminApi = {
 };
 
 function reviewPath(kind: ReviewKind): string {
-  return { CONTENT: 'contents', EXERCISE: 'exercises', QUIZ: 'quizzes', EXAM: 'exams' }[kind];
+  return { CONTENT: 'contents', EXERCISE: 'exercises', QUIZ: 'quizzes', EXAM: 'exams', SERIES: 'series', TIP: 'tips' }[kind];
 }

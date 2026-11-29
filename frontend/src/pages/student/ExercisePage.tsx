@@ -44,7 +44,7 @@ export function ExercisePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <Link to={`/student/lessons/${data.lessonId}`} className={cn(buttonVariants({ variant: 'ghost' }), '-ms-3 text-sm')}><ArrowLeft className="size-4 rtl:-scale-x-100" /> {data.lessonTitle}</Link>
+      <Link to={`/student/chapters/${data.chapterId}?tab=quiz`} className={cn(buttonVariants({ variant: 'ghost' }), '-ms-3 text-sm')}><ArrowLeft className="size-4 rtl:-scale-x-100" /> {data.chapterTitle}</Link>
       <PageHeader title={data.title} actions={<Badge variant={DIFFICULTY_TONE[data.difficulty]}>{difficultyLabel(data.difficulty)}</Badge>} />
       {data.instructions && <Card className="p-5"><Markdown compact>{data.instructions}</Markdown></Card>}
       <form

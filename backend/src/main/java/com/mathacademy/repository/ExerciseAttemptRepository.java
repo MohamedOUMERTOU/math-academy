@@ -24,11 +24,11 @@ public interface ExerciseAttemptRepository extends JpaRepository<ExerciseAttempt
     @Query("select count(distinct a.exercise.id) from ExerciseAttempt a where a.student.id = :studentId")
     long countDistinctExercises(@Param("studentId") Long studentId);
 
-    /** Attempts waiting for manual correction on lessons currently assigned to the teacher (all lessons for null). */
+    /** Attempts waiting for manual correction in programmes currently assigned to the teacher (all for null). */
     @Query("""
             select a from ExerciseAttempt a
             where a.status = com.mathacademy.enums.AttemptStatus.SUBMITTED
-            and (:teacherId is null or exists (select 1 from TeacherAssignment t where t.lesson = a.exercise.lesson
+            and (:teacherId is null or exists (select 1 from TeacherAssignment t where t.curriculum = a.exercise.chapter.semester.curriculum
                  and t.teacher.id = :teacherId and t.revokedAt is null))
             """)
     Page<ExerciseAttempt> findAwaitingCorrection(@Param("teacherId") Long teacherId, Pageable pageable);

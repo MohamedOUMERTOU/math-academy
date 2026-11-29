@@ -43,7 +43,7 @@ export function ResultsTable({ results }: { results: AttemptSummary[] }) {
                 </Link>
                 <div className="mt-0.5"><Badge variant={r.kind === 'QUIZ' ? 'violet' : 'blue'}>{r.kind === 'QUIZ' ? t('results.quizAttempt', { number: r.attemptNumber }) : t('results.exercise')}</Badge></div>
               </td>
-              <td className="px-4 py-3 text-slate-600"><bdi>{r.lessonTitle}</bdi></td>
+              <td className="px-4 py-3 text-slate-600"><bdi>{r.chapterTitle}</bdi></td>
               <td className="px-4 py-3"><AttemptStatusBadge status={r.status} kind={r.kind} /></td>
               <td className="px-4 py-3 font-semibold">
                 {r.scorePct != null ? `${r.scorePct} %` : '—'}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, BarChart3, Pencil, Save } from 'lucide-react';
-import { qk, useWorkspace } from '@/hooks/queries';
+import { qk, useTeacherChapter } from '@/hooks/queries';
 import { teacherApi } from '@/services/teacherApi';
 import { errorMessage } from '@/services/api';
 import { emptyQuestion, QuestionEditor, toQuestionInput } from '@/components/QuestionEditor';
@@ -22,12 +22,12 @@ import { useTranslation } from 'react-i18next';
 /** Create (quizId = "new") or edit a quiz. Quizzes are scored automatically, so open questions are not offered. */
 export function QuizEditorPage() {
   const params = useParams();
-  const lessonId = Number(params.lessonId);
+  const chapterId = Number(params.chapterId);
   const isNew = params.quizId === 'new';
   const quizId = Number(params.quizId);
   const [search, setSearch] = useSearchParams();
   const tab = !isNew && search.get('onglet') === 'resultats' ? 'resultats' : 'contenu';
-  const { data, isLoading, error, refetch } = useWorkspace(lessonId);
+  const { data, isLoading, error, refetch } = useTeacherChapter(chapterId);
   const [form, setForm] = useState<QuizRequest>({
     title: '', description: '', timeLimitMinutes: 15, maxAttempts: 2, passingScorePct: 50, showAnswers: 'AFTER_SUBMIT',
     shuffleQuestions: false, questions: [emptyQuestion()],
@@ -50,11 +50,11 @@ export function QuizEditorPage() {
   }, [data, quizId, loaded]);
 
   const save = useMutation({
-    mutationFn: () => (isNew ? teacherApi.createQuiz(lessonId, form) : teacherApi.updateQuiz(quizId, form)),
+    mutationFn: () => (isNew ? teacherApi.createQuiz(chapterId, form) : teacherApi.updateQuiz(quizId, form)),
     onSuccess: () => {
       toast.success(t('editor.quizSaved'));
-      void queryClient.invalidateQueries({ queryKey: qk.workspace(lessonId) });
-      navigate(`/teacher/lessons/${lessonId}`);
+      void queryClient.invalidateQueries({ queryKey: qk.teacherChapter(chapterId) });
+      navigate(`/teacher/chapters/${chapterId}`);
     },
   });
 
@@ -64,7 +64,7 @@ export function QuizEditorPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <Link to={`/teacher/lessons/${lessonId}`} className={cn(buttonVariants({ variant: 'ghost' }), '-ms-3 text-sm')}><ArrowLeft className="size-4 rtl:-scale-x-100" /> {data.lesson.lessonTitle}</Link>
+      <Link to={`/teacher/chapters/${chapterId}`} className={cn(buttonVariants({ variant: 'ghost' }), '-ms-3 text-sm')}><ArrowLeft className="size-4 rtl:-scale-x-100" /> {data.chapter.chapterTitle}</Link>
       <PageHeader title={isNew ? t('editor.newQuiz') : t('editor.editQuiz')} description={t('editor.quizHint')} />
       {isNew ? (
           <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>

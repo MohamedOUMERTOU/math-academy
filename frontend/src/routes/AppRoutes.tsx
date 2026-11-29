@@ -25,6 +25,8 @@ const StudentDashboardPage = named(() => import('@/pages/student/StudentDashboar
 const StudentCurriculaPage = named(() => import('@/pages/student/StudentCurriculaPage'), 'StudentCurriculaPage');
 const CurriculumLearnPage = named(() => import('@/pages/student/CurriculumLearnPage'), 'CurriculumLearnPage');
 const LessonPage = named(() => import('@/pages/student/LessonPage'), 'LessonPage');
+const ChapterPage = named(() => import('@/pages/student/ChapterPage'), 'ChapterPage');
+const ControlsPage = named(() => import('@/pages/student/ControlsPage'), 'ControlsPage');
 const ExercisePage = named(() => import('@/pages/student/ExercisePage'), 'ExercisePage');
 const QuizPage = named(() => import('@/pages/student/QuizPage'), 'QuizPage');
 const ExamPracticePage = named(() => import('@/pages/student/ExamPracticePage'), 'ExamPracticePage');
@@ -36,6 +38,7 @@ const AttemptResultPage = lazy(() => import('@/pages/student/AttemptResultPage')
 const TeacherDashboardPage = named(() => import('@/pages/teacher/TeacherDashboardPage'), 'TeacherDashboardPage');
 const TeacherLessonsPage = named(() => import('@/pages/teacher/TeacherLessonsPage'), 'TeacherLessonsPage');
 const LessonWorkspacePage = named(() => import('@/pages/teacher/LessonWorkspacePage'), 'LessonWorkspacePage');
+const TeacherChapterPage = named(() => import('@/pages/teacher/TeacherChapterPage'), 'TeacherChapterPage');
 const ExerciseEditorPage = named(() => import('@/pages/teacher/ExerciseEditorPage'), 'ExerciseEditorPage');
 const QuizEditorPage = named(() => import('@/pages/teacher/QuizEditorPage'), 'QuizEditorPage');
 const TeacherExamsPage = named(() => import('@/pages/teacher/TeacherExamsPage'), 'TeacherExamsPage');
@@ -99,6 +102,8 @@ export function AppRoutes() {
         <Route path="student/curricula/:curriculumId/exam-exercises" element={guard(STUDY, <ExamRevisionPage />)} />
         <Route path="student/exams/:examId" element={guard(STUDY, <ExamPracticePage />)} />
         <Route path="student/lessons/:lessonId" element={guard(STUDY, <LessonPage />)} />
+        <Route path="student/chapters/:chapterId" element={guard(STUDY, <ChapterPage />)} />
+        <Route path="student/curricula/:curriculumId/semesters/:semesterId/controls" element={guard(STUDY, <ControlsPage />)} />
         <Route path="student/exercises/:exerciseId" element={guard(STUDY, <ExercisePage />)} />
         <Route path="student/quizzes/:quizId" element={guard(STUDENT, <QuizPage />)} />
         <Route path="student/exercise-attempts/:attemptId" element={guard(STUDY, <AttemptResultPage kind="EXERCISE" />)} />
@@ -107,8 +112,9 @@ export function AppRoutes() {
         <Route path="teacher" element={guard(TEACHER, <TeacherDashboardPage />)} />
         <Route path="teacher/lessons" element={guard(TEACHER, <TeacherLessonsPage />)} />
         <Route path="teacher/lessons/:lessonId" element={guard(TEACHER, <LessonWorkspacePage />)} />
-        <Route path="teacher/lessons/:lessonId/exercises/:exerciseId" element={guard(TEACHER, <ExerciseEditorPage />)} />
-        <Route path="teacher/lessons/:lessonId/quizzes/:quizId" element={guard(TEACHER, <QuizEditorPage />)} />
+        <Route path="teacher/chapters/:chapterId" element={guard(TEACHER, <TeacherChapterPage />)} />
+        <Route path="teacher/chapters/:chapterId/exercises/:exerciseId" element={guard(TEACHER, <ExerciseEditorPage />)} />
+        <Route path="teacher/chapters/:chapterId/quizzes/:quizId" element={guard(TEACHER, <QuizEditorPage />)} />
         <Route path="teacher/exams" element={guard(TEACHER, <TeacherExamsPage />)} />
         <Route path="teacher/questions" element={guard(TEACHER, <TeacherQuestionsPage />)} />
         <Route path="teacher/corrections" element={guard(TEACHER, <CorrectionsPage />)} />

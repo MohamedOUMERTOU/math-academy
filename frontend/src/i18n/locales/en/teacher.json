@@ -88,7 +88,16 @@
     "series": "Exercise series",
     "seriesHint": "Each series is a statement PDF, with its solution PDF if you wish. They are reviewed with the lesson.",
     "courseFiles": "Course: PDF and video",
-    "courseFilesHint": "Add the course as a PDF. A video (file or link) is optional, like the other files."
+    "courseFilesHint": "Add the course as a PDF. A video (file or link) is optional, like the other files.",
+    "summarySaved": "Summary saved in the draft",
+    "mindMapSaved": "Mind map saved in the draft",
+    "summaryAndMap": "Summary and mind map",
+    "summaryAndMapHint": "An image or a PDF for each. They are reviewed with the lesson.",
+    "summary": "Summary",
+    "mindMap": "Mind map",
+    "noLessonFile": "No file yet.",
+    "replaceFile": "Replace",
+    "addImageOrPdf": "Add an image or a PDF"
   },
   "editor": {
     "exerciseSaved": "Exercise saved as a draft",
@@ -115,7 +124,7 @@
     "tabResults": "Student results"
   },
   "exams": {
-    "title": "National exams",
+    "title": "Exams and tests",
     "subtitle": "Add national and regional exam papers from previous years, with their solutions. They are published after review.",
     "new": "New exam",
     "edit": "Edit exam",
@@ -158,8 +167,11 @@
     "addExercise": "Add an exercise",
     "exercisesSaved": "Exercises saved",
     "chapters": "Chapters covered",
-    "chaptersHint": "The paper will be listed on the lessons of these chapters.",
-    "noChapters": "This programme has no chapter yet."
+    "chaptersHint": "The paper will be listed on these chapters.",
+    "noChapters": "This programme has no chapter yet.",
+    "control": "Test (contrôle)",
+    "semester": "Semester",
+    "controlNumber": "Test no."
   },
   "corrections": {
     "title": "Grading",
@@ -186,5 +198,41 @@
     "empty": "No questions yet",
     "noneWaiting": "No questions waiting",
     "emptyHint": "Students ask their questions at the bottom of each lesson."
+  },
+  "chapterTips": {
+    "saved": "Tip saved",
+    "none": "No tips yet.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "edit": "Edit the tip",
+    "delete": "Delete the tip",
+    "deleteMessage": "The tip “{{title}}” will be deleted.",
+    "new": "New tip",
+    "add": "Add the tip",
+    "title": "Title",
+    "titlePlaceholder": "E.g. Removing an indeterminate form",
+    "body": "Tip",
+    "bodyPlaceholder": "A method or a trap to avoid. Formulas between $…$",
+    "preview": "Preview"
+  },
+  "programmes": {
+    "title": "My programmes",
+    "subtitle": "The programmes you teach: open a chapter to write its courses, quizzes, series and tips.",
+    "examsAndControls": "Exams and tests",
+    "empty": "No programme yet",
+    "emptyHint": "An administrator will assign you a programme.",
+    "assignedOn": "Assigned on {{date}}"
+  },
+  "chapterPage": {
+    "lessons": "Lessons",
+    "quizzes": "Quizzes",
+    "exercises": "Online exercises",
+    "series": "Exercise series",
+    "tips": "Tips",
+    "noLessons": "The administrator has not created any course in this chapter yet.",
+    "empty": "Empty",
+    "lessonsHint": "Open a lesson to write its course and add its summary and mind map.",
+    "seriesHint": "A statement as a PDF and its solution (PDF and/or video). Each series is reviewed on its own.",
+    "tipsHint": "Methods and traps to avoid for the whole chapter. Each tip is reviewed on its own."
   }
 }

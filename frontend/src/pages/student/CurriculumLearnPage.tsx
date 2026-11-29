@@ -41,7 +41,9 @@ export function CurriculumLearnPage() {
         <ProgressBar value={data.progressPercent} label={t('learn.progress')} />
         <span className="shrink-0 text-end font-semibold whitespace-nowrap">{data.progressPercent}&nbsp;%</span>
       </Card>
-      <CurriculumOutlineView categories={data.outline.categories} lessonLink={(lessonId) => `/student/lessons/${lessonId}`} />
+      <CurriculumOutlineView semesters={data.outline.semesters} lessonLink={(lessonId) => `/student/lessons/${lessonId}`}
+        chapterLink={(chapterId) => `/student/chapters/${chapterId}`}
+        controlsLink={(s) => `/student/curricula/${id}/semesters/${s.id}/controls`} />
       <section>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-bold">{t('learn.exams')}</h2>

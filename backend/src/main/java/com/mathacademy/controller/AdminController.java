@@ -1,5 +1,7 @@
 package com.mathacademy.controller;
 
+import com.mathacademy.dto.ChapterSeriesDto;
+import com.mathacademy.dto.ChapterTipDto;
 import com.mathacademy.dto.AdminStatsDto;
 import com.mathacademy.dto.AuditLogDto;
 import com.mathacademy.dto.ContactMessageDto;
@@ -27,6 +29,8 @@ import com.mathacademy.service.ExamService;
 import com.mathacademy.service.ExerciseService;
 import com.mathacademy.service.LessonContentService;
 import com.mathacademy.service.QuizService;
+import com.mathacademy.service.SeriesService;
+import com.mathacademy.service.TipService;
 import com.mathacademy.service.SettingsService;
 import com.mathacademy.service.UserProfileService;
 import jakarta.validation.Valid;
@@ -51,6 +55,8 @@ public class AdminController {
     private final ExerciseService exerciseService;
     private final QuizService quizService;
     private final ExamService examService;
+    private final SeriesService seriesService;
+    private final TipService tipService;
     private final SettingsService settingsService;
     private final AuditService auditService;
     private final ContactService contactService;
@@ -155,6 +161,36 @@ public class AdminController {
     @PostMapping("/quizzes/{id}/reject")
     public QuizDto rejectQuiz(@PathVariable Long id, @Valid @RequestBody RejectRequest request) {
         return quizService.reject(id, request.comment());
+    }
+
+    @GetMapping("/series/{id}")
+    public ChapterSeriesDto series(@PathVariable Long id) {
+        return seriesService.get(id);
+    }
+
+    @PostMapping("/series/{id}/approve")
+    public ChapterSeriesDto approveSeries(@PathVariable Long id) {
+        return seriesService.approve(id);
+    }
+
+    @PostMapping("/series/{id}/reject")
+    public ChapterSeriesDto rejectSeries(@PathVariable Long id, @Valid @RequestBody RejectRequest request) {
+        return seriesService.reject(id, request.comment());
+    }
+
+    @GetMapping("/tips/{id}")
+    public ChapterTipDto tip(@PathVariable Long id) {
+        return tipService.get(id);
+    }
+
+    @PostMapping("/tips/{id}/approve")
+    public ChapterTipDto approveTip(@PathVariable Long id) {
+        return tipService.approve(id);
+    }
+
+    @PostMapping("/tips/{id}/reject")
+    public ChapterTipDto rejectTip(@PathVariable Long id, @Valid @RequestBody RejectRequest request) {
+        return tipService.reject(id, request.comment());
     }
 
     // ---- enrollments

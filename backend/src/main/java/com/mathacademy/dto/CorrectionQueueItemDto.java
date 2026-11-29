@@ -6,7 +6,7 @@ public record CorrectionQueueItemDto(
         Long attemptId,
         Long exerciseId,
         String exerciseTitle,
-        LessonContextDto lesson,
+        LessonContextDto chapter,
         String studentName,
         Instant submittedAt,
         int answersToCorrect) {

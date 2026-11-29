@@ -7,6 +7,8 @@ import com.mathacademy.enums.ExamSession;
 public record ExamSummaryDto(
         Long id,
         ExamKind kind,
+        Integer semesterNumber,
+        Integer controlNumber,
         int year,
         ExamSession session,
         String title,

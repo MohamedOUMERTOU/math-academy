@@ -65,6 +65,8 @@ class SecurityRulesWebMvcTest {
     @MockitoBean JwtDecoder jwtDecoder;
     @MockitoBean CurriculumService curriculumService;
     @MockitoBean SeriesService seriesService;
+    @MockitoBean com.mathacademy.service.TipService tipService;
+    @MockitoBean com.mathacademy.service.ChapterWorkspaceService chapterWorkspaceService;
     @MockitoBean AssignmentService assignmentService;
     @MockitoBean LessonContentService lessonContentService;
     @MockitoBean ResourceService resourceService;
@@ -108,10 +110,10 @@ class SecurityRulesWebMvcTest {
     @Test
     void teachersCannotTouchTheCurriculumStructure() throws Exception {
         String chapter = "{\"title\":\"New chapter\"}";
-        mvc.perform(post("/api/admin/categories/1/chapters").with(as("TEACHER"))
+        mvc.perform(post("/api/admin/semesters/1/chapters").with(as("TEACHER"))
                         .contentType(MediaType.APPLICATION_JSON).content(chapter))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/admin/categories/1/chapters").with(as("ADMIN"))
+        mvc.perform(post("/api/admin/semesters/1/chapters").with(as("ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON).content(chapter))
                 .andExpect(status().isCreated());
     }

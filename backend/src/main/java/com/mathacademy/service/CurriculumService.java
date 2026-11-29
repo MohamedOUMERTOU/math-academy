@@ -1,26 +1,28 @@
 package com.mathacademy.service;
 
-import com.mathacademy.enums.LessonState;
-import com.mathacademy.dto.CategoryNodeDto;
-import com.mathacademy.dto.CategoryRequest;
 import com.mathacademy.dto.ChapterNodeDto;
 import com.mathacademy.dto.ChapterRequest;
+import com.mathacademy.dto.CourseNodeDto;
+import com.mathacademy.dto.CourseRequest;
 import com.mathacademy.dto.CurriculumOutlineDto;
 import com.mathacademy.dto.CurriculumRequest;
 import com.mathacademy.dto.CurriculumSummaryDto;
 import com.mathacademy.dto.LessonNodeDto;
 import com.mathacademy.dto.LessonRequest;
 import com.mathacademy.dto.PageResponse;
-import com.mathacademy.entity.Category;
+import com.mathacademy.dto.SemesterNodeDto;
 import com.mathacademy.entity.Chapter;
+import com.mathacademy.entity.Course;
 import com.mathacademy.entity.Curriculum;
+import com.mathacademy.entity.Exam;
 import com.mathacademy.entity.Lesson;
 import com.mathacademy.entity.LessonContent;
+import com.mathacademy.entity.Semester;
 import com.mathacademy.entity.SoftDeletable;
-import com.mathacademy.entity.TeacherAssignment;
 import com.mathacademy.enums.ContentStatus;
 import com.mathacademy.enums.CurriculumStatus;
 import com.mathacademy.enums.EnrollmentStatus;
+import com.mathacademy.enums.LessonState;
 import com.mathacademy.enums.MathLevel;
 import com.mathacademy.enums.ResourceType;
 import com.mathacademy.enums.Stream;
@@ -28,12 +30,18 @@ import com.mathacademy.exception.BusinessException;
 import com.mathacademy.exception.NotFoundException;
 import com.mathacademy.mapper.CurriculumMapper;
 import com.mathacademy.mapper.UserMapper;
-import com.mathacademy.repository.CategoryRepository;
 import com.mathacademy.repository.ChapterRepository;
+import com.mathacademy.repository.ChapterSeriesRepository;
+import com.mathacademy.repository.ChapterTipRepository;
+import com.mathacademy.repository.CourseRepository;
 import com.mathacademy.repository.CurriculumRepository;
 import com.mathacademy.repository.EnrollmentRepository;
+import com.mathacademy.repository.ExamRepository;
+import com.mathacademy.repository.ExerciseRepository;
 import com.mathacademy.repository.LessonContentRepository;
 import com.mathacademy.repository.LessonRepository;
+import com.mathacademy.repository.QuizRepository;
+import com.mathacademy.repository.SemesterRepository;
 import com.mathacademy.repository.TeacherAssignmentRepository;
 import com.mathacademy.service.storage.StorageService;
 import com.mathacademy.service.storage.StoredObject;
@@ -47,8 +55,8 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.text.Normalizer;
-import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -60,8 +68,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * The official structure Curriculum → Category → Chapter → Lesson. Every write is ADMIN only:
- * teachers never create, move, reorder or delete curriculum elements. Deletion is soft.
+ * The official structure Curriculum → Semester (2) → Chapter → Course → Lesson. Every write is ADMIN only:
+ * teachers never create, move, reorder or delete curriculum elements. Deletion is soft. The two semesters are
+ * created with the curriculum and cannot be added or removed.
  */
 @Service
 @RequiredArgsConstructor
@@ -69,19 +78,27 @@ public class CurriculumService {
 
     /** How much of the tree a caller may see. */
     public enum OutlineView {
-        /** Visible elements only (catalog, students). */
+        /** Visible elements only (catalog, students), with counts of published items. */
         PUBLIC,
-        /** Everything, with assigned teachers and content status (administrators). */
+        /** Everything, with the teacher, content status and counts of all items (administrators, the teacher). */
         ADMIN
     }
 
+    private static final int SEMESTERS = 2;
+
     private final CurriculumRepository curriculumRepository;
-    private final CategoryRepository categoryRepository;
+    private final SemesterRepository semesterRepository;
     private final ChapterRepository chapterRepository;
+    private final CourseRepository courseRepository;
     private final LessonRepository lessonRepository;
     private final LessonContentRepository contentRepository;
     private final TeacherAssignmentRepository assignmentRepository;
     private final EnrollmentRepository enrollmentRepository;
+    private final QuizRepository quizRepository;
+    private final ExerciseRepository exerciseRepository;
+    private final ChapterSeriesRepository seriesRepository;
+    private final ChapterTipRepository tipRepository;
+    private final ExamRepository examRepository;
     private final StorageService storageService;
     private final StorageCleanup storageCleanup;
     private final AuditService auditService;
@@ -123,8 +140,29 @@ public class CurriculumService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)
     public PageResponse<CurriculumSummaryDto> search(String query, CurriculumStatus status, Pageable pageable) {
-        return PageResponse.of(curriculumRepository.findAll(filters(query, null, null, status), pageable)
-                .map(CurriculumMapper::toSummary));
+        var page = curriculumRepository.findAll(filters(query, null, null, status), pageable);
+        List<Long> ids = page.getContent().stream().map(Curriculum::getId).toList();
+        Map<Long, com.mathacademy.dto.TeacherSummaryDto> teachers = ids.isEmpty() ? Map.of()
+                : assignmentRepository.findByCurriculumIdInAndRevokedAtIsNull(ids).stream()
+                .collect(Collectors.toMap(a -> a.getCurriculum().getId(), a -> UserMapper.toTeacherSummary(a.getTeacher())));
+        return PageResponse.of(page.map(c -> CurriculumMapper.toSummary(c, teachers.get(c.getId()))));
+    }
+
+    /** Changes the programme's rules: content approval and open enrollment. */
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public CurriculumSummaryDto updateOptions(Long id, com.mathacademy.dto.CurriculumOptionsRequest request) {
+        Curriculum c = findCurriculum(id);
+        if (request.contentApprovalRequired() != null) {
+            c.setContentApprovalRequired(request.contentApprovalRequired());
+        }
+        if (request.openEnrollment() != null) {
+            c.setOpenEnrollment(request.openEnrollment());
+        }
+        curriculumRepository.saveAndFlush(c);
+        auditService.record("CURRICULUM_OPTIONS_CHANGED", "Curriculum", id, Map.of(
+                "contentApprovalRequired", c.isContentApprovalRequired(), "openEnrollment", c.isOpenEnrollment()));
+        return CurriculumMapper.toSummary(c);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -133,6 +171,7 @@ public class CurriculumService {
         return outline(findCurriculum(id), OutlineView.ADMIN, null);
     }
 
+    /** Creates the curriculum with its two semesters. */
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public CurriculumSummaryDto createCurriculum(CurriculumRequest request) {
@@ -141,6 +180,14 @@ public class CurriculumService {
         c.setSlug(uniqueSlug(request.title()));
         c.setStatus(CurriculumStatus.DRAFT);
         curriculumRepository.saveAndFlush(c);
+        for (int number = 1; number <= SEMESTERS; number++) {
+            Semester s = new Semester();
+            s.setCurriculum(c);
+            s.setNumber(number);
+            semesterRepository.save(s);
+            c.getSemesters().add(s);
+        }
+        semesterRepository.flush();
         auditService.record("CURRICULUM_CREATED", "Curriculum", c.getId(), Map.of("title", c.getTitle()));
         return CurriculumMapper.toSummary(c);
     }
@@ -179,6 +226,7 @@ public class CurriculumService {
             throw BusinessException.conflict("Ce programme a des inscriptions en cours. Archivez-le au lieu de le supprimer.");
         }
         c.markDeleted();
+        assignmentRepository.findByCurriculumIdAndRevokedAtIsNull(id).ifPresent(a -> a.setRevokedAt(java.time.Instant.now()));
         auditService.record("CURRICULUM_DELETED", "Curriculum", id, Map.of("title", c.getTitle()));
     }
 
@@ -195,71 +243,20 @@ public class CurriculumService {
         return CurriculumMapper.toSummary(c);
     }
 
-    // ------------------------------------------------------------------ admin: categories
-
-    @PreAuthorize("hasRole('ADMIN')")
-    @Transactional
-    public CategoryNodeDto addCategory(Long curriculumId, CategoryRequest request) {
-        Curriculum curriculum = findCurriculum(curriculumId);
-        Category c = new Category();
-        c.setCurriculum(curriculum);
-        c.setName(request.name().trim());
-        c.setDescription(trimToNull(request.description()));
-        c.setPosition(categoryRepository.maxPosition(curriculumId) + 1);
-        categoryRepository.saveAndFlush(c);
-        auditService.record("CATEGORY_CREATED", "Category", c.getId(), Map.of("curriculumId", curriculumId, "name", c.getName()));
-        return categoryNode(c, List.of());
-    }
-
-    @PreAuthorize("hasRole('ADMIN')")
-    @Transactional
-    public CategoryNodeDto updateCategory(Long id, CategoryRequest request) {
-        Category c = findCategory(id);
-        c.setName(request.name().trim());
-        c.setDescription(trimToNull(request.description()));
-        categoryRepository.saveAndFlush(c);
-        auditService.record("CATEGORY_UPDATED", "Category", id, Map.of("name", c.getName()));
-        return categoryNode(c, List.of());
-    }
-
-    @PreAuthorize("hasRole('ADMIN')")
-    @Transactional
-    public void setCategoryActive(Long id, boolean active) {
-        Category c = findCategory(id);
-        c.setActive(active);
-        auditService.record(active ? "CATEGORY_ACTIVATED" : "CATEGORY_DEACTIVATED", "Category", id);
-    }
-
-    @PreAuthorize("hasRole('ADMIN')")
-    @Transactional
-    public void deleteCategory(Long id) {
-        Category c = findCategory(id);
-        c.markDeleted();
-        auditService.record("CATEGORY_DELETED", "Category", id, Map.of("name", c.getName()));
-    }
-
-    @PreAuthorize("hasRole('ADMIN')")
-    @Transactional
-    public void reorderCategories(Long curriculumId, List<Long> ids) {
-        findCurriculum(curriculumId);
-        reorder(categoryRepository.findByCurriculumIdOrderByPositionAsc(curriculumId), ids, Category::getId, Category::setPosition);
-        auditService.record("CATEGORIES_REORDERED", "Curriculum", curriculumId, Map.of("order", ids));
-    }
-
     // ------------------------------------------------------------------ admin: chapters
 
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
-    public ChapterNodeDto addChapter(Long categoryId, ChapterRequest request) {
-        Category category = findCategory(categoryId);
+    public ChapterNodeDto addChapter(Long semesterId, ChapterRequest request) {
+        Semester semester = findSemester(semesterId);
         Chapter c = new Chapter();
-        c.setCategory(category);
+        c.setSemester(semester);
         c.setTitle(request.title().trim());
         c.setDescription(trimToNull(request.description()));
-        c.setPosition(chapterRepository.maxPosition(categoryId) + 1);
+        c.setPosition(chapterRepository.maxPosition(semesterId) + 1);
         chapterRepository.saveAndFlush(c);
-        auditService.record("CHAPTER_CREATED", "Chapter", c.getId(), Map.of("categoryId", categoryId, "title", c.getTitle()));
-        return chapterNode(c, List.of());
+        auditService.record("CHAPTER_CREATED", "Chapter", c.getId(), Map.of("semesterId", semesterId, "title", c.getTitle()));
+        return chapterNode(c, List.of(), Counts.NONE);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -270,7 +267,25 @@ public class CurriculumService {
         c.setDescription(trimToNull(request.description()));
         chapterRepository.saveAndFlush(c);
         auditService.record("CHAPTER_UPDATED", "Chapter", id, Map.of("title", c.getTitle()));
-        return chapterNode(c, List.of());
+        return chapterNode(c, List.of(), Counts.NONE);
+    }
+
+    /** Moves a chapter to the other semester of its programme, at the end. */
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public void moveChapter(Long id, int semesterNumber) {
+        Chapter c = findChapter(id);
+        Semester target = semesterRepository.findByCurriculumIdAndNumber(c.getCurriculum().getId(), semesterNumber)
+                .orElseThrow(() -> BusinessException.badRequest("Ce semestre n'existe pas"));
+        if (target.getId().equals(c.getSemester().getId())) {
+            return;
+        }
+        Long from = c.getSemester().getId();
+        c.setSemester(target);
+        c.setPosition(chapterRepository.maxPosition(target.getId()) + 1);
+        chapterRepository.saveAndFlush(c);
+        renumber(chapterRepository.findBySemesterIdOrderByPositionAsc(from), Chapter::setPosition);
+        auditService.record("CHAPTER_MOVED", "Chapter", id, Map.of("semester", semesterNumber));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -291,25 +306,76 @@ public class CurriculumService {
 
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
-    public void reorderChapters(Long categoryId, List<Long> ids) {
-        findCategory(categoryId);
-        reorder(chapterRepository.findByCategoryIdOrderByPositionAsc(categoryId), ids, Chapter::getId, Chapter::setPosition);
-        auditService.record("CHAPTERS_REORDERED", "Category", categoryId, Map.of("order", ids));
+    public void reorderChapters(Long semesterId, List<Long> ids) {
+        findSemester(semesterId);
+        reorder(chapterRepository.findBySemesterIdOrderByPositionAsc(semesterId), ids, Chapter::getId, Chapter::setPosition);
+        auditService.record("CHAPTERS_REORDERED", "Semester", semesterId, Map.of("order", ids));
+    }
+
+    // ------------------------------------------------------------------ admin: courses
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public CourseNodeDto addCourse(Long chapterId, CourseRequest request) {
+        Chapter chapter = findChapter(chapterId);
+        Course c = new Course();
+        c.setChapter(chapter);
+        c.setTitle(request.title().trim());
+        c.setDescription(trimToNull(request.description()));
+        c.setPosition(courseRepository.maxPosition(chapterId) + 1);
+        courseRepository.saveAndFlush(c);
+        auditService.record("COURSE_CREATED", "Course", c.getId(), Map.of("chapterId", chapterId, "title", c.getTitle()));
+        return courseNode(c, List.of());
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public CourseNodeDto updateCourse(Long id, CourseRequest request) {
+        Course c = findCourse(id);
+        c.setTitle(request.title().trim());
+        c.setDescription(trimToNull(request.description()));
+        courseRepository.saveAndFlush(c);
+        auditService.record("COURSE_UPDATED", "Course", id, Map.of("title", c.getTitle()));
+        return courseNode(c, List.of());
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public void setCourseActive(Long id, boolean active) {
+        Course c = findCourse(id);
+        c.setActive(active);
+        auditService.record(active ? "COURSE_ACTIVATED" : "COURSE_DEACTIVATED", "Course", id);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public void deleteCourse(Long id) {
+        Course c = findCourse(id);
+        c.markDeleted();
+        auditService.record("COURSE_DELETED", "Course", id, Map.of("title", c.getTitle()));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public void reorderCourses(Long chapterId, List<Long> ids) {
+        findChapter(chapterId);
+        reorder(courseRepository.findByChapterIdOrderByPositionAsc(chapterId), ids, Course::getId, Course::setPosition);
+        auditService.record("COURSES_REORDERED", "Chapter", chapterId, Map.of("order", ids));
     }
 
     // ------------------------------------------------------------------ admin: lessons
 
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
-    public LessonNodeDto addLesson(Long chapterId, LessonRequest request) {
-        Chapter chapter = findChapter(chapterId);
+    public LessonNodeDto addLesson(Long courseId, LessonRequest request) {
+        Course course = findCourse(courseId);
         Lesson l = new Lesson();
-        l.setChapter(chapter);
+        l.setCourse(course);
         applyLesson(l, request);
-        l.setPosition(lessonRepository.maxPosition(chapterId) + 1);
+        l.setPosition(lessonRepository.maxPosition(courseId) + 1);
         lessonRepository.saveAndFlush(l);
-        auditService.record("LESSON_CREATED", "Lesson", l.getId(), Map.of("chapterId", chapterId, "title", l.getTitle()));
-        return lessonNode(l, null, false, null, null);
+        auditService.record("LESSON_CREATED", "Lesson", l.getId(), Map.of("courseId", courseId, "title", l.getTitle()));
+        return lessonNode(l, false, null, null);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -319,7 +385,7 @@ public class CurriculumService {
         applyLesson(l, request);
         lessonRepository.saveAndFlush(l);
         auditService.record("LESSON_UPDATED", "Lesson", id, Map.of("title", l.getTitle()));
-        return lessonNode(l, null, false, null, null);
+        return lessonNode(l, false, null, null);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -330,43 +396,47 @@ public class CurriculumService {
         auditService.record(active ? "LESSON_ACTIVATED" : "LESSON_DEACTIVATED", "Lesson", id);
     }
 
-    /** Soft-deletes the lesson and ends its teacher assignment; content and progress rows are kept. */
+    /** Soft-deletes the lesson; content and progress rows are kept. */
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public void deleteLesson(Long id) {
         Lesson l = findLesson(id);
         l.markDeleted();
-        assignmentRepository.findByLessonIdAndRevokedAtIsNull(id).ifPresent(a -> a.setRevokedAt(Instant.now()));
         auditService.record("LESSON_DELETED", "Lesson", id, Map.of("title", l.getTitle()));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
-    public void reorderLessons(Long chapterId, List<Long> ids) {
-        findChapter(chapterId);
-        reorder(lessonRepository.findByChapterIdOrderByPositionAsc(chapterId), ids, Lesson::getId, Lesson::setPosition);
-        auditService.record("LESSONS_REORDERED", "Chapter", chapterId, Map.of("order", ids));
+    public void reorderLessons(Long courseId, List<Long> ids) {
+        findCourse(courseId);
+        reorder(lessonRepository.findByCourseIdOrderByPositionAsc(courseId), ids, Lesson::getId, Lesson::setPosition);
+        auditService.record("LESSONS_REORDERED", "Course", courseId, Map.of("order", ids));
     }
 
     // ------------------------------------------------------------------ tree
 
+    /** How many items of each kind a chapter has. */
+    private record Counts(int quizzes, int exercises, int series, int tips) {
+        static final Counts NONE = new Counts(0, 0, 0, 0);
+    }
+
     /**
-     * Builds the curriculum tree. PUBLIC hides inactive elements; ADMIN shows everything with teachers and
-     * content status. {@code lessonStates} (students) fills {@link LessonNodeDto#completed()} and
-     * {@link LessonNodeDto#state()}.
+     * Builds the curriculum tree. PUBLIC hides inactive elements and counts published items only; ADMIN shows
+     * everything with the teacher, the content status of each lesson, and all items. {@code lessonStates}
+     * (students) fills {@link LessonNodeDto#completed()} and {@link LessonNodeDto#state()}.
      */
     @Transactional(readOnly = true)
     public CurriculumOutlineDto outline(Curriculum c, OutlineView view, Map<Long, LessonState> lessonStates) {
         boolean admin = view == OutlineView.ADMIN;
-        List<Lesson> allLessons = c.getCategories().stream()
-                .flatMap(ca -> ca.getChapters().stream())
-                .flatMap(ch -> ch.getLessons().stream())
-                .toList();
-        List<Long> lessonIds = allLessons.stream().map(Lesson::getId).toList();
+        List<Chapter> allChapters = c.getSemesters().stream().flatMap(s -> s.getChapters().stream()).toList();
+        List<Long> chapterIds = allChapters.stream().map(Chapter::getId).toList();
+        List<Long> lessonIds = allChapters.stream()
+                .flatMap(ch -> ch.getCourses().stream())
+                .flatMap(co -> co.getLessons().stream())
+                .map(Lesson::getId).toList();
 
         Set<Long> published = new HashSet<>();
         Map<Long, ContentStatus> working = new HashMap<>();
-        Map<Long, TeacherAssignment> teachers = Map.of();
         if (!lessonIds.isEmpty()) {
             for (LessonContent lc : contentRepository.findByLessonIdInAndStatusIn(lessonIds,
                     EnumSet.of(ContentStatus.PUBLISHED, ContentStatus.DRAFT, ContentStatus.PENDING, ContentStatus.REJECTED))) {
@@ -376,40 +446,81 @@ public class CurriculumService {
                     working.put(lc.getLesson().getId(), lc.getStatus());
                 }
             }
-            if (admin) {
-                teachers = assignmentRepository.findByLessonIdInAndRevokedAtIsNull(lessonIds).stream()
-                        .collect(Collectors.toMap(a -> a.getLesson().getId(), Function.identity()));
-            }
         }
+        Map<Long, Counts> counts = chapterIds.isEmpty() ? Map.of() : counts(chapterIds, admin);
+        Map<Long, Integer> controls = controlCounts(c.getSemesters().stream().map(Semester::getId).toList(), admin);
 
-        List<CategoryNodeDto> categories = new ArrayList<>();
-        for (Category ca : c.getCategories()) {
-            if (!admin && !ca.isActive()) {
-                continue;
-            }
+        List<SemesterNodeDto> semesters = new ArrayList<>();
+        for (Semester s : c.getSemesters()) {
             List<ChapterNodeDto> chapters = new ArrayList<>();
-            for (Chapter ch : ca.getChapters()) {
+            for (Chapter ch : s.getChapters()) {
                 if (!admin && !ch.isActive()) {
                     continue;
                 }
-                List<LessonNodeDto> lessons = new ArrayList<>();
-                for (Lesson l : ch.getLessons()) {
-                    if (!admin && !l.isActive()) {
+                List<CourseNodeDto> courses = new ArrayList<>();
+                for (Course co : ch.getCourses()) {
+                    if (!admin && !co.isActive()) {
                         continue;
                     }
-                    TeacherAssignment a = teachers.get(l.getId());
-                    LessonState state = lessonStates == null ? null
-                            : lessonStates.getOrDefault(l.getId(), LessonState.NOT_STARTED);
-                    lessons.add(lessonNode(l, a, published.contains(l.getId()),
-                            admin ? working.get(l.getId()) : null, state));
+                    List<LessonNodeDto> lessons = new ArrayList<>();
+                    for (Lesson l : co.getLessons()) {
+                        if (!admin && !l.isActive()) {
+                            continue;
+                        }
+                        LessonState state = lessonStates == null ? null
+                                : lessonStates.getOrDefault(l.getId(), LessonState.NOT_STARTED);
+                        lessons.add(lessonNode(l, published.contains(l.getId()),
+                                admin ? working.get(l.getId()) : null, state));
+                    }
+                    courses.add(courseNode(co, lessons));
                 }
-                chapters.add(chapterNode(ch, lessons));
+                chapters.add(chapterNode(ch, courses, counts.getOrDefault(ch.getId(), Counts.NONE)));
             }
-            categories.add(categoryNode(ca, chapters));
+            semesters.add(new SemesterNodeDto(s.getId(), s.getNumber(), chapters, controls.getOrDefault(s.getId(), 0)));
         }
         long enrolled = enrollmentRepository.countByCurriculumIdAndStatusIn(c.getId(),
                 EnumSet.of(EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED));
-        return new CurriculumOutlineDto(CurriculumMapper.toSummary(c), c.getDescription(), categories, enrolled);
+        var teacher = admin ? assignmentRepository.findByCurriculumIdAndRevokedAtIsNull(c.getId())
+                .map(a -> UserMapper.toTeacherSummary(a.getTeacher())).orElse(null) : null;
+        return new CurriculumOutlineDto(CurriculumMapper.toSummary(c), c.getDescription(), semesters, enrolled, teacher);
+    }
+
+    private Map<Long, Counts> counts(List<Long> chapterIds, boolean all) {
+        Map<Long, Integer> quizzes = all
+                ? countBy(quizRepository.findByChapterIdIn(chapterIds), q -> q.getChapter().getId())
+                : countBy(quizRepository.findByChapterIdInAndStatus(chapterIds, ContentStatus.PUBLISHED), q -> q.getChapter().getId());
+        Map<Long, Integer> exercises = all
+                ? countBy(exerciseRepository.findByChapterIdIn(chapterIds), e -> e.getChapter().getId())
+                : countBy(exerciseRepository.findByChapterIdInAndStatus(chapterIds, ContentStatus.PUBLISHED), e -> e.getChapter().getId());
+        Map<Long, Integer> series = all
+                ? countBy(seriesRepository.findByChapterIdIn(chapterIds), s -> s.getChapter().getId())
+                : countBy(seriesRepository.findByChapterIdInAndStatus(chapterIds, ContentStatus.PUBLISHED), s -> s.getChapter().getId());
+        Map<Long, Integer> tips = all
+                ? countBy(tipRepository.findByChapterIdIn(chapterIds), t -> t.getChapter().getId())
+                : countBy(tipRepository.findByChapterIdInAndStatus(chapterIds, ContentStatus.PUBLISHED), t -> t.getChapter().getId());
+        Map<Long, Counts> out = new HashMap<>();
+        for (Long id : chapterIds) {
+            out.put(id, new Counts(quizzes.getOrDefault(id, 0), exercises.getOrDefault(id, 0),
+                    series.getOrDefault(id, 0), tips.getOrDefault(id, 0)));
+        }
+        return out;
+    }
+
+    private Map<Long, Integer> controlCounts(List<Long> semesterIds, boolean all) {
+        if (semesterIds.isEmpty()) {
+            return Map.of();
+        }
+        List<Exam> exams = examRepository.findBySemesterIdIn(semesterIds).stream()
+                .filter(x -> all || x.getStatus() == ContentStatus.PUBLISHED).toList();
+        return countBy(exams, x -> x.getSemester().getId());
+    }
+
+    private static <T> Map<Long, Integer> countBy(Collection<T> items, Function<T, Long> key) {
+        Map<Long, Integer> out = new HashMap<>();
+        for (T item : items) {
+            out.merge(key.apply(item), 1, Integer::sum);
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ lookups
@@ -427,23 +538,30 @@ public class CurriculumService {
     /** Lesson that is not deleted itself nor through a parent. */
     public Lesson findLesson(Long id) {
         Lesson l = lessonRepository.findById(id).orElseThrow(() -> new NotFoundException("Lesson", id));
-        Chapter ch = l.getChapter();
-        if (ch.isDeleted() || ch.getCategory().isDeleted() || ch.getCategory().getCurriculum().isDeleted()) {
+        Course co = l.getCourse();
+        if (co.isDeleted() || co.getChapter().isDeleted() || co.getChapter().getCurriculum().isDeleted()) {
             throw new NotFoundException("Lesson", id);
         }
         return l;
     }
 
-    private Category findCategory(Long id) {
-        return categoryRepository.findById(id)
+    /** Chapter that is not deleted itself nor through its curriculum. */
+    public Chapter findChapter(Long id) {
+        return chapterRepository.findById(id)
                 .filter(c -> !c.getCurriculum().isDeleted())
-                .orElseThrow(() -> new NotFoundException("Category", id));
+                .orElseThrow(() -> new NotFoundException("Chapter", id));
     }
 
-    private Chapter findChapter(Long id) {
-        return chapterRepository.findById(id)
-                .filter(c -> !c.getCategory().isDeleted() && !c.getCategory().getCurriculum().isDeleted())
-                .orElseThrow(() -> new NotFoundException("Chapter", id));
+    public Semester findSemester(Long id) {
+        return semesterRepository.findById(id)
+                .filter(s -> !s.getCurriculum().isDeleted())
+                .orElseThrow(() -> new NotFoundException("Semester", id));
+    }
+
+    private Course findCourse(Long id) {
+        return courseRepository.findById(id)
+                .filter(c -> !c.getChapter().isDeleted() && !c.getChapter().getCurriculum().isDeleted())
+                .orElseThrow(() -> new NotFoundException("Course", id));
     }
 
     // ------------------------------------------------------------------ helpers
@@ -460,6 +578,12 @@ public class CurriculumService {
         }
     }
 
+    private static <T> void renumber(List<T> items, java.util.function.BiConsumer<T, Integer> setPosition) {
+        for (int i = 0; i < items.size(); i++) {
+            setPosition.accept(items.get(i), i + 1);
+        }
+    }
+
     private void apply(Curriculum c, CurriculumRequest r) {
         c.setTitle(r.title().trim());
         c.setDescription(r.description().trim());
@@ -471,6 +595,12 @@ public class CurriculumService {
         c.setPrice(r.price());
         if (r.featured() != null) {
             c.setFeatured(r.featured());
+        }
+        if (r.contentApprovalRequired() != null) {
+            c.setContentApprovalRequired(r.contentApprovalRequired());
+        }
+        if (r.openEnrollment() != null) {
+            c.setOpenEnrollment(r.openEnrollment());
         }
     }
 
@@ -517,19 +647,18 @@ public class CurriculumService {
         return Specification.allOf(parts);
     }
 
-    private static CategoryNodeDto categoryNode(Category c, List<ChapterNodeDto> chapters) {
-        return new CategoryNodeDto(c.getId(), c.getName(), c.getDescription(), c.getPosition(), c.isActive(), chapters);
+    private static ChapterNodeDto chapterNode(Chapter c, List<CourseNodeDto> courses, Counts n) {
+        return new ChapterNodeDto(c.getId(), c.getTitle(), c.getDescription(), c.getPosition(), c.isActive(), courses,
+                n.quizzes(), n.exercises(), n.series(), n.tips());
     }
 
-    private static ChapterNodeDto chapterNode(Chapter c, List<LessonNodeDto> lessons) {
-        return new ChapterNodeDto(c.getId(), c.getTitle(), c.getDescription(), c.getPosition(), c.isActive(), lessons);
+    private static CourseNodeDto courseNode(Course c, List<LessonNodeDto> lessons) {
+        return new CourseNodeDto(c.getId(), c.getTitle(), c.getDescription(), c.getPosition(), c.isActive(), lessons);
     }
 
-    private static LessonNodeDto lessonNode(Lesson l, TeacherAssignment a, boolean available,
-                                            ContentStatus workingStatus, LessonState state) {
+    private static LessonNodeDto lessonNode(Lesson l, boolean available, ContentStatus workingStatus, LessonState state) {
         return new LessonNodeDto(l.getId(), l.getTitle(), l.getSummary(), l.getPosition(), l.getEstimatedMinutes(),
-                l.isActive(), a == null ? null : UserMapper.toTeacherSummary(a.getTeacher()), available, workingStatus,
-                state == null ? null : state == LessonState.MASTERED, state);
+                l.isActive(), available, workingStatus, state == null ? null : state == LessonState.MASTERED, state);
     }
 
     private static String trimToNull(String value) {

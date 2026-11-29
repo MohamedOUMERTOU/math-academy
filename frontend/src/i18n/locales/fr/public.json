@@ -40,7 +40,7 @@
       },
       "progress": {
         "title": "Progression visible",
-        "text": "Une leçon compte quand ses exercices et quiz sont réussis : la progression mesure ce qui est vraiment acquis."
+        "text": "Une leçon compte quand elle est lue et que les exercices et quiz de son chapitre sont réussis : la progression mesure ce qui est vraiment acquis."
       }
     },
     "teamEyebrow": "Notre équipe",
@@ -133,7 +133,10 @@
     "tabProgramme": "Programme",
     "tabExams": "Examens nationaux",
     "examsLocked": "Les sujets et corrigés sont réservés aux élèves inscrits à ce programme.",
-    "approvalNote": "Chaque inscription est validée par l’académie avant l’ouverture des leçons."
+    "approvalNote": "Chaque inscription est validée par l’académie avant l’ouverture des leçons.",
+    "enrollOpen": "S'inscrire maintenant",
+    "enrolledNow": "Inscription confirmée : bon travail !",
+    "openNote": "Inscription immédiate : vous accédez au programme tout de suite."
   },
   "status": {
     "notFoundTitle": "Cette page n’existe pas",

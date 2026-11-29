@@ -1,8 +1,8 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft, BarChart3, Dumbbell, Eye, FileText, FileUp, History, Lightbulb, Link2, MessageSquareWarning, Pencil, Plus, Send, Timer, Trash2, Undo2,
+  ArrowLeft, Eye, FileUp, History, Link2, MessageSquareWarning, Network, NotebookText, Send, Trash2, Undo2,
 } from 'lucide-react';
 import { qk, useVersions, useWorkspace } from '@/hooks/queries';
 import { teacherApi } from '@/services/teacherApi';
@@ -11,8 +11,6 @@ import { Markdown } from '@/components/Markdown';
 import { ResourceIcon } from '@/components/ResourceIcon';
 import { ResourceViewer, viewedResource } from '@/components/ResourceViewer';
 import { FileViewerDialog } from '@/components/FileViewerDialog';
-import { TipsEditor } from '@/components/LessonTips';
-import { SeriesEditor } from '@/components/SeriesEditor';
 import { ContentStatusBadge } from '@/components/StatusBadges';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PageSpinner } from '@/components/ui/Spinner';
@@ -23,8 +21,8 @@ import { SelectField, TextField } from '@/components/ui/FormField';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/Toast';
-import { difficultyLabel, DIFFICULTY_TONE, formatBytes, isHeavyDocument, formatDate, formatDuration, countLabel, resourceTypeLabel } from '@/utils/format';
-import type { Exercise, Quiz, Resource, ResourceType } from '@/types';
+import { formatBytes, isHeavyDocument, formatDate, resourceTypeLabel } from '@/utils/format';
+import type { Resource, ResourceType } from '@/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, cardClasses } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -33,8 +31,8 @@ import { useTranslation } from 'react-i18next';
 const ACCEPT = '.pdf,.mp4,.webm,.ogg,.png,.jpg,.jpeg,.webp,.gif,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip';
 
 /**
- * Where the assigned teacher prepares a lesson: the course PDF and optional video, series, tips,
- * exercises and quizzes, and the publication workflow.
+ * Where the programme's teacher prepares a lesson: the course (PDF, optional video, text), the lesson's summary
+ * and mind map, and the publication workflow. Quizzes, series and tips are written on the chapter page.
  */
 export function LessonWorkspacePage() {
   const lessonId = Number(useParams().lessonId);
@@ -50,7 +48,7 @@ export function LessonWorkspacePage() {
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [linkModal, setLinkModal] = useState(false);
   const [link, setLink] = useState<{ title: string; url: string; type: ResourceType }>({ title: '', url: '', type: 'VIDEO' });
-  const [toDelete, setToDelete] = useState<{ kind: 'resource' | 'exercise' | 'quiz'; id: number; title: string } | null>(null);
+  const [toDelete, setToDelete] = useState<{ id: number; title: string } | null>(null);
 
   const working = data?.working ?? null;
   const published = data?.published ?? null;
@@ -83,21 +81,14 @@ export function LessonWorkspacePage() {
     onError,
   });
   const remove = useMutation({
-    mutationFn: async (t: { kind: 'resource' | 'exercise' | 'quiz'; id: number }) => {
-      if (t.kind === 'resource') await teacherApi.deleteResource(t.id);
-      else if (t.kind === 'exercise') await teacherApi.deleteExercise(t.id);
-      else await teacherApi.deleteQuiz(t.id);
-    },
+    mutationFn: (id: number) => teacherApi.deleteResource(id),
     onSuccess: () => { toast.success(t('workspace.deleted')); refresh(); },
     onError,
     onSettled: () => setToDelete(null),
   });
-  const itemAction = useMutation({
-    mutationFn: ({ kind, id, action }: { kind: 'exercise' | 'quiz'; id: number; action: 'submit' | 'withdraw' }): Promise<Exercise | Quiz> =>
-      kind === 'exercise'
-        ? (action === 'submit' ? teacherApi.submitExercise(id) : teacherApi.withdrawExercise(id))
-        : (action === 'submit' ? teacherApi.submitQuiz(id) : teacherApi.withdrawQuiz(id)),
-    onSuccess: (item) => { toast.success(item.status === 'PUBLISHED' ? t('workspace.published') : item.status === 'PENDING' ? t('workspace.submitted') : t('workspace.backToDraft')); refresh(); },
+  const setFile = useMutation({
+    mutationFn: ({ part, file }: { part: 'summary' | 'mind-map'; file: File }) => teacherApi.setLessonFile(lessonId, part, file),
+    onSuccess: (_r, v) => { toast.success(v.part === 'summary' ? t('workspace.summarySaved') : t('workspace.mindMapSaved')); refresh(); },
     onError,
   });
 
@@ -108,10 +99,10 @@ export function LessonWorkspacePage() {
 
   return (
     <div className="space-y-8">
-      <Link to="/teacher/lessons" className={cn(buttonVariants({ variant: 'ghost' }), '-ms-3 text-sm')}><ArrowLeft className="size-4 rtl:-scale-x-100" /> {t('lessons.title')}</Link>
+      <Link to={`/teacher/chapters/${l.chapterId}`} className={cn(buttonVariants({ variant: 'ghost' }), '-ms-3 text-sm')}><ArrowLeft className="size-4 rtl:-scale-x-100" /> {l.chapterTitle}</Link>
       <PageHeader
-        title={l.lessonTitle}
-        description={`${l.curriculumTitle} · ${l.categoryName} · ${l.chapterTitle}`}
+        title={l.lessonTitle ?? ''}
+        description={`${l.curriculumTitle} · ${t('common:outline.semester', { number: l.semesterNumber })} · ${l.chapterTitle} · ${l.courseTitle}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {published && <Badge variant="green">{t('workspace.publishedVersion', { version: published.version })}</Badge>}
@@ -162,7 +153,7 @@ export function LessonWorkspacePage() {
           title={working ? t('workspace.draftVersion', { version: working.version }) : published ? t('workspace.publishedFiles', { version: published.version }) : t('workspace.noFile')}
           resources={working?.resources ?? published?.resources ?? []}
           canDelete={!!working && editable}
-          onDelete={(r) => setToDelete({ kind: 'resource', id: r.id, title: r.title })}
+          onDelete={(r) => setToDelete({ id: r.id, title: r.title })}
         />
         {!working && published && published.resources.length > 0 && (
           <p className="mt-2 text-xs text-slate-500">{t('workspace.removePublished')}</p>
@@ -170,49 +161,20 @@ export function LessonWorkspacePage() {
         {!data.approvalRequired && <p className="mt-3 text-xs text-slate-500">{t('workspace.directPublishing')}</p>}
       </section>
 
-      {/* ---- exercise series: statement PDF + optional solution PDF */}
+      {/* ---- the lesson's summary and mind map: an image or a PDF each */}
       <section className={cn(cardClasses, 'p-6')}>
-        <h2 className="flex items-center gap-2 text-lg font-bold"><FileText className="size-5 text-red-500" /> {t('workspace.series')}</h2>
-        <p className="mt-1 mb-4 text-sm text-slate-600">{t('workspace.seriesHint')}</p>
-        <SeriesEditor lessonId={lessonId} editable={editable}
-          series={working?.series ?? published?.series ?? []}
-          onSaved={(w) => { queryClient.setQueryData(qk.workspace(lessonId), w); refresh(); }} />
-      </section>
-
-      {/* ---- quizzes, and the online exercises of older lessons (no new ones: series are PDF files) */}
-      <div className="grid gap-6 xl:grid-cols-2">
-        {data.exercises.length > 0 && <ItemsSection
-          title={t('workspace.exercises')} icon={<Dumbbell className="size-5 text-brand-600" />}
-          items={data.exercises}
-          editLink={(e) => `/teacher/lessons/${lessonId}/exercises/${e.id}`}
-          meta={(e) => <><Badge variant={DIFFICULTY_TONE[(e as Exercise).difficulty]}>{difficultyLabel((e as Exercise).difficulty)}</Badge> {countLabel('questions', e.questions.length)}</>}
-          submitLabel={submitLabel}
-          onAction={(id, action) => itemAction.mutate({ kind: 'exercise', id, action })}
-          onDelete={(e) => setToDelete({ kind: 'exercise', id: e.id, title: e.title })}
-        />}
-        <ItemsSection
-          title={t('workspace.quizzes')} icon={<Timer className="size-5 text-brand-600" />}
-          newLink={`/teacher/lessons/${lessonId}/quizzes/new`}
-          items={data.quizzes}
-          editLink={(q) => `/teacher/lessons/${lessonId}/quizzes/${q.id}`}
-          meta={(q) => {
-            const quiz = q as Quiz;
-            return <>{countLabel('questions', quiz.questions.length)} · {quiz.timeLimitMinutes ? formatDuration(quiz.timeLimitMinutes) : t('workspace.noTimeLimit')} · {countLabel('attempts', quiz.maxAttempts)}</>;
-          }}
-          submitLabel={submitLabel}
-          onAction={(id, action) => itemAction.mutate({ kind: 'quiz', id, action })}
-          onDelete={(q) => setToDelete({ kind: 'quiz', id: q.id, title: q.title })}
-        />
-      </div>
-
-      {/* ---- tips: about the course, a series or an exam exercise of the chapter */}
-      <section className={cn(cardClasses, 'p-6')}>
-        <h2 className="flex items-center gap-2 text-lg font-bold"><Lightbulb className="size-5 text-amber-600" /> {t('workspace.tips')}</h2>
-        <p className="mt-1 mb-4 text-sm text-slate-600">{t('workspace.tipsHint')}</p>
-        <TipsEditor lessonId={lessonId} editable={editable}
-          tips={working?.tips ?? published?.tips ?? []}
-          targets={{ series: working?.series ?? published?.series ?? [], exams: data.exams, exercises: data.exercises }}
-          onSaved={(w) => { queryClient.setQueryData(qk.workspace(lessonId), w); refresh(); }} />
+        <h2 className="text-lg font-bold">{t('workspace.summaryAndMap')}</h2>
+        <p className="mt-1 mb-4 text-sm text-slate-600">{t('workspace.summaryAndMapHint')}</p>
+        <div className="grid gap-4 md:grid-cols-2">
+          <LessonFileSlot title={t('workspace.summary')} icon={<NotebookText className="size-5 text-brand-600" />}
+            file={working ? working.summary : published?.summary ?? null} editable={editable} busy={setFile.isPending}
+            onPick={(file) => setFile.mutate({ part: 'summary', file })}
+            onDelete={working && editable && working.summary ? () => setToDelete({ id: working.summary!.id, title: t('workspace.summary') }) : undefined} />
+          <LessonFileSlot title={t('workspace.mindMap')} icon={<Network className="size-5 text-violet-600" />}
+            file={working ? working.mindMap : published?.mindMap ?? null} editable={editable} busy={setFile.isPending}
+            onPick={(file) => setFile.mutate({ part: 'mind-map', file })}
+            onDelete={working && editable && working.mindMap ? () => setToDelete({ id: working.mindMap!.id, title: t('workspace.mindMap') }) : undefined} />
+        </div>
       </section>
 
       {/* ---- history */}
@@ -268,11 +230,10 @@ export function LessonWorkspacePage() {
       <ConfirmDialog
         open={toDelete != null}
         title={t('workspace.deleteTitle')}
-        message={toDelete?.kind === 'resource' ? t('workspace.deleteResource', { title: toDelete.title })
-          : t('workspace.deleteItem', { title: toDelete?.title ?? '' })}
+        message={t('workspace.deleteResource', { title: toDelete?.title ?? '' })}
         confirmLabel={t('common:buttons.delete')}
         loading={remove.isPending}
-        onConfirm={() => toDelete && remove.mutate(toDelete)}
+        onConfirm={() => toDelete && remove.mutate(toDelete.id)}
         onCancel={() => setToDelete(null)}
       />
     </div>
@@ -313,53 +274,42 @@ function ResourceList({ title, resources, canDelete, onDelete }: {
   );
 }
 
-function ItemsSection<T extends Exercise | Quiz>({ title, icon, newLink, items, editLink, meta, submitLabel, onAction, onDelete }: {
+/** The summary or the mind map of the lesson: shows the current file and lets the teacher replace it. */
+function LessonFileSlot({ title, icon, file, editable, busy, onPick, onDelete }: {
   title: string;
-  icon: ReactNode;
-  /** Omitted: no new item can be created here. */
-  newLink?: string;
-  items: T[];
-  editLink: (item: T) => string;
-  meta: (item: T) => ReactNode;
-  submitLabel: string;
-  onAction: (id: number, action: 'submit' | 'withdraw') => void;
-  onDelete: (item: T) => void;
+  icon: React.ReactNode;
+  file: Resource | null;
+  editable: boolean;
+  busy: boolean;
+  onPick: (file: File) => void;
+  onDelete?: () => void;
 }) {
   const { t } = useTranslation(['teacher', 'common']);
+  const input = useRef<HTMLInputElement>(null);
+  const [viewing, setViewing] = useState(false);
   return (
-    <section className={cn(cardClasses, 'p-6')}>
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-lg font-bold">{icon} {title}</h2>
-        {newLink && <Link to={newLink} className={buttonVariants({ variant: 'outline' })}><Plus className="size-4" /> {t('workspace.new')}</Link>}
-      </div>
-      {items.length === 0 ? <p className="text-sm text-slate-500">{t('workspace.noneYet')}</p> : (
-        <ul className="divide-y divide-slate-100">
-          {items.map((item) => (
-            <li key={item.id} className="py-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="font-medium">{item.title}</p>
-                <ContentStatusBadge status={item.status} />
-                {item.locked && <Badge variant="slate">{t('workspace.locked', { count: item.attemptCount })}</Badge>}
-              </div>
-              <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">{meta(item)}</p>
-              {item.status === 'REJECTED' && item.reviewComment && <p className="mt-1 text-xs text-red-700" dir="auto">{t('workspace.changesRequestedColon', { comment: item.reviewComment })}</p>}
-              <div className="mt-2 flex flex-wrap gap-2">
-                {item.attemptCount > 0 && <Link to={`${editLink(item)}?onglet=resultats`} className={cn(buttonVariants({ variant: 'ghost' }), 'px-2 py-1 text-xs text-brand-700')}><BarChart3 className="size-3.5" /> {t('workspace.studentResults')}</Link>}
-                {!item.locked && item.status !== 'PENDING' && <Link to={editLink(item)} className={cn(buttonVariants({ variant: 'ghost' }), 'px-2 py-1 text-xs')}><Pencil className="size-3.5" /> {t('common:buttons.edit')}</Link>}
-                {(item.status === 'DRAFT' || item.status === 'REJECTED') && (
-                  <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => onAction(item.id, 'submit')}><Send className="size-3.5" /> {submitLabel}</Button>
-                )}
-                {item.status === 'PENDING' && (
-                  <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => onAction(item.id, 'withdraw')}><Undo2 className="size-3.5" /> {t('workspace.withdraw')}</Button>
-                )}
-                {item.status !== 'ARCHIVED' && (
-                  <Button variant="ghost" className="px-2 py-1 text-xs text-red-600 hover:bg-red-50" onClick={() => onDelete(item)}><Trash2 className="size-3.5" /> {item.locked ? t('workspace.archive') : t('common:buttons.delete')}</Button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4">
+      <p className="flex items-center gap-2 font-semibold">{icon} {title}</p>
+      {file ? (
+        <p className="mt-2 flex items-center gap-2 text-sm text-slate-600">
+          <ResourceIcon type={file.type} />
+          <span className="min-w-0 flex-1 truncate">{file.originalFilename}{file.sizeBytes ? ` · ${formatBytes(file.sizeBytes)}` : ''}</span>
+          <Button variant="outline" className="size-9 shrink-0 p-0" onClick={() => setViewing(true)}
+            aria-label={t('common:pdf.show', { title })} title={t('common:pdf.show', { title })}><Eye className="size-4" /></Button>
+          {onDelete && (
+            <Button variant="ghost" className="p-2 text-red-600 hover:bg-red-50" onClick={onDelete} aria-label={t('workspace.deleteNamed', { title })}><Trash2 className="size-4" /></Button>
+          )}
+        </p>
+      ) : <p className="mt-2 text-sm text-slate-500">{t('workspace.noLessonFile')}</p>}
+      <input ref={input} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif" className="hidden" onChange={(e) => {
+        const f = e.target.files?.[0];
+        if (f) onPick(f);
+        e.target.value = '';
+      }} />
+      <Button variant="outline" className="mt-3" disabled={!editable || busy} onClick={() => input.current?.click()}>
+        <FileUp className="size-4" /> {file ? t('workspace.replaceFile') : t('workspace.addImageOrPdf')}
+      </Button>
+      {file && <FileViewerDialog file={viewing ? viewedResource({ ...file, title }) : null} onClose={() => setViewing(false)} />}
+    </div>
   );
 }

@@ -2,7 +2,12 @@ package com.mathacademy.controller;
 
 import com.mathacademy.dto.AssessmentStatsDto;
 import com.mathacademy.service.AssessmentStatsService;
+import com.mathacademy.dto.AssignedCurriculumDto;
 import com.mathacademy.dto.AssignedLessonDto;
+import com.mathacademy.dto.ChapterSeriesDto;
+import com.mathacademy.dto.ChapterTipDto;
+import com.mathacademy.dto.ChapterTipRequest;
+import com.mathacademy.dto.ChapterWorkspaceDto;
 import com.mathacademy.dto.AttemptResultDto;
 import com.mathacademy.dto.ContentDraftRequest;
 import com.mathacademy.dto.CorrectionQueueItemDto;
@@ -17,7 +22,6 @@ import com.mathacademy.dto.ExerciseDto;
 import com.mathacademy.dto.ExerciseRequest;
 import com.mathacademy.dto.LessonContentDto;
 import com.mathacademy.dto.SeriesRequest;
-import com.mathacademy.dto.TipsRequest;
 import com.mathacademy.dto.LessonWorkspaceDto;
 import com.mathacademy.dto.PageResponse;
 import com.mathacademy.dto.QuizDto;
@@ -26,6 +30,7 @@ import com.mathacademy.dto.ResourceDto;
 import com.mathacademy.dto.ResourceLinkRequest;
 import com.mathacademy.dto.TeacherDashboardDto;
 import com.mathacademy.enums.ExerciseDifficulty;
+import com.mathacademy.enums.ResourceRole;
 import com.mathacademy.enums.ResourceType;
 import com.mathacademy.service.AssignmentService;
 import com.mathacademy.service.DashboardService;
@@ -34,6 +39,8 @@ import com.mathacademy.service.ExamService;
 import com.mathacademy.service.ExerciseService;
 import com.mathacademy.service.LessonContentService;
 import com.mathacademy.service.SeriesService;
+import com.mathacademy.service.TipService;
+import com.mathacademy.service.ChapterWorkspaceService;
 import com.mathacademy.service.QuizService;
 import com.mathacademy.service.ResourceService;
 import jakarta.validation.Valid;
@@ -64,6 +71,8 @@ public class TeacherController {
     private final AssignmentService assignmentService;
     private final LessonContentService contentService;
     private final SeriesService seriesService;
+    private final TipService tipService;
+    private final ChapterWorkspaceService chapterWorkspaceService;
     private final ResourceService resourceService;
     private final ExerciseService exerciseService;
     private final QuizService quizService;
@@ -81,6 +90,18 @@ public class TeacherController {
         return assignmentService.myLessons();
     }
 
+    /** The caller's programmes with their tree and the state of every lesson. */
+    @GetMapping("/assigned-curricula")
+    public List<AssignedCurriculumDto> myAssignedCurricula() {
+        return assignmentService.myCurricula();
+    }
+
+    /** A chapter's lessons, quizzes, exercises, series and tips, with their state. */
+    @GetMapping("/chapters/{id}")
+    public ChapterWorkspaceDto chapterWorkspace(@PathVariable Long id) {
+        return chapterWorkspaceService.workspace(id);
+    }
+
     @GetMapping("/lessons/{id}")
     public LessonWorkspaceDto workspace(@PathVariable Long id) {
         return contentService.workspace(id);
@@ -91,9 +112,16 @@ public class TeacherController {
         return contentService.saveDraft(id, request.bodyMarkdown());
     }
 
-    @PutMapping("/lessons/{id}/tips")
-    public LessonWorkspaceDto saveTips(@PathVariable Long id, @Valid @RequestBody TipsRequest request) {
-        return contentService.saveTips(id, request.tips());
+    /** Sets (or replaces) the lesson's summary: an image or a PDF. */
+    @PostMapping(value = "/lessons/{id}/summary", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResourceDto uploadSummary(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+        return resourceService.setLessonFile(id, ResourceRole.SUMMARY, file);
+    }
+
+    /** Sets (or replaces) the lesson's mind map: an image or a PDF. */
+    @PostMapping(value = "/lessons/{id}/mind-map", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResourceDto uploadMindMap(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+        return resourceService.setLessonFile(id, ResourceRole.MIND_MAP, file);
     }
 
     @PostMapping("/lessons/{id}/submit")
@@ -111,45 +139,91 @@ public class TeacherController {
         return contentService.versions(id);
     }
 
-    // ---- exercise series (statement PDF + optional solution PDF), in the working version
+    // ---- exercise series of a chapter (statement PDF + optional solution PDF / video)
 
-    @PostMapping(value = "/lessons/{id}/series", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public LessonWorkspaceDto createSeries(@PathVariable Long id,
-                                           @RequestParam("title") @Size(max = 200) String title,
-                                           @RequestParam(value = "difficulty", required = false) ExerciseDifficulty difficulty,
-                                           @RequestParam("statement") MultipartFile statement,
-                                           @RequestParam(value = "solution", required = false) MultipartFile solution) {
+    @PostMapping(value = "/chapters/{id}/series", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public ChapterSeriesDto createSeries(@PathVariable Long id,
+                                         @RequestParam("title") @Size(max = 200) String title,
+                                         @RequestParam(value = "difficulty", required = false) ExerciseDifficulty difficulty,
+                                         @RequestParam("statement") MultipartFile statement,
+                                         @RequestParam(value = "solution", required = false) MultipartFile solution) {
         return seriesService.create(id, title, difficulty, statement, solution);
     }
 
     @PutMapping("/series/{id}")
-    public LessonWorkspaceDto updateSeries(@PathVariable Long id, @Valid @RequestBody SeriesRequest request) {
+    public ChapterSeriesDto updateSeries(@PathVariable Long id, @Valid @RequestBody SeriesRequest request) {
         return seriesService.update(id, request);
     }
 
     @PostMapping(value = "/series/{id}/statement", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public LessonWorkspaceDto uploadSeriesStatement(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+    public ChapterSeriesDto uploadSeriesStatement(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
         return seriesService.upload(id, SeriesService.Part.STATEMENT, file);
     }
 
     @PostMapping(value = "/series/{id}/solution", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public LessonWorkspaceDto uploadSeriesSolution(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+    public ChapterSeriesDto uploadSeriesSolution(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
         return seriesService.upload(id, SeriesService.Part.SOLUTION, file);
     }
 
     @DeleteMapping("/series/{id}/solution")
-    public LessonWorkspaceDto removeSeriesSolution(@PathVariable Long id) {
+    public ChapterSeriesDto removeSeriesSolution(@PathVariable Long id) {
         return seriesService.removeSolution(id);
     }
 
+    @PostMapping("/series/{id}/submit")
+    public ChapterSeriesDto submitSeries(@PathVariable Long id) {
+        return seriesService.submit(id);
+    }
+
+    @PostMapping("/series/{id}/withdraw")
+    public ChapterSeriesDto withdrawSeries(@PathVariable Long id) {
+        return seriesService.withdraw(id);
+    }
+
     @PostMapping("/series/{id}/move")
-    public LessonWorkspaceDto moveSeries(@PathVariable Long id, @RequestParam("direction") int direction) {
+    public List<ChapterSeriesDto> moveSeries(@PathVariable Long id, @RequestParam("direction") int direction) {
         return seriesService.move(id, direction);
     }
 
     @DeleteMapping("/series/{id}")
-    public LessonWorkspaceDto deleteSeries(@PathVariable Long id) {
-        return seriesService.delete(id);
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteSeries(@PathVariable Long id) {
+        seriesService.delete(id);
+    }
+
+    // ---- tips of a chapter
+
+    @PostMapping("/chapters/{id}/tips")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ChapterTipDto createTip(@PathVariable Long id, @Valid @RequestBody ChapterTipRequest request) {
+        return tipService.create(id, request);
+    }
+
+    @PutMapping("/tips/{id}")
+    public ChapterTipDto updateTip(@PathVariable Long id, @Valid @RequestBody ChapterTipRequest request) {
+        return tipService.update(id, request);
+    }
+
+    @PostMapping("/tips/{id}/submit")
+    public ChapterTipDto submitTip(@PathVariable Long id) {
+        return tipService.submit(id);
+    }
+
+    @PostMapping("/tips/{id}/withdraw")
+    public ChapterTipDto withdrawTip(@PathVariable Long id) {
+        return tipService.withdraw(id);
+    }
+
+    @PostMapping("/tips/{id}/move")
+    public List<ChapterTipDto> moveTip(@PathVariable Long id, @RequestParam("direction") int direction) {
+        return tipService.move(id, direction);
+    }
+
+    @DeleteMapping("/tips/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteTip(@PathVariable Long id) {
+        tipService.delete(id);
     }
 
     @PostMapping(value = "/lessons/{id}/resources", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -167,8 +241,8 @@ public class TeacherController {
         return resourceService.addLink(id, request);
     }
 
-    // ---- exercises
-    @PostMapping("/lessons/{id}/exercises")
+    // ---- exercises of a chapter
+    @PostMapping("/chapters/{id}/exercises")
     @ResponseStatus(HttpStatus.CREATED)
     public ExerciseDto createExercise(@PathVariable Long id, @Valid @RequestBody ExerciseRequest request) {
         return exerciseService.create(id, request);
@@ -208,7 +282,7 @@ public class TeacherController {
         return statsService.quiz(id);
     }
 
-    @PostMapping("/lessons/{id}/quizzes")
+    @PostMapping("/chapters/{id}/quizzes")
     @ResponseStatus(HttpStatus.CREATED)
     public QuizDto createQuiz(@PathVariable Long id, @Valid @RequestBody QuizRequest request) {
         return quizService.create(id, request);
@@ -235,7 +309,7 @@ public class TeacherController {
         quizService.delete(id);
     }
 
-    // ---- past national / regional exams
+    // ---- past national / regional exams and semester contrôles
     @GetMapping("/curricula")
     public List<CurriculumRefDto> myCurricula() {
         return examService.myCurricula();

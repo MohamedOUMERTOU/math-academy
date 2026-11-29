@@ -19,8 +19,11 @@ public record CurriculumSummaryDto(
         boolean free,
         CurriculumStatus status,
         boolean featured,
-        int categoryCount,
+        boolean contentApprovalRequired,
+        boolean openEnrollment,
         int chapterCount,
         int lessonCount,
-        Instant createdAt) {
+        Instant createdAt,
+        /** The programme's teacher: filled in the administrators' list only. */
+        TeacherSummaryDto teacher) {
 }

@@ -40,7 +40,7 @@
       },
       "progress": {
         "title": "Visible progress",
-        "text": "A lesson counts once its exercises and quizzes are passed: progress measures what is really learnt."
+        "text": "A lesson counts once it is read and its chapter’s exercises and quizzes are passed: progress measures what is really learnt."
       }
     },
     "teamEyebrow": "Our team",
@@ -133,7 +133,10 @@
     "tabProgramme": "Programme",
     "tabExams": "National exams",
     "examsLocked": "Papers and solutions are for students enrolled in this programme.",
-    "approvalNote": "Every enrollment is approved by the academy before the lessons open."
+    "approvalNote": "Every enrollment is approved by the academy before the lessons open.",
+    "enrollOpen": "Enroll now",
+    "enrolledNow": "You are enrolled: enjoy!",
+    "openNote": "Immediate enrollment: you get access right away."
   },
   "status": {
     "notFoundTitle": "This page does not exist",

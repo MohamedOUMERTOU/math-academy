@@ -12,7 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Practice exercise of a lesson. Unlimited attempts; TEXT answers are corrected by the teacher. */
+/** Practice exercise of a chapter. Unlimited attempts; TEXT answers are corrected by the teacher. */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -26,8 +26,8 @@ public class Exercise extends SoftDeletable implements Reviewable {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "lesson_id", nullable = false)
-    private Lesson lesson;
+    @JoinColumn(name = "chapter_id", nullable = false)
+    private Chapter chapter;
 
     @Column(nullable = false, length = 200)
     private String title;

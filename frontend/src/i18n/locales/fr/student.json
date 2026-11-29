@@ -58,7 +58,7 @@
     "empty": "Aucun résultat pour le moment",
     "emptyHint": "Ouvrez une leçon pour trouver ses exercices et quiz.",
     "activity": "Activité",
-    "lesson": "Leçon",
+    "lesson": "Chapitre",
     "status": "Statut",
     "score": "Note",
     "date": "Date",
@@ -87,14 +87,14 @@
     "confirm": "Envoyer"
   },
   "attempt": {
-    "backToLesson": "Retour à la leçon",
     "quizResult": "Résultat du quiz",
     "exerciseCorrection": "Correction de l’exercice",
-    "retry": "Recommencer"
+    "retry": "Recommencer",
+    "backToChapter": "Retour au chapitre"
   },
   "learn": {
     "notApproved": "Inscription non validée",
-    "masteredOf": "{{done}} leçon(s) maîtrisée(s) sur {{total}} · une leçon est maîtrisée quand ses exercices et quiz sont réussis",
+    "masteredOf": "{{done}} leçon(s) maîtrisée(s) sur {{total}} · une leçon est maîtrisée quand elle est lue et que les exercices et quiz de son chapitre sont réussis",
     "progress": "Progression dans le programme",
     "exams": "Examens nationaux et régionaux"
   },
@@ -102,14 +102,14 @@
     "breadcrumb": "Fil d’Ariane",
     "curriculumCompleted": "Programme terminé, félicitations ! 🎉",
     "mastered": "Leçon maîtrisée · {{pct}} % du programme",
-    "readNotMastered": "Leçon marquée comme lue. Réussissez ses exercices et quiz pour la valider.",
+    "readNotMastered": "Leçon marquée comme lue. Réussissez les exercices et quiz du chapitre pour la valider.",
     "badgeMastered": "Maîtrisée",
     "badgeRead": "Lue · évaluation à réussir",
     "resources": "Ressources",
     "masteredTitle": "Leçon maîtrisée",
     "toValidateTitle": "Pour valider cette leçon",
-    "masteredText": "Vous avez réussi tous ses exercices et quiz : elle compte dans votre progression.",
-    "toValidateText": "Réussissez chaque exercice (au moins {{pct}} %) et chaque quiz (sa note de réussite). Les réponses rédigées comptent une fois corrigées par l’enseignant.",
+    "masteredText": "Vous l'avez lue et avez réussi les exercices et quiz du chapitre : elle compte dans votre progression.",
+    "toValidateText": "Lisez la leçon, puis réussissez les exercices du chapitre (au moins {{pct}} %) et ses quiz (leur note de réussite). Les réponses rédigées comptent une fois corrigées par l’enseignant.",
     "passedCount": "{{passed}} / {{total}} réussi(s)",
     "assessmentsPassed": "Évaluations réussies",
     "bestScore": "meilleure note {{score}} / {{max}}",
@@ -130,7 +130,10 @@
     "points": "{{points}} pts",
     "allTips": "Toutes les astuces de la leçon",
     "statement": "Énoncé (PDF)",
-    "solution": "Corrigé (PDF)"
+    "solution": "Corrigé (PDF)",
+    "summary": "Résumé",
+    "mindMap": "Carte mentale",
+    "goToQuizzes": "Voir les quiz du chapitre"
   },
   "revision": {
     "link": "Réviser par chapitre",
@@ -177,5 +180,22 @@
     "yourAnswer": "Votre réponse :",
     "noAnswer": "pas de réponse",
     "redo": "Refaire l’exercice"
+  },
+  "chapter": {
+    "solutionVideo": "Corrigé vidéo",
+    "tabCourses": "Cours",
+    "tabQuizzes": "Quiz et exercices",
+    "tabSeries": "Séries d'exercices",
+    "tabTips": "Astuces",
+    "tabExams": "Examens",
+    "quizzesHint": "Réussissez-les pour valider les leçons du chapitre.",
+    "noQuizzes": "Aucun quiz ni exercice pour le moment",
+    "noSeries": "Aucune série d'exercices pour le moment",
+    "noTips": "Aucune astuce pour le moment"
+  },
+  "controls": {
+    "title": "Contrôles du semestre {{number}}",
+    "back": "Retour au programme",
+    "hint": "Les sujets des contrôles des années précédentes, avec leur corrigé."
   }
 }

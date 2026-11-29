@@ -5,14 +5,15 @@ test.describe('espace enseignant', () => {
     await visit(page, '/teacher', 'Espace enseignant');
     await snap(page, 'enseignant-tableau-de-bord');
 
-    await page.getByRole('navigation', { name: 'Espace' }).getByRole('link', { name: 'Mes programmes' }).click();
+    // a teacher also sees the student menu: take the teacher's « Mes programmes »
+    await page.getByRole('navigation', { name: 'Espace' }).locator('a[href="/teacher/lessons"]').click();
     await expect(page.getByRole('heading', { level: 1, name: 'Mes programmes' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Semestre 1' }).first()).toBeVisible();
     await snap(page, 'enseignant-programmes');
 
     // a chapter: lessons, quizzes, exercises, series and tips in tabs
     await page.locator('main a[href^="/teacher/chapters/"]').first().click();
-    await expect(page).toHaveURL(//teacher/chapters/d+$/);
+    await expect(page).toHaveURL(/\/teacher\/chapters\/\d+$/);
     await expect(page.getByRole('tab', { name: /Astuces/ })).toBeVisible();
     await snap(page, 'enseignant-chapitre');
 

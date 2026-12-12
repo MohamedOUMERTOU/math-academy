@@ -721,6 +721,16 @@ export interface LearningCurriculum {
   totalLessons: number;
   progressPercent: number;
   nextLessonId: number | null;
+  /** Passed quizzes and exercises per chapter (chapters with nothing passed are left out). */
+  chapterResults: ChapterResult[];
+  /** The programme teacher, or null when none is assigned. */
+  teacher: TeacherSummary | null;
+}
+
+export interface ChapterResult {
+  chapterId: number;
+  quizzesPassed: number;
+  exercisesPassed: number;
 }
 
 export interface LessonView {

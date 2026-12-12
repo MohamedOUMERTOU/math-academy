@@ -96,7 +96,22 @@
     "notApproved": "Inscription non validée",
     "masteredOf": "{{done}} leçon(s) maîtrisée(s) sur {{total}} · une leçon est maîtrisée quand elle est lue et que les exercices et quiz de son chapitre sont réussis",
     "progress": "Progression dans le programme",
-    "exams": "Examens nationaux et régionaux"
+    "exams": "Examens nationaux et régionaux",
+    "teacher": "Enseignant : {{name}}",
+    "lessonsMastered": "{{done}} / {{total}} leçons maîtrisées",
+    "rule": "Une leçon est maîtrisée quand elle est lue et que les quiz et exercices de son chapitre sont réussis.",
+    "allDone": "Programme terminé, bravo !",
+    "semesters": "Semestres",
+    "next": "Prochaine",
+    "openChapter": "Ouvrir le chapitre",
+    "quizzesPassed": "Quiz : {{passed}} / {{total}} réussi(s)",
+    "exercisesPassed": "Exercices : {{passed}} / {{total}} réussi(s)",
+    "controlsOf": "Contrôles du semestre {{number}}",
+    "semesterStatus": {
+      "done": "Terminé",
+      "current": "En cours",
+      "upcoming": "À venir"
+    }
   },
   "lesson": {
     "breadcrumb": "Fil d’Ariane",

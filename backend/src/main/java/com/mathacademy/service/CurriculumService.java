@@ -552,6 +552,13 @@ public class CurriculumService {
         return new CurriculumOutlineDto(CurriculumMapper.toSummary(c), c.getDescription(), semesters, enrolled, teacher);
     }
 
+    /** The programme's current teacher, if one is assigned. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<com.mathacademy.dto.TeacherSummaryDto> teacherOf(Long curriculumId) {
+        return assignmentRepository.findByCurriculumIdAndRevokedAtIsNull(curriculumId)
+                .map(a -> UserMapper.toTeacherSummary(a.getTeacher()));
+    }
+
     private Map<Long, Counts> counts(List<Long> chapterIds, boolean all) {
         Map<Long, Integer> quizzes = all
                 ? countBy(quizRepository.findByChapterIdIn(chapterIds), q -> q.getChapter().getId())

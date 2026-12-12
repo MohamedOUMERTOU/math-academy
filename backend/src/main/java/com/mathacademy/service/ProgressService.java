@@ -1,5 +1,6 @@
 package com.mathacademy.service;
 
+import com.mathacademy.dto.ChapterResultDto;
 import com.mathacademy.dto.ProgressDto;
 import com.mathacademy.entity.Curriculum;
 import com.mathacademy.entity.Enrollment;
@@ -95,6 +96,38 @@ public class ProgressService {
         Lesson next = lessons.stream().filter(l -> !mastered.contains(l.getId())).findFirst().orElse(null);
         int total = lessons.size();
         return new CurriculumProgress(mastered.size(), total, Math.round(mastered.size() * 100f / total), mastered, next, states);
+    }
+
+    /** Per chapter: how many of its published quizzes and exercises the student passed (chapters with none passed are left out). */
+    @Transactional(readOnly = true)
+    public Map<Long, ChapterResultDto> chapterResults(Long studentId, List<Long> chapterIds) {
+        if (chapterIds.isEmpty()) {
+            return Map.of();
+        }
+        List<Quiz> quizzes = quizRepository.findByChapterIdInAndStatus(chapterIds, ContentStatus.PUBLISHED);
+        List<Exercise> exercises = exerciseRepository.findByChapterIdInAndStatus(chapterIds, ContentStatus.PUBLISHED);
+        Map<Long, Integer> quizPasses = new HashMap<>();
+        if (!quizzes.isEmpty()) {
+            quizAttemptRepository.findByStudentIdAndQuizIdInAndStatusIn(studentId, quizzes.stream().map(Quiz::getId).toList(), FINISHED_QUIZ)
+                    .stream().filter(ProgressService::passed).map(QuizAttempt::getQuiz).distinct()
+                    .forEach(q -> quizPasses.merge(q.getChapter().getId(), 1, Integer::sum));
+        }
+        Map<Long, Integer> exercisePasses = new HashMap<>();
+        if (!exercises.isEmpty()) {
+            exerciseAttemptRepository.findByStudentIdAndExerciseIdInAndStatus(studentId,
+                            exercises.stream().map(Exercise::getId).toList(), AttemptStatus.GRADED)
+                    .stream().filter(ProgressService::passed).map(ExerciseAttempt::getExercise).distinct()
+                    .forEach(e -> exercisePasses.merge(e.getChapter().getId(), 1, Integer::sum));
+        }
+        Map<Long, ChapterResultDto> result = new LinkedHashMap<>();
+        Set<Long> touched = new HashSet<>(quizPasses.keySet());
+        touched.addAll(exercisePasses.keySet());
+        for (Long id : chapterIds) {
+            if (touched.contains(id)) {
+                result.put(id, new ChapterResultDto(id, quizPasses.getOrDefault(id, 0), exercisePasses.getOrDefault(id, 0)));
+            }
+        }
+        return result;
     }
 
     @Transactional(readOnly = true)

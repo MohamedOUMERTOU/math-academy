@@ -4,6 +4,7 @@ import com.mathacademy.dto.AttemptSummaryDto;
 import com.mathacademy.dto.ChapterNodeDto;
 import com.mathacademy.dto.ChapterViewDto;
 import com.mathacademy.dto.CourseNodeDto;
+import com.mathacademy.dto.CurriculumOutlineDto;
 import com.mathacademy.dto.LearningCurriculumDto;
 import com.mathacademy.dto.LessonViewDto;
 import com.mathacademy.dto.ProgressDto;
@@ -53,10 +54,14 @@ public class LearningService {
         accessPolicy.assertCanStudyCurriculum(c, me);
         ProgressService.CurriculumProgress progress = progressService.compute(me.getId(), id);
         EnrollmentStatus status = accessPolicy.accessStatus(c, me).orElse(null);
-        return new LearningCurriculumDto(
-                curriculumService.outline(c, CurriculumService.OutlineView.PUBLIC, progress.states()),
+        CurriculumOutlineDto outline = curriculumService.outline(c, CurriculumService.OutlineView.PUBLIC, progress.states());
+        List<Long> chapterIds = outline.semesters().stream().flatMap(s -> s.modules().stream())
+                .flatMap(m -> m.chapters().stream()).map(ChapterNodeDto::id).toList();
+        return new LearningCurriculumDto(outline,
                 status, progress.completedLessons(), progress.totalLessons(), progress.percent(),
-                progress.nextLesson() == null ? null : progress.nextLesson().getId());
+                progress.nextLesson() == null ? null : progress.nextLesson().getId(),
+                List.copyOf(progressService.chapterResults(me.getId(), chapterIds).values()),
+                curriculumService.teacherOf(c.getId()).orElse(null));
     }
 
     /** Published content of a lesson with previous / next lessons in reading order. Records the visit for students. */

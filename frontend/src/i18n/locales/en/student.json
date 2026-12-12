@@ -96,7 +96,22 @@
     "notApproved": "Enrollment not approved",
     "masteredOf": "{{done}} of {{total}} lesson(s) mastered · a lesson is mastered once it is read and its chapter’s exercises and quizzes are passed",
     "progress": "Progress in the programme",
-    "exams": "National and regional exams"
+    "exams": "National and regional exams",
+    "teacher": "Teacher: {{name}}",
+    "lessonsMastered": "{{done}} / {{total}} lessons mastered",
+    "rule": "A lesson is mastered once it is read and the quizzes and exercises of its chapter are passed.",
+    "allDone": "Programme completed, well done!",
+    "semesters": "Semesters",
+    "next": "Next",
+    "openChapter": "Open chapter",
+    "quizzesPassed": "Quizzes: {{passed}} / {{total}} passed",
+    "exercisesPassed": "Exercises: {{passed}} / {{total}} passed",
+    "controlsOf": "Semester {{number}} tests",
+    "semesterStatus": {
+      "done": "Completed",
+      "current": "In progress",
+      "upcoming": "Upcoming"
+    }
   },
   "lesson": {
     "breadcrumb": "Breadcrumb",

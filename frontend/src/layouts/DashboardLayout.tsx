@@ -89,7 +89,6 @@ export function DashboardLayout() {
   ];
   const groups = [
     ...sections.map((s) => ({ key: s.role, title: t(`nav.groups.${s.role}`), items: s.items })),
-    { key: 'account', title: t('nav.groups.account'), items: accountItems },
   ];
 
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;

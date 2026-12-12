@@ -5,6 +5,8 @@ import type { Resource } from '@/types';
 import { learningApi } from '@/services/learningApi';
 import { ResourceIcon } from './ResourceIcon';
 import { FileViewerDialog, type ViewedFile } from './FileViewerDialog';
+import { PdfCanvas } from './PdfCanvas';
+import { useCanDownloadFiles } from '@/hooks/useCanDownloadFiles';
 import { Spinner } from './ui/Spinner';
 import { InlineError } from './ui/ErrorState';
 import { errorMessage } from '@/services/api';
@@ -71,6 +73,8 @@ export function ResourcePreview({ resource }: { resource: Resource }) {
     staleTime: 5 * 60_000, // signed URLs are valid ~10 min
   });
   const { t } = useTranslation();
+  const canDownload = useCanDownloadFiles();
+  const readOnly = resource.type === 'PDF' && !canDownload;
 
   if (isLoading) return <div className="border-t border-slate-100 p-4"><Spinner label={t('resources.preparingLink')} /></div>;
   if (error || !data) return <div className="border-t border-slate-100 p-4"><InlineError message={errorMessage(error)} /></div>;
@@ -78,9 +82,9 @@ export function ResourcePreview({ resource }: { resource: Resource }) {
   const embed = resource.type === 'VIDEO' || resource.type === 'LINK' ? toEmbedUrl(data.url) : null;
   return (
     <div className="border-t border-slate-100 bg-slate-50 p-4">
-      {resource.type === 'PDF' && (
-        <iframe src={data.url} title={resource.title} className="h-[70vh] w-full rounded-xl border border-slate-200 bg-white" />
-      )}
+      {resource.type === 'PDF' && (readOnly
+        ? <div className="h-[70vh] overflow-hidden rounded-xl border border-slate-200"><PdfCanvas url={data.url} title={resource.title} /></div>
+        : <iframe src={data.url} title={resource.title} className="h-[70vh] w-full rounded-xl border border-slate-200 bg-white" />)}
       {resource.type === 'VIDEO' && resource.externalUrl == null && (
         <video src={data.url} controls preload="metadata" className="w-full rounded-xl bg-black" />
       )}
@@ -94,10 +98,10 @@ export function ResourcePreview({ resource }: { resource: Resource }) {
         {resource.type !== 'LINK' && (
           <Button variant="outline" onClick={() => setEnlarged(true)}><Maximize2 className="size-4" /> {t('viewer.enlarge')}</Button>
         )}
-        <a href={data.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'outline' })}>
+        {!readOnly && <a href={data.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'outline' })}>
           {resource.type === 'LINK' ? <ExternalLink className="size-4" /> : <Download className="size-4" />}
           {resource.type === 'LINK' ? t('buttons.openLink') : t('buttons.openInNewTab')}
-        </a>
+        </a>}
       </div>
       <FileViewerDialog file={enlarged ? viewedResource(resource) : null} onClose={() => setEnlarged(false)} />
     </div>

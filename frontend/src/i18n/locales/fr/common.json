@@ -523,7 +523,13 @@
     "withdraw": "Retirer de la validation"
   },
   "pdf": {
-    "show": "Afficher l'aperçu : {{title}}"
+    "show": "Afficher l'aperçu : {{title}}",
+    "page": "Page {{page}} sur {{total}}",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "zoomIn": "Agrandir",
+    "zoomOut": "Réduire",
+    "loadError": "Impossible d'afficher ce PDF. Réessayez dans un instant."
   },
   "viewer": {
     "fullscreen": "Plein écran",

@@ -591,7 +591,17 @@
     "withdraw": "سحب من المراجعة"
   },
   "pdf": {
-    "show": "عرض المعاينة: {{title}}"
+    "show": "عرض المعاينة: {{title}}",
+    "page": "الصفحة {{page}} من {{total}}",
+    "zoomIn": "تكبير",
+    "zoomOut": "تصغير",
+    "loadError": "تعذّر عرض ملف PDF هذا. حاول مرة أخرى بعد قليل.",
+    "pages_zero": "لا صفحات",
+    "pages_one": "صفحة واحدة",
+    "pages_two": "صفحتان",
+    "pages_few": "{{count}} صفحات",
+    "pages_many": "{{count}} صفحة",
+    "pages_other": "{{count}} صفحة"
   },
   "viewer": {
     "fullscreen": "ملء الشاشة",

@@ -9,6 +9,8 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from './ui/dialog';
 import { Spinner } from './ui/Spinner';
 import { InlineError } from './ui/ErrorState';
 import { Button, buttonVariants } from './ui/button';
+import { PdfCanvas } from './PdfCanvas';
+import { useCanDownloadFiles } from '@/hooks/useCanDownloadFiles';
 import { cn } from '@/lib/utils';
 
 export interface ViewedFile {
@@ -34,6 +36,8 @@ export function FileViewerDialog({ file, onClose }: { file: ViewedFile | null; o
 
 function Viewer({ file }: { file: ViewedFile }) {
   const { t } = useTranslation();
+  const canDownload = useCanDownloadFiles();
+  const readOnly = file.type === 'PDF' && !canDownload;
   const box = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const { data, isLoading, error } = useQuery({
@@ -68,7 +72,7 @@ function Viewer({ file }: { file: ViewedFile }) {
           <Button variant="ghost" className="size-10 p-0" onClick={toggleFullscreen} aria-label={fullscreenLabel} title={fullscreenLabel}>
             {fullscreen ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}
           </Button>
-          {data && (
+          {data && !readOnly && (
             <a href={data.url} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: 'ghost' }), 'size-10 p-0')}
               aria-label={t('buttons.openInNewTab')} title={t('buttons.openInNewTab')}>
               <ExternalLink className="size-5" />
@@ -81,7 +85,9 @@ function Viewer({ file }: { file: ViewedFile }) {
         <div className="min-h-0 flex-1 bg-slate-100">
           {isLoading && <div className="grid h-full place-items-center"><Spinner label={t('resources.preparingLink')} /></div>}
           {(error || (!isLoading && !data)) && <div className="p-6"><InlineError message={errorMessage(error)} /></div>}
-          {data && file.type === 'PDF' && <iframe src={data.url} title={file.title} className="h-full w-full bg-white" />}
+          {data && file.type === 'PDF' && (readOnly
+            ? <PdfCanvas url={data.url} title={file.title} />
+            : <iframe src={data.url} title={file.title} className="h-full w-full bg-white" />)}
           {data && embed && (
             <iframe src={embed} title={file.title} className="h-full w-full bg-black" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
           )}

@@ -20,6 +20,7 @@ import { Card, cardClasses } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { countLabel, examKindLabel, examSessionLabel, formatBytes, formatDateTime, formatDuration, formatNumber } from '@/utils/format';
 import { openSignedUrl } from '@/utils/openSignedUrl';
+import { usePdfOpener } from '@/hooks/useFileAccess';
 import type { ExamPractice, ExamSessionInfo } from '@/types';
 
 /** 3725000 ms → "1:02:05". */
@@ -44,6 +45,7 @@ export function ExamPracticePage() {
   const [confirmFinish, setConfirmFinish] = useState(false);
   const [busy, setBusy] = useState(false);
   const onError = (e: unknown) => toast.error(errorMessage(e));
+  const { openPdf, viewer } = usePdfOpener(onError);
   const store = (p: ExamPractice) => {
     queryClient.setQueryData(qk.exam(id), p);
     void queryClient.invalidateQueries({ queryKey: ['student', 'exam-exercises'] });
@@ -80,12 +82,17 @@ export function ExamPracticePage() {
 
   const open = (part: 'subject' | 'solution' | 'video') => {
     setBusy(true);
-    void openSignedUrl(() => learningApi.examUrl(id, part), onError).finally(() => setBusy(false));
+    const done = part === 'video'
+      ? openSignedUrl(() => learningApi.examUrl(id, part), onError)
+      : openPdf(['exam', id, part], `${data.title} · ${part === 'subject' ? t('common:exams.subject') : t('common:exams.solution')}`,
+        () => learningApi.examUrl(id, part));
+    void done.finally(() => setBusy(false));
   };
   const last = data.history[0] ?? null;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
+      {viewer}
       <Link to={`/student/curricula/${data.curriculumId}`} className={cn(buttonVariants({ variant: 'ghost' }), '-ms-3 text-sm')}>
         <ArrowLeft className="size-4 rtl:-scale-x-100" /> {data.curriculumTitle}
       </Link>

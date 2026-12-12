@@ -523,7 +523,13 @@
     "withdraw": "Withdraw from review"
   },
   "pdf": {
-    "show": "Show the preview: {{title}}"
+    "show": "Show the preview: {{title}}",
+    "page": "Page {{page}} of {{total}}",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "loadError": "This PDF cannot be shown. Try again in a moment."
   },
   "viewer": {
     "fullscreen": "Full screen",

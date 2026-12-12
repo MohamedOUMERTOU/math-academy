@@ -6,6 +6,7 @@ import type { ChapterSeries, ChapterTip, ExerciseSummary, QuizSummary } from '@/
 import { learningApi } from '@/services/learningApi';
 import { errorMessage } from '@/services/api';
 import { openSignedUrl } from '@/utils/openSignedUrl';
+import { usePdfOpener } from '@/hooks/useFileAccess';
 import { countLabel, difficultyLabel, DIFFICULTY_TONE, EXERCISE_PASS_PCT, formatBytes, formatDuration } from '@/utils/format';
 import { Markdown } from './Markdown';
 import { PdfEye } from './PdfPreview';
@@ -79,12 +80,18 @@ function SeriesCard({ series }: { series: ChapterSeries }) {
   const { t } = useTranslation(['student', 'common']);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const { openPdf, viewer } = usePdfOpener((e) => toast.error(errorMessage(e)));
   const open = (part: 'statement' | 'solution' | 'video') => {
     setBusy(true);
-    void openSignedUrl(() => learningApi.seriesUrl(series.id, part), (e) => toast.error(errorMessage(e))).finally(() => setBusy(false));
+    const done = part === 'video'
+      ? openSignedUrl(() => learningApi.seriesUrl(series.id, part), (e) => toast.error(errorMessage(e)))
+      : openPdf(['series', series.id, part], `${series.title} · ${part === 'statement' ? t('lesson.statement') : t('lesson.solution')}`,
+        () => learningApi.seriesUrl(series.id, part));
+    void done.finally(() => setBusy(false));
   };
   return (
     <div className={cn(cardClasses, 'flex h-full flex-col gap-3 p-5')}>
+      {viewer}
       <div className="flex items-start gap-4">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-red-50 text-red-600"><FileText className="size-5" aria-hidden /></span>
         <div className="min-w-0 flex-1">

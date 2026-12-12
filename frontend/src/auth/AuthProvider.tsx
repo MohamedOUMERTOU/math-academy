@@ -3,13 +3,13 @@ import { keycloak, initKeycloak, tokenRoles } from './keycloak';
 import { AuthContext, primaryRoleOf, type AuthState } from './AuthContext';
 import type { UserRole } from '@/types';
 import { FullPageSpinner } from '@/components/ui/Spinner';
-import { Button } from '@/components/ui/button';
 import i18n from '@/i18n';
 
 /** Bootstraps keycloak-js and exposes authentication state to the app. */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [initialized, setInitialized] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // the sign-in server could not be reached: the public pages still work, as for a visitor
+  const [authUnavailable, setAuthUnavailable] = useState(false);
   const [version, setVersion] = useState(0); // bumps when the token changes
 
   useEffect(() => {
@@ -21,17 +21,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     initKeycloak()
       .then(() => setInitialized(true))
-      .catch(() => setError('app.authUnreachable'));
+      .catch((e) => {
+        console.error('Keycloak', e);
+        setAuthUnavailable(true);
+        setInitialized(true);
+      });
   }, []);
 
   const login = useCallback((redirectPath?: string) => {
+    if (authUnavailable) return window.alert(i18n.t('app.authUnreachable'));
     const redirectUri = redirectPath ? `${window.location.origin}${redirectPath}` : `${window.location.origin}/dashboard`;
     void keycloak.login({ redirectUri });
-  }, []);
+  }, [authUnavailable]);
 
   const register = useCallback(() => {
+    if (authUnavailable) return window.alert(i18n.t('app.authUnreachable'));
     void keycloak.register({ redirectUri: `${window.location.origin}/dashboard` });
-  }, []);
+  }, [authUnavailable]);
 
   const logout = useCallback(() => {
     void keycloak.logout({ redirectUri: window.location.origin });
@@ -47,12 +53,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthState>(() => {
-    const roles = initialized && keycloak.authenticated ? tokenRoles() : [];
+    const roles = initialized && !authUnavailable && keycloak.authenticated ? tokenRoles() : [];
     const t = keycloak.tokenParsed as Record<string, unknown> | undefined;
     const str = (k: string) => (typeof t?.[k] === 'string' ? (t[k] as string) : null);
     return {
       initialized,
-      authenticated: initialized && !!keycloak.authenticated,
+      authenticated: initialized && !authUnavailable && !!keycloak.authenticated,
       roles,
       primaryRole: primaryRoleOf(roles),
       username: str('preferred_username'),
@@ -66,21 +72,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshRoles,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialized, version, login, register, logout, accountConsole, refreshRoles]);
+  }, [initialized, authUnavailable, version, login, register, logout, accountConsole, refreshRoles]);
 
-  if (error) {
-    return (
-      <div className="flex min-h-screen items-center justify-center p-6 text-center">
-        <div className="max-w-md rounded-2xl border border-red-200 bg-white p-8 shadow-sm">
-          <h1 className="font-display text-xl font-bold text-slate-900">{i18n.t('app.unavailableTitle')}</h1>
-          <p className="mt-2 text-slate-600">{i18n.t('app.authUnreachable')}</p>
-          <Button className="mt-6" onClick={() => window.location.reload()}>
-            {i18n.t('buttons.retry')}
-          </Button>
-        </div>
-      </div>
-    );
-  }
   if (!initialized) return <FullPageSpinner label={i18n.t('app.loading')} />;
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {authUnavailable && (
+        <div role="status" className="bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
+          {i18n.t('app.authUnreachable')}
+        </div>
+      )}
+      {children}
+    </AuthContext.Provider>
+  );
 }

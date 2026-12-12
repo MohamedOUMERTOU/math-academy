@@ -48,6 +48,8 @@
     "myArea": "Mon espace",
     "backHome": "Retour à l’accueil",
     "openMenu": "Ouvrir le menu",
+    "collapseMenu": "Réduire le menu",
+    "expandMenu": "Agrandir le menu",
     "moveUp": "Monter",
     "moveDown": "Descendre",
     "pleaseWait": "Veuillez patienter…",

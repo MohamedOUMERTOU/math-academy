@@ -4,9 +4,9 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import {
   Bell, BookOpen, ClipboardCheck, ClipboardList, FileSearch, FolderTree, Home, LayoutDashboard, LibraryBig, LogOut, Mail,
-  Menu, MessageCircleQuestion, NotebookPen, FileText, ScrollText, Settings, Users, UserCircle,
+  Menu, MessageCircleQuestion, PanelLeftClose, PanelLeftOpen, NotebookPen, FileText, ScrollText, Settings, Users, UserCircle,
 } from 'lucide-react';
-import { Logo } from '@/components/Logo';
+import { Logo, LogoMark } from '@/components/Logo';
 import { NotificationBell } from '@/components/NotificationBell';
 import { useAuth } from '@/auth/AuthContext';
 import type { UserRole } from '@/types';
@@ -62,114 +62,127 @@ const NAV_BY_ROLE: Record<UserRole, { items: NavItem[] }> = {
 
 const ROLE_ORDER: UserRole[] = ['ADMIN', 'TEACHER', 'STUDENT'];
 
+const COLLAPSE_KEY = 'ma.sidebarCollapsed';
+
 export function DashboardLayout() {
-  const { roles, displayName, email, logout } = useAuth();
+  const { roles, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Desktop only: the sidebar can be folded down to its icons; the choice is remembered.
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
   const { t } = useTranslation();
 
-  const sections = ROLE_ORDER.filter((r) => roles.includes(r)).map((r) => ({ role: r, ...NAV_BY_ROLE[r] }));
+  const toggleCollapsed = () => {
+    setCollapsed((c) => {
+      localStorage.setItem(COLLAPSE_KEY, c ? '0' : '1');
+      return !c;
+    });
+  };
 
-  const sidebar = (
+  const sections = ROLE_ORDER.filter((r) => roles.includes(r)).map((r) => ({ role: r, ...NAV_BY_ROLE[r] }));
+  const accountItems: NavItem[] = [
+    { to: '/profile', label: 'nav.profile', icon: UserCircle, end: true },
+    { to: '/notifications', label: 'nav.notifications', icon: Bell, end: true },
+    { to: '/', label: 'nav.publicSite', icon: Home, end: true },
+  ];
+  const groups = [
+    ...sections.map((s) => ({ key: s.role, title: t(`nav.groups.${s.role}`), items: s.items })),
+    { key: 'account', title: t('nav.groups.account'), items: accountItems },
+  ];
+
+  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  // Desktop only (hidden in the mobile drawer): folds the sidebar down to its icons.
+  const toggleButton = (
+    <button type="button" onClick={toggleCollapsed}
+      className={cn('flex min-h-11 w-full items-center rounded-xl text-[15px] font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-ink-950',
+        collapsed ? 'justify-center' : 'gap-3 px-3')}
+      aria-label={collapsed ? t('buttons.expandMenu') : undefined}
+      title={collapsed ? t('buttons.expandMenu') : undefined} aria-expanded={!collapsed}>
+      <ToggleIcon className="size-[18px] shrink-0 rtl:-scale-x-100" aria-hidden />
+      {!collapsed && t('buttons.collapseMenu')}
+    </button>
+  );
+
+  const renderSidebar = (compact: boolean, withToggle: boolean) => (
     <div className="flex h-full flex-col">
-      <div className="flex h-[72px] items-center px-5">
-        <Logo />
+      <div className={cn('flex h-[72px] items-center', compact ? 'justify-center' : 'px-5')}>
+        {compact ? (
+          <Link to="/" aria-label={t('app.home')}><LogoMark /></Link>
+        ) : (
+          <Logo />
+        )}
       </div>
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label={t('nav.workspace')}>
-        {sections.map((section) => (
-          <div key={section.role}>
-            <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t(`nav.groups.${section.role}`)}</p>
+      <nav className={cn('flex-1 overflow-y-auto py-4', compact ? 'space-y-3 px-2' : 'space-y-6 px-3')} aria-label={t('nav.workspace')}>
+        {groups.map((group, gi) => (
+          <div key={group.key}>
+            {compact ? (
+              gi > 0 && <div className="mx-2 mb-3 h-px bg-slate-200" aria-hidden />
+            ) : (
+              <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{group.title}</p>
+            )}
             <ul className="space-y-1">
-              {section.items.map((item) => (
+              {group.items.map((item) => (
                 <li key={item.to}>
                   <NavLink
                     to={item.to}
                     end={item.end}
                     onClick={() => setMobileOpen(false)}
+                    title={compact ? t(item.label) : undefined}
+                    aria-label={compact ? t(item.label) : undefined}
                     className={({ isActive }) =>
                       cn(
-                        'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition',
+                        'flex min-h-11 items-center rounded-xl py-2.5 text-[15px] font-semibold transition',
+                        compact ? 'justify-center px-0' : 'gap-3 px-3',
                         isActive ? 'bg-brand-50 text-brand-800' : 'text-slate-600 hover:bg-slate-100 hover:text-ink-950',
                       )
                     }
                   >
-                    <item.icon className="size-[18px]" aria-hidden />
-                    {t(item.label)}
+                    <item.icon className="size-[18px] shrink-0" aria-hidden />
+                    {!compact && t(item.label)}
                   </NavLink>
                 </li>
               ))}
             </ul>
           </div>
         ))}
-        <div>
-          <p className="px-3 pb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{t('nav.groups.account')}</p>
-          <ul className="space-y-1">
-            {[
-              { to: '/notifications', label: 'nav.notifications' as const, icon: Bell },
-              { to: '/profile', label: 'nav.profile' as const, icon: UserCircle },
-              { to: '/', label: 'nav.publicSite' as const, icon: Home },
-            ].map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end
-                  onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition',
-                      isActive ? 'bg-brand-50 text-brand-800' : 'text-slate-600 hover:bg-slate-100 hover:text-ink-950',
-                    )
-                  }
-                >
-                  <item.icon className="size-[18px]" aria-hidden />
-                  {t(item.label)}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </div>
       </nav>
-      <div className="p-3">
-        <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">
-            {(displayName ?? '?').charAt(0).toUpperCase()}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-ink-950">{displayName}</p>
-            <p className="truncate text-xs text-slate-500">{email}</p>
-          </div>
-          <Button onClick={logout} variant="ghost" className="size-10 p-0 text-slate-500" aria-label={t('buttons.logout')} title={t('buttons.logout')}>
-            <LogOut className="size-4 rtl:-scale-x-100" />
-          </Button>
-        </div>
-      </div>
+      {withToggle && (
+        <div className={cn('border-t border-slate-100', compact ? 'p-2' : 'p-3')}>{toggleButton}</div>
+      )}
     </div>
   );
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 border-e border-slate-200 bg-white text-ink-950 lg:block">{sidebar}</aside>
+      <aside className={cn('fixed inset-y-0 start-0 z-30 hidden border-e border-slate-200 bg-white text-ink-950 transition-[width] lg:block', collapsed ? 'w-[72px]' : 'w-64')}>
+        {renderSidebar(collapsed, true)}
+      </aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="start" className="bg-white text-ink-950 lg:hidden" aria-describedby={undefined}>
           <SheetTitle className="sr-only">{t('nav.menu')}</SheetTitle>
-          {sidebar}
+          {renderSidebar(false, false)}
         </SheetContent>
       </Sheet>
 
-      <div className="lg:ps-64">
+      <div className={cn('transition-[padding]', collapsed ? 'lg:ps-[72px]' : 'lg:ps-64')}>
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
-          <Button variant="ghost" className="p-2 lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t('buttons.openMenu')}>
-            <Menu className="size-5" />
-          </Button>
-          <Link to="/curricula" className="hidden text-sm font-medium text-slate-600 hover:text-brand-700 sm:block">
-            {t('nav.explore')}
-          </Link>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" className="p-2 lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t('buttons.openMenu')}>
+              <Menu className="size-5" />
+            </Button>
+            <Link to="/curricula" className="hidden text-sm font-medium text-slate-600 hover:text-brand-700 sm:block">
+              {t('nav.explore')}
+            </Link>
+          </div>
           <div className="flex items-center gap-1 sm:gap-2">
             <LanguageSwitcher compact />
             <NotificationBell />
             <Link to="/profile" className={cn(buttonVariants({ variant: 'ghost' }), 'p-2')} aria-label={t('nav.profile')}>
               <UserCircle className="size-5" />
             </Link>
+            <Button onClick={logout} variant="ghost" className="p-2 text-slate-500 hover:text-red-600" aria-label={t('buttons.logout')} title={t('buttons.logout')}>
+              <LogOut className="size-5 rtl:-scale-x-100" />
+            </Button>
           </div>
         </header>
         <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">

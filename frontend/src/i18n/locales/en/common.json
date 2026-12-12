@@ -48,6 +48,8 @@
     "myArea": "My area",
     "backHome": "Back to home",
     "openMenu": "Open menu",
+    "collapseMenu": "Collapse menu",
+    "expandMenu": "Expand menu",
     "moveUp": "Move up",
     "moveDown": "Move down",
     "pleaseWait": "Please wait…",

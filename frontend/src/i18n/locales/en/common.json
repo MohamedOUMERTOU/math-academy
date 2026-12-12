@@ -146,6 +146,7 @@
     "choose": "Choose language"
   },
   "nav": {
+    "accountMenu": "Account menu",
     "main": "Main navigation",
     "mobile": "Mobile navigation",
     "workspace": "Workspace",

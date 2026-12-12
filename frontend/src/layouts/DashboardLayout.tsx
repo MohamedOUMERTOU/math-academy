@@ -3,7 +3,7 @@ import { PageSpinner } from '@/components/ui/Spinner';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import {
-  Bell, BookOpen, ClipboardCheck, ClipboardList, FileSearch, FolderTree, Home, LayoutDashboard, LibraryBig, LogOut, Mail,
+  Bell, BookOpen, ChevronDown, ClipboardCheck, ClipboardList, FileSearch, FolderTree, Home, LayoutDashboard, LibraryBig, LogOut, Mail,
   Menu, MessageCircleQuestion, PanelLeftClose, PanelLeftOpen, NotebookPen, FileText, ScrollText, Settings, Users, UserCircle,
 } from 'lucide-react';
 import { Logo, LogoMark } from '@/components/Logo';
@@ -11,7 +11,10 @@ import { NotificationBell } from '@/components/NotificationBell';
 import { useAuth } from '@/auth/AuthContext';
 import type { UserRole } from '@/types';
 import { cn } from '@/utils/cn';
-import { Button, buttonVariants } from '@/components/ui/button';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
@@ -65,7 +68,7 @@ const ROLE_ORDER: UserRole[] = ['ADMIN', 'TEACHER', 'STUDENT'];
 const COLLAPSE_KEY = 'ma.sidebarCollapsed';
 
 export function DashboardLayout() {
-  const { roles, logout } = useAuth();
+  const { roles, displayName, email, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   // Desktop only: the sidebar can be folded down to its icons; the choice is remembered.
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
@@ -101,6 +104,8 @@ export function DashboardLayout() {
       {!collapsed && t('buttons.collapseMenu')}
     </button>
   );
+  const initial = (displayName ?? '?').charAt(0).toUpperCase();
+  const mainRole = ROLE_ORDER.find((r) => roles.includes(r));
 
   const renderSidebar = (compact: boolean, withToggle: boolean) => (
     <div className="flex h-full flex-col">
@@ -177,12 +182,38 @@ export function DashboardLayout() {
           <div className="flex items-center gap-1 sm:gap-2">
             <LanguageSwitcher compact />
             <NotificationBell />
-            <Link to="/profile" className={cn(buttonVariants({ variant: 'ghost' }), 'p-2')} aria-label={t('nav.profile')}>
-              <UserCircle className="size-5" />
-            </Link>
-            <Button onClick={logout} variant="ghost" className="p-2 text-slate-500 hover:text-red-600" aria-label={t('buttons.logout')} title={t('buttons.logout')}>
-              <LogOut className="size-5 rtl:-scale-x-100" />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" aria-label={t('nav.accountMenu')}
+                  className="flex min-h-11 items-center gap-2 rounded-full p-1 transition hover:bg-slate-100 data-[state=open]:bg-brand-50 sm:pe-3">
+                  <span className="grid size-8 place-items-center rounded-full bg-brand-600 text-[13px] font-bold text-white">{initial}</span>
+                  <span className="hidden max-w-40 truncate text-sm font-semibold text-ink-950 sm:inline">{displayName}</span>
+                  <ChevronDown className="hidden size-4 text-slate-500 sm:inline" aria-hidden />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72 p-1.5">
+                <div className="flex items-center gap-3 p-2.5">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-600 font-bold text-white">{initial}</span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-ink-950">{displayName}</p>
+                    <p className="truncate text-xs text-slate-500">{email}</p>
+                    {mainRole && (
+                      <span className="mt-1 inline-block rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-800">{t(`roles.${mainRole}`)}</span>
+                    )}
+                  </div>
+                </div>
+                <DropdownMenuSeparator />
+                {accountItems.map((item) => (
+                  <DropdownMenuItem key={item.to} asChild>
+                    <Link to={item.to}><item.icon aria-hidden />{t(item.label)}</Link>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={logout} className="font-semibold text-red-700 data-[highlighted]:bg-red-50 data-[highlighted]:text-red-700">
+                  <LogOut className="rtl:-scale-x-100" aria-hidden />{t('buttons.logout')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
         <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+// import { useState } from 'react'; // demande de rôle désactivée
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -10,17 +11,20 @@ import { userApi } from '@/services/userApi';
 import { errorMessage } from '@/services/api';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PageSpinner } from '@/components/ui/Spinner';
-import { ErrorState, InlineError } from '@/components/ui/ErrorState';
-import { TextAreaField, TextField, SelectField } from '@/components/ui/FormField';
+import { ErrorState } from '@/components/ui/ErrorState';
+// import { InlineError } from '@/components/ui/ErrorState'; // demande de rôle désactivée
+import { TextAreaField, TextField } from '@/components/ui/FormField';
+// import { SelectField } from '@/components/ui/FormField'; // demande de rôle désactivée
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/Toast';
 import { formatDate, roleLabel } from '@/utils/format';
-import type { UserProfile, UserRole } from '@/types';
+import type { UserProfile } from '@/types';
+// import type { UserRole } from '@/types'; // demande de rôle désactivée
 import { Button } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
-import { Trans } from 'react-i18next';
+// import { Trans } from 'react-i18next'; // demande de rôle désactivée
 
 /** Messages are translation keys (account namespace), translated when shown. */
 const profileSchema = z.object({
@@ -61,16 +65,18 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
-  const [requestedRole, setRequestedRole] = useState<UserRole>('TEACHER');
-  const [message, setMessage] = useState('');
-  const requestRole = useMutation({
-    mutationFn: () => userApi.requestRole(requestedRole, message || undefined),
-    onSuccess: (p) => {
-      queryClient.setQueryData(qk.me, p);
-      toast.success(t('profile.requestSent'));
-      setMessage('');
-    },
-  });
+  // Demande de rôle enseignant / administrateur : désactivée dans l'interface (le backend reste inchangé).
+  // const [requestedRole, setRequestedRole] = useState<UserRole>('TEACHER');
+  // const [message, setMessage] = useState('');
+  // const requestRole = useMutation({
+  //   mutationFn: () => userApi.requestRole(requestedRole, message || undefined),
+  //   onSuccess: (p) => {
+  //     queryClient.setQueryData(qk.me, p);
+  //     toast.success(t('profile.requestSent'));
+  //     setMessage('');
+  //   },
+  // });
+
 
   const refresh = async () => {
     await refreshRoles();
@@ -112,6 +118,7 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
             </div>
           </section>
 
+          {/* Demande de rôle enseignant / administrateur : désactivée dans l'interface.
           {profile.role !== 'ADMIN' && (
             <section className={cn(cardClasses, 'p-5')}>
               <h2 className="font-bold">{t('profile.roleTitle')}</h2>
@@ -143,6 +150,7 @@ function ProfileContent({ profile }: { profile: UserProfile }) {
               )}
             </section>
           )}
+          */}
         </aside>
       </div>
     </div>

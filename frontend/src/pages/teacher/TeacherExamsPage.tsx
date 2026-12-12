@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/auth/AuthContext';
 
 const THIS_YEAR = new Date().getFullYear();
 
@@ -43,6 +44,8 @@ export function TeacherExamsPage() {
   const [exercisesOf, setExercisesOf] = useState<Exam | null>(null);
   const toast = useToast();
   const { t } = useTranslation(['teacher', 'common']);
+  // administrators publish their own exams and contrôles directly
+  const isAdmin = useAuth().hasRole('ADMIN');
   const queryClient = useQueryClient();
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: qk.teacherExams });
@@ -125,7 +128,7 @@ export function TeacherExamsPage() {
                 )}
                 {(exam.status === 'DRAFT' || exam.status === 'REJECTED') && (
                   <Button variant="outline" className="px-3 py-1.5 text-sm" disabled={!exam.subjectFilename || action.isPending}
-                    onClick={() => action.mutate({ exam, kind: 'submit' })}><Send className="size-4" /> {t('common:buttons.submit')}</Button>
+                    onClick={() => action.mutate({ exam, kind: 'submit' })}><Send className="size-4" /> {isAdmin ? t('workspace.publish') : t('common:buttons.submit')}</Button>
                 )}
                 {exam.status === 'PENDING' && (
                   <Button variant="ghost" className="px-2 py-1 text-sm" onClick={() => action.mutate({ exam, kind: 'withdraw' })}><Undo2 className="size-4" /> {t('workspace.withdraw')}</Button>

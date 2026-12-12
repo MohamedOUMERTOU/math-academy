@@ -838,6 +838,15 @@ class AcademyFlowIntegrationTest {
                 .andExpect(jsonPath("$.semesters[1].controls").value(1))
                 .andExpect(jsonPath("$.semesters[1].number").value(2));
 
+        // ---- the admin writes content too: published at once, the admin does not review their own work
+        mvc.perform(get("/api/teacher/chapters/{id}", chapterId).with(teacher)).andExpect(jsonPath("$.approvalRequired").value(true));
+        mvc.perform(get("/api/teacher/chapters/{id}", chapterId).with(admin)).andExpect(jsonPath("$.approvalRequired").value(false));
+        long adminTipId = body(postJson("/api/teacher/chapters/{id}/tips", admin,
+                "{\"title\":\"Domain first\",\"body\":\"Check where the function is defined.\"}", chapterId)
+                .andExpect(status().isCreated())).get("id").asLong();
+        mvc.perform(post("/api/teacher/tips/{id}/submit", adminTipId).with(admin))
+                .andExpect(jsonPath("$.status").value("PUBLISHED"));
+
         // ---- the admin moves a chapter to the other semester
         putJson("/api/admin/chapters/{id}/module/{m}", teacher, "", chapterId, module2).andExpect(status().isForbidden());
         putJson("/api/admin/chapters/{id}/module/{m}", admin, "", chapterId, module2).andExpect(status().isNoContent());

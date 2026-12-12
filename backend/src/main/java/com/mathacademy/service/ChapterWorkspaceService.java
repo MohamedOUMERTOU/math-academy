@@ -42,6 +42,6 @@ public class ChapterWorkspaceService {
                 assignmentService.lessonStates(lessons, assignedAt),
                 quizService.forChapter(chapterId), exerciseService.forChapter(chapterId),
                 seriesService.forChapter(chapterId), tipService.forChapter(chapterId),
-                chapter.getCurriculum().isContentApprovalRequired());
+                accessPolicy.needsApproval(chapter.getCurriculum()));
     }
 }

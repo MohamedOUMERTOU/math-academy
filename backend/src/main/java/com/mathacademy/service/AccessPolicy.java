@@ -36,6 +36,14 @@ public class AccessPolicy {
         return currentUserService.isAdmin() || assignmentRepository.teachesInCurriculum(user.getId(), curriculum.getId());
     }
 
+    /**
+     * Whether content submitted now for this programme waits for an administrator. Administrators publish their own
+     * content directly: they are the ones who would approve it.
+     */
+    public boolean needsApproval(Curriculum curriculum) {
+        return curriculum.isContentApprovalRequired() && !currentUserService.isAdmin();
+    }
+
     public void assertCanEditCurriculum(Curriculum curriculum, UserProfile user) {
         if (!canEditCurriculum(curriculum, user)) {
             throw new ForbiddenException("Vous ne pouvez modifier que le contenu des programmes qui vous sont attribués");

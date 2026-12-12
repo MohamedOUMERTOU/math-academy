@@ -109,7 +109,7 @@ public class LessonContentService {
         working.setSubmittedAt(Instant.now());
         working.setReviewComment(null);
 
-        if (lesson.getCurriculum().isContentApprovalRequired()) {
+        if (accessPolicy.needsApproval(lesson.getCurriculum())) {
             working.setStatus(ContentStatus.PENDING);
             contentRepository.saveAndFlush(working);
             auditService.record("CONTENT_SUBMITTED", "LessonContent", working.getId(), details(working));
@@ -298,7 +298,7 @@ public class LessonContentService {
         return new LessonWorkspaceDto(ContentMapper.context(lesson),
                 ContentMapper.toDto(publishedVersion(lesson.getId()).orElse(null)),
                 ContentMapper.toDto(workingVersion(lesson.getId()).orElse(null)),
-                lesson.getCurriculum().isContentApprovalRequired(),
+                accessPolicy.needsApproval(lesson.getCurriculum()),
                 reviewRepository.findByLessonContentLessonIdOrderByCreatedAtDesc(lesson.getId()).stream()
                         .map(ContentMapper::toReviewDto).toList());
     }

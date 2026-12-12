@@ -32,6 +32,7 @@ import java.util.Map;
 public class PublicationWorkflow {
 
     private final ContentReviewRepository reviewRepository;
+    private final AccessPolicy accessPolicy;
     private final UserProfileRepository userProfileRepository;
     private final NotificationService notificationService;
     private final AuditService auditService;
@@ -42,7 +43,7 @@ public class PublicationWorkflow {
         }
         item.setSubmittedAt(Instant.now());
         item.setReviewComment(null);
-        if (curriculumOf(item).isContentApprovalRequired()) {
+        if (accessPolicy.needsApproval(curriculumOf(item))) {
             item.setStatus(ContentStatus.PENDING);
             auditService.record(kind(item) + "_SUBMITTED", entityType(item), item.getId(), details(item));
             notificationService.notifyAdmins(NotificationType.CONTENT, "Contenu à valider",

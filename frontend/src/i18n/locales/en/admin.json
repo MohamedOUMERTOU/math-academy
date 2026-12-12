@@ -101,7 +101,17 @@
     "addModuleTitle": "New module",
     "editModuleTitle": "Edit the module",
     "noModules": "No module in this semester. Add one (e.g. Analysis, Algebra), then its chapters.",
-    "moveToModule": "Move to another module"
+    "moveToModule": "Move to another module",
+    "more": "More actions",
+    "semesters": "Semesters",
+    "emptySemester": "empty",
+    "writeContent": "Write content",
+    "rename": "Rename",
+    "manageContent": "Manage content",
+    "chapterContentHint": "The chapter’s quizzes, exercises, series and tips",
+    "adminContentNote": "You can write content yourself: “Write content” on a lesson, “Manage content” on a chapter. What you publish is visible to students at once.",
+    "legendPublished": "Published lesson",
+    "legendNotPublished": "Lesson without published content"
   },
   "reviews": {
     "title": "Reviews",

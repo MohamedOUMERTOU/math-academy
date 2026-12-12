@@ -101,7 +101,17 @@
     "addModuleTitle": "وحدة جديدة",
     "editModuleTitle": "تعديل الوحدة",
     "noModules": "لا توجد وحدة في هذا الأسدس. أضف وحدة (مثل التحليل، الجبر)، ثم فصولها.",
-    "moveToModule": "نقل إلى وحدة أخرى"
+    "moveToModule": "نقل إلى وحدة أخرى",
+    "more": "إجراءات أخرى",
+    "semesters": "الأسدس",
+    "emptySemester": "فارغ",
+    "writeContent": "كتابة المحتوى",
+    "rename": "إعادة التسمية",
+    "manageContent": "إدارة المحتوى",
+    "chapterContentHint": "اختبارات الفصل وتمارينه وسلاسله ونصائحه",
+    "adminContentNote": "يمكنك كتابة المحتوى بنفسك: «كتابة المحتوى» في الدرس، و«إدارة المحتوى» في الفصل. ما تنشره يظهر للتلاميذ فورًا.",
+    "legendPublished": "درس منشور",
+    "legendNotPublished": "درس بدون محتوى منشور"
   },
   "reviews": {
     "title": "المصادقات",

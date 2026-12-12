@@ -1,7 +1,10 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, ImageUp, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
+import {
+  Archive, ArrowDown, ArrowLeft, ArrowUp, BookOpen, ChevronRight, ClipboardCheck, Eye, EyeOff, FileText, FolderInput, ImageUp, Layers,
+  MoreHorizontal, NotebookPen, Pencil, PlayCircle, Plus, Trash2, UserRound, type LucideIcon,
+} from 'lucide-react';
 import { qk, useAdminUsers, useCurriculumTree } from '@/hooks/queries';
 import { adminApi, type StructureLevel } from '@/services/adminApi';
 import { errorMessage } from '@/services/api';
@@ -21,6 +24,9 @@ import type { ChapterNode, CurriculumStatus, LessonNode, ModuleNode, SemesterNod
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { NativeSelect } from '@/components/ui/native-select';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useTranslation } from 'react-i18next';
 
 type NodeForm =
@@ -39,6 +45,16 @@ export function AdminCurriculumEditorPage() {
   const [editInfo, setEditInfo] = useState(false);
   const [toDelete, setToDelete] = useState<{ level: StructureLevel | 'curricula'; id: number; title: string } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  // the semester shown, kept in the address so it survives a reload
+  const [params, setParams] = useSearchParams();
+  const semesterNumber = Number(params.get('semestre')) || 1;
+  // chapters are folded by default; the ids of the open ones
+  const [open, setOpen] = useState<Set<number>>(() => new Set());
+  const toggleOpen = (chapterId: number) => setOpen((prev) => {
+    const next = new Set(prev);
+    if (next.has(chapterId)) next.delete(chapterId); else next.add(chapterId);
+    return next;
+  });
   const toast = useToast();
   const { t } = useTranslation(['admin', 'common']);
   const navigate = useNavigate();
@@ -92,6 +108,7 @@ export function AdminCurriculumEditorPage() {
   if (isLoading) return <PageSpinner />;
   if (error || !data) return <ErrorState error={error} onRetry={() => refetch()} />;
   const c = data.curriculum;
+  const current = data.semesters.find((x) => x.number === semesterNumber) ?? data.semesters[0];
   const teacherList = teachers.data?.content ?? [];
 
   /** Swaps an element with its neighbour and sends the full new order. */
@@ -107,7 +124,7 @@ export function AdminCurriculumEditorPage() {
     : adminApi.revokeTeacher(id).then(() => toast.success(t('editor.teacherRemoved')))));
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <Link to="/admin/curricula" className={cn(buttonVariants({ variant: 'ghost' }), '-ms-3 text-sm')}><ArrowLeft className="size-4 rtl:-scale-x-100" /> {t('editor.allCurricula')}</Link>
       <PageHeader
         title={c.title}
@@ -116,63 +133,86 @@ export function AdminCurriculumEditorPage() {
           <div className="flex flex-wrap items-center gap-2">
             <CurriculumStatusBadge status={c.status} />
             {c.status !== 'PUBLISHED' && <Button onClick={() => setStatus('PUBLISHED')}>{t('editor.publish')}</Button>}
-            {c.status === 'PUBLISHED' && <Button variant="outline" onClick={() => setStatus('DRAFT')}>{t('editor.unpublish')}</Button>}
-            {c.status !== 'ARCHIVED' && <Button variant="outline" onClick={() => setStatus('ARCHIVED')}>{t('editor.archive')}</Button>}
             <Button variant="outline" onClick={() => setEditInfo(true)}><Pencil className="size-4" /> {t('editor.info')}</Button>
             <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) run.mutate(() => adminApi.uploadThumbnail(id, f).then(() => toast.success(t('editor.imageUpdated'))));
               e.target.value = '';
             }} />
-            <Button variant="outline" onClick={() => fileInput.current?.click()}><ImageUp className="size-4" /> {t('editor.image')}</Button>
-            <Button variant="ghost" className="text-red-600 hover:bg-red-50" onClick={() => setToDelete({ level: 'curricula', id, title: c.title })}>
-              <Trash2 className="size-4" />
-            </Button>
+            {/* less frequent actions */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="px-2.5" aria-label={t('editor.more')} title={t('editor.more')}><MoreHorizontal className="size-4" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {c.status === 'PUBLISHED' && <DropdownMenuItem onSelect={() => setStatus('DRAFT')}><EyeOff /> {t('editor.unpublish')}</DropdownMenuItem>}
+                {c.status !== 'ARCHIVED' && <DropdownMenuItem onSelect={() => setStatus('ARCHIVED')}><Archive /> {t('editor.archive')}</DropdownMenuItem>}
+                <DropdownMenuItem onSelect={() => fileInput.current?.click()}><ImageUp /> {t('editor.image')}</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="text-red-600 data-[highlighted]:bg-red-50 data-[highlighted]:text-red-700"
+                  onSelect={() => setToDelete({ level: 'curricula', id, title: c.title })}><Trash2 /> {t('common:buttons.delete')}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         }
       />
 
-      {/* the programme's two rules (changed in « Informations ») */}
-      <div className="-mt-4 flex flex-wrap gap-2">
-        <Badge variant={c.contentApprovalRequired ? 'amber' : 'green'}>{c.contentApprovalRequired ? t('editor.approvalOn') : t('editor.approvalOff')}</Badge>
-        <Badge variant={c.openEnrollment ? 'green' : 'amber'}>{c.openEnrollment ? t('editor.enrollmentOpen') : t('editor.enrollmentApproved')}</Badge>
-      </div>
-
-      {/* one teacher writes the whole programme */}
-      <section className={cn(cardClasses, 'flex flex-wrap items-center gap-4 p-5', !data.teacher && 'border-amber-300 bg-amber-50/50')}>
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700"><UserRound className="size-5" aria-hidden /></span>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold">{t('editor.programmeTeacher')}</p>
-          <p className="text-sm text-slate-600">{t('editor.programmeTeacherHint')}</p>
+      {/* teacher and the programme's two rules (rules are changed in « Informations ») */}
+      <section className={cn(cardClasses, 'flex flex-wrap items-center gap-x-6 gap-y-3 p-4', !data.teacher && 'border-amber-300 bg-amber-50/50')}>
+        <label className="flex min-w-0 flex-[1_1_22rem] items-center gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700"><UserRound className="size-5" aria-hidden /></span>
+          <span className="shrink-0 text-sm font-semibold" title={t('editor.programmeTeacherHint')}>{t('editor.programmeTeacher')}</span>
+          <NativeSelect wrapperClassName="min-w-0 flex-1 max-w-72" value={data.teacher?.id ?? ''}
+            onChange={(e) => assign(e.target.value ? Number(e.target.value) : null)}>
+            <option value="">{t('editor.noTeacher')}</option>
+            {data.teacher && !teacherList.some((x) => x.id === data.teacher!.id) && <option value={data.teacher.id}>{data.teacher.fullName}</option>}
+            {teacherList.map((x) => <option key={x.id} value={x.id}>{x.fullName ?? x.email}</option>)}
+          </NativeSelect>
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <Badge variant={c.contentApprovalRequired ? 'amber' : 'green'}>{c.contentApprovalRequired ? t('editor.approvalOn') : t('editor.approvalOff')}</Badge>
+          <Badge variant={c.openEnrollment ? 'green' : 'amber'}>{c.openEnrollment ? t('editor.enrollmentOpen') : t('editor.enrollmentApproved')}</Badge>
         </div>
-        <NativeSelect wrapperClassName="w-64 shrink-0" aria-label={t('editor.programmeTeacher')}
-          value={data.teacher?.id ?? ''} onChange={(e) => assign(e.target.value ? Number(e.target.value) : null)}>
-          <option value="">{t('editor.noTeacher')}</option>
-          {data.teacher && !teacherList.some((x) => x.id === data.teacher!.id) && <option value={data.teacher.id}>{data.teacher.fullName}</option>}
-          {teacherList.map((x) => <option key={x.id} value={x.id}>{x.fullName ?? x.email}</option>)}
-        </NativeSelect>
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        {data.semesters.map((s) => (
+      <div>
+        <div role="tablist" aria-label={t('editor.semesters')} className="flex gap-6 overflow-x-auto border-b border-slate-200">
+          {data.semesters.map((s) => {
+            const selected = s.number === current?.number;
+            const emptySemester = s.modules.length === 0 && s.controls === 0;
+            return (
+              <button key={s.id} type="button" role="tab" aria-selected={selected}
+                onClick={() => setParams((p) => { p.set('semestre', String(s.number)); return p; }, { replace: true })}
+                className={cn('-mb-px flex min-h-12 shrink-0 items-center gap-2 border-b-[3px] px-1 text-[15px] font-semibold transition',
+                  selected ? 'border-brand-600 text-brand-800' : 'border-transparent text-slate-500 hover:text-slate-800')}>
+                {t('common:outline.semester', { number: s.number })}
+                <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', selected ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-600')}>
+                  {emptySemester ? t('editor.emptySemester')
+                    : `${t('common:count.modules', { count: s.modules.length })} · ${t('common:count.controls', { count: s.controls })}`}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <Legend />
+        {current && [current].map((s) => (
           <SemesterSection key={s.id} semester={s} addControlLink={`/teacher/exams?new=control&curriculum=${id}&semester=${s.number}`}
             onAddModule={() => setNodeForm({ mode: 'add', level: 'modules', parentId: s.id })}
             renderModule={(m, mi) => (
-              <div key={m.id} className={cn('rounded-xl border border-brand-100 bg-brand-50/30 p-4', !m.active && 'opacity-70')}>
-                <NodeHeader
-                  title={m.title} label={t('editor.module')} active={m.active}
+              <div key={m.id} className={cn(!m.active && 'opacity-60')}>
+                <NodeRow
+                  kind="module" title={m.title} active={m.active} className="border-b border-slate-100 pb-2"
+                  titleClassName="text-base font-bold text-brand-800"
                   onUp={mi > 0 ? () => move(`semesters/${s.id}/modules`, s.modules.map((x) => x.id), mi, -1) : undefined}
                   onDown={mi < s.modules.length - 1 ? () => move(`semesters/${s.id}/modules`, s.modules.map((x) => x.id), mi, 1) : undefined}
                   onToggle={() => run.mutate(() => adminApi.setActive('modules', m.id, !m.active))}
                   onEdit={() => setNodeForm({ mode: 'edit', level: 'modules', id: m.id, name: m.title, description: m.description })}
                   onDelete={() => setToDelete({ level: 'modules', id: m.id, title: m.title })}
                 />
-                <div className="mt-3 space-y-3">
+                <div className="mt-2 space-y-2">
                   {m.chapters.map((ch, hi) => renderChapter(m, ch, hi))}
-                  {m.chapters.length === 0 && <p className="text-sm text-slate-500">{t('editor.noChapters')}</p>}
-                  <Button variant="outline" className="text-sm" onClick={() => setNodeForm({ mode: 'add', level: 'chapters', parentId: m.id })}>
-                    <Plus className="size-4" /> {t('editor.addChapter')}
-                  </Button>
+                  {m.chapters.length === 0 && <p className="px-1 text-sm text-slate-500">{t('editor.noChapters')}</p>}
+                  <AddButton onClick={() => setNodeForm({ mode: 'add', level: 'chapters', parentId: m.id })}>{t('editor.addChapter')}</AddButton>
                 </div>
               </div>
             )}
@@ -204,59 +244,73 @@ export function AdminCurriculumEditorPage() {
     </div>
   );
 
-  /** A chapter of a module: its courses and lessons, and a menu to move it to another module. */
+  /** A chapter of a module, folded by default: its courses and lessons show when it is opened. */
   function renderChapter(m: ModuleNode, ch: ChapterNode, hi: number) {
-    const allModules = data!.semesters.flatMap((x) => x.modules.map((y) => ({ id: y.id, label: `S${x.number} · ${y.title}` })));
+    const otherModules = data!.semesters.flatMap((x) => x.modules.map((y) => ({ id: y.id, label: `S${x.number} · ${y.title}` })))
+      .filter((x) => x.id !== m.id);
+    const isOpen = open.has(ch.id);
+    const lessonCount = ch.courses.reduce((n, co) => n + co.lessons.length, 0);
     return (
-              <div key={ch.id} className={cn('rounded-xl border border-slate-200 bg-white p-4', !ch.active && 'opacity-70')}>
-                <NodeHeader
-                  title={ch.title} label={t('editor.chapter')} active={ch.active}
-                  onUp={hi > 0 ? () => move(`modules/${m.id}/chapters`, m.chapters.map((x) => x.id), hi, -1) : undefined}
-                  onDown={hi < m.chapters.length - 1 ? () => move(`modules/${m.id}/chapters`, m.chapters.map((x) => x.id), hi, 1) : undefined}
-                  onToggle={() => run.mutate(() => adminApi.setActive('chapters', ch.id, !ch.active))}
-                  onEdit={() => setNodeForm({ mode: 'edit', level: 'chapters', id: ch.id, name: ch.title, description: ch.description })}
-                  onDelete={() => setToDelete({ level: 'chapters', id: ch.id, title: ch.title })}
-                  extra={allModules.length > 1 && (
-                    <NativeSelect wrapperClassName="w-40" className="py-1 text-xs" aria-label={t('editor.moveToModule')} title={t('editor.moveToModule')}
-                      value={m.id} onChange={(e) => run.mutate(() => adminApi.moveChapter(ch.id, Number(e.target.value)))}>
-                      {allModules.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-                    </NativeSelect>
-                  )}
+      <div key={ch.id} className={cn('rounded-xl border border-slate-200 bg-white', !ch.active && 'opacity-60')}>
+        <NodeRow
+          className="px-3 py-2"
+          title={
+            <button type="button" onClick={() => toggleOpen(ch.id)} aria-expanded={isOpen}
+              className="flex min-w-0 flex-1 items-center gap-2 text-start hover:text-brand-700">
+              <ChevronRight className={cn('size-4 shrink-0 text-slate-400 transition-transform rtl:-scale-x-100', isOpen && 'rotate-90 rtl:rotate-90')} aria-hidden />
+              <TypeIcon kind="chapter" />
+              <span dir="auto" className="min-w-0 truncate font-semibold">{hi + 1}. {ch.title}</span>
+              <span className="shrink-0 text-xs font-normal text-slate-500">
+                · {t('common:count.courses', { count: ch.courses.length })} · {t('common:count.lessons', { count: lessonCount })}
+              </span>
+            </button>
+          }
+          active={ch.active}
+          onUp={hi > 0 ? () => move(`modules/${m.id}/chapters`, m.chapters.map((x) => x.id), hi, -1) : undefined}
+          onDown={hi < m.chapters.length - 1 ? () => move(`modules/${m.id}/chapters`, m.chapters.map((x) => x.id), hi, 1) : undefined}
+          onToggle={() => run.mutate(() => adminApi.setActive('chapters', ch.id, !ch.active))}
+          onEdit={() => setNodeForm({ mode: 'edit', level: 'chapters', id: ch.id, name: ch.title, description: ch.description })}
+          onDelete={() => setToDelete({ level: 'chapters', id: ch.id, title: ch.title })}
+          moveTargets={otherModules.length > 0 ? { label: t('editor.moveToModule'), options: otherModules,
+            onPick: (moduleId) => run.mutate(() => adminApi.moveChapter(ch.id, moduleId)) } : undefined}
+        />
+        {isOpen && (
+          <div className="space-y-3 border-t border-slate-100 px-3 pt-2 pb-3">
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-900">
+              <span className="min-w-0 flex-[1_1_14rem]">{t('editor.chapterContentHint')}<ChapterCounts chapter={ch} /></span>
+              <Link to={`/teacher/chapters/${ch.id}`} className={cn(buttonVariants(), 'bg-sky-700 text-sm hover:bg-sky-800')}>
+                <NotebookPen className="size-4" /> {t('editor.manageContent')}
+              </Link>
+            </div>
+            {ch.courses.map((co, oi) => (
+              <div key={co.id} className={cn(!co.active && 'opacity-60')}>
+                <NodeRow
+                  kind="course" title={co.title} active={co.active} titleClassName="text-sm font-semibold"
+                  onUp={oi > 0 ? () => move(`chapters/${ch.id}/courses`, ch.courses.map((x) => x.id), oi, -1) : undefined}
+                  onDown={oi < ch.courses.length - 1 ? () => move(`chapters/${ch.id}/courses`, ch.courses.map((x) => x.id), oi, 1) : undefined}
+                  onToggle={() => run.mutate(() => adminApi.setActive('courses', co.id, !co.active))}
+                  onEdit={() => setNodeForm({ mode: 'edit', level: 'courses', id: co.id, name: co.title, description: co.description })}
+                  onDelete={() => setToDelete({ level: 'courses', id: co.id, title: co.title })}
                 />
-                <ChapterCounts chapter={ch} />
-                <div className="mt-3 space-y-3 border-s-2 border-brand-100 ps-3">
-                  {ch.courses.map((co, oi) => (
-                    <div key={co.id} className={cn('rounded-lg bg-slate-50 p-3', !co.active && 'opacity-70')}>
-                      <NodeHeader
-                        title={co.title} label={t('editor.course')} active={co.active}
-                        onUp={oi > 0 ? () => move(`chapters/${ch.id}/courses`, ch.courses.map((x) => x.id), oi, -1) : undefined}
-                        onDown={oi < ch.courses.length - 1 ? () => move(`chapters/${ch.id}/courses`, ch.courses.map((x) => x.id), oi, 1) : undefined}
-                        onToggle={() => run.mutate(() => adminApi.setActive('courses', co.id, !co.active))}
-                        onEdit={() => setNodeForm({ mode: 'edit', level: 'courses', id: co.id, name: co.title, description: co.description })}
-                        onDelete={() => setToDelete({ level: 'courses', id: co.id, title: co.title })}
-                      />
-                      <ul className="mt-2 divide-y divide-slate-200">
-                        {co.lessons.map((l, li) => (
-                          <LessonRow
-                            key={l.id} lesson={l}
-                            onUp={li > 0 ? () => move(`courses/${co.id}/lessons`, co.lessons.map((x) => x.id), li, -1) : undefined}
-                            onDown={li < co.lessons.length - 1 ? () => move(`courses/${co.id}/lessons`, co.lessons.map((x) => x.id), li, 1) : undefined}
-                            onToggle={() => run.mutate(() => adminApi.setActive('lessons', l.id, !l.active))}
-                            onEdit={() => setNodeForm({ mode: 'edit', level: 'lessons', id: l.id, name: l.title, description: l.summary, minutes: l.estimatedMinutes })}
-                            onDelete={() => setToDelete({ level: 'lessons', id: l.id, title: l.title })}
-                          />
-                        ))}
-                      </ul>
-                      <Button variant="ghost" className="mt-1 text-sm" onClick={() => setNodeForm({ mode: 'add', level: 'lessons', parentId: co.id })}>
-                        <Plus className="size-4" /> {t('editor.addLesson')}
-                      </Button>
-                    </div>
+                <ul className="ms-2 border-s-2 border-slate-100 ps-3">
+                  {co.lessons.map((l, li) => (
+                    <LessonRow
+                      key={l.id} lesson={l}
+                      onUp={li > 0 ? () => move(`courses/${co.id}/lessons`, co.lessons.map((x) => x.id), li, -1) : undefined}
+                      onDown={li < co.lessons.length - 1 ? () => move(`courses/${co.id}/lessons`, co.lessons.map((x) => x.id), li, 1) : undefined}
+                      onToggle={() => run.mutate(() => adminApi.setActive('lessons', l.id, !l.active))}
+                      onEdit={() => setNodeForm({ mode: 'edit', level: 'lessons', id: l.id, name: l.title, description: l.summary, minutes: l.estimatedMinutes })}
+                      onDelete={() => setToDelete({ level: 'lessons', id: l.id, title: l.title })}
+                    />
                   ))}
-                  <Button variant="ghost" className="text-sm" onClick={() => setNodeForm({ mode: 'add', level: 'courses', parentId: ch.id })}>
-                    <Plus className="size-4" /> {t('editor.addCourse')}
-                  </Button>
-                </div>
+                  <li><AddButton onClick={() => setNodeForm({ mode: 'add', level: 'lessons', parentId: co.id })}>{t('editor.addLesson')}</AddButton></li>
+                </ul>
               </div>
+            ))}
+            <AddButton onClick={() => setNodeForm({ mode: 'add', level: 'courses', parentId: ch.id })}>{t('editor.addCourse')}</AddButton>
+          </div>
+        )}
+      </div>
     );
   }
 }
@@ -270,90 +324,159 @@ function SemesterSection({ semester: s, renderModule, onAddModule, addControlLin
 }) {
   const { t } = useTranslation(['admin', 'common']);
   return (
-    <section className={cn(cardClasses, 'p-5')}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl font-extrabold">{t('common:outline.semester', { number: s.number })}</h2>
-        <p className="text-sm text-slate-500">{t('common:count.modules', { count: s.modules.length })} · {t('common:count.controls', { count: s.controls })}</p>
-      </div>
-      <div className="mt-4 space-y-4">
+    <section role="tabpanel" className={cn(cardClasses, 'mt-4 p-5')}>
+      <h2 className="sr-only">{t('common:outline.semester', { number: s.number })}</h2>
+      <div className="space-y-5">
         {s.modules.map(renderModule)}
         {s.modules.length === 0 && <p className="text-sm text-slate-500">{t('editor.noModules')}</p>}
         <Button variant="outline" className="text-sm" onClick={onAddModule}><Plus className="size-4" /> {t('editor.addModule')}</Button>
       </div>
-      <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-violet-200 bg-violet-50/40 px-4 py-3">
+      <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
+        <TypeIcon kind="control" size="lg" />
         <span className="min-w-0 flex-1">
-          <span className="block text-xs font-bold tracking-wider text-violet-700 uppercase">{t('common:outline.controls')}</span>
-          <span className="block text-sm text-slate-600">{s.controls > 0 ? t('common:count.controls', { count: s.controls }) : t('common:outline.noControls')}</span>
+          <span className="block text-sm font-semibold">{t('common:outline.controls')}</span>
+          <span className="block text-xs text-slate-500">{s.controls > 0 ? t('common:count.controls', { count: s.controls }) : t('common:outline.noControls')}</span>
         </span>
-        <Link to={addControlLink} className={buttonVariants({ variant: 'outline' })}><Plus className="size-4" /> {t('common:outline.addControl')}</Link>
+        <Link to={addControlLink} className={cn(buttonVariants({ variant: 'ghost' }), 'text-sm text-violet-700')}><Plus className="size-4" /> {t('common:outline.addControl')}</Link>
       </div>
     </section>
   );
 }
 
-/** What the teacher has written for the chapter (all statuses). */
+/** What the teacher has written for the chapter (all statuses); only what exists. */
 function ChapterCounts({ chapter: ch }: { chapter: ChapterNode }) {
   const { t } = useTranslation('common');
+  const parts = [
+    ch.quizzes > 0 && t('count.quizzes', { count: ch.quizzes }),
+    ch.exercises > 0 && t('count.exercises', { count: ch.exercises }),
+    ch.series > 0 && t('count.series', { count: ch.series }),
+    ch.tips > 0 && t('count.tips', { count: ch.tips }),
+  ].filter(Boolean);
+  if (parts.length === 0) return null;
+  return <span className="block text-xs text-sky-800/80">{parts.join(' · ')}</span>;
+}
+
+function AddButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-slate-500">
-      <span>{t('count.quizzes', { count: ch.quizzes })}</span>
-      <span>{t('count.exercises', { count: ch.exercises })}</span>
-      <span>{t('count.series', { count: ch.series })}</span>
-      <span>{t('count.tips', { count: ch.tips })}</span>
-    </p>
+    <button type="button" onClick={onClick}
+      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-brand-700 hover:bg-brand-50">
+      <Plus className="size-4" aria-hidden /> {children}
+    </button>
   );
 }
 
-function NodeHeader({ title, label, active, onUp, onDown, onToggle, onEdit, onDelete, extra }: {
-  title: string; label: string; active: boolean;
-  onUp?: () => void; onDown?: () => void; onToggle: () => void; onEdit: () => void; onDelete: () => void; extra?: ReactNode;
-}) {
+type Kind = 'module' | 'chapter' | 'course' | 'control';
+
+/** Each kind of element has its icon and colour, the same in the tree and in the legend. */
+const KINDS: Record<Kind, { icon: LucideIcon; tone: string; label: string }> = {
+  module: { icon: Layers, tone: 'bg-brand-50 text-brand-700', label: 'editor.module' },
+  chapter: { icon: BookOpen, tone: 'bg-sky-50 text-sky-700', label: 'editor.chapter' },
+  course: { icon: FileText, tone: 'bg-teal-50 text-teal-700', label: 'editor.course' },
+  control: { icon: ClipboardCheck, tone: 'bg-violet-50 text-violet-700', label: 'common:outline.controls' },
+};
+
+function TypeIcon({ kind, size = 'md' }: { kind: Kind; size?: 'sm' | 'md' | 'lg' }) {
+  const { t } = useTranslation(['admin', 'common']);
+  const k = KINDS[kind];
+  const Icon = k.icon;
+  return (
+    <span title={t(k.label as never)} className={cn('grid shrink-0 place-items-center rounded-lg', k.tone,
+      size === 'sm' ? 'size-6' : size === 'lg' ? 'size-9' : 'size-7')}>
+      <Icon className={size === 'lg' ? 'size-5' : 'size-4'} aria-hidden />
+    </span>
+  );
+}
+
+/** What the icons mean, and how the administrator writes content. */
+function Legend() {
   const { t } = useTranslation(['admin', 'common']);
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase">{label}</span>
-      <h3 dir="auto" className="font-semibold">{title}</h3>
+    <div className="mt-3 space-y-2">
+      <p className="rounded-xl bg-brand-50/70 px-3 py-2 text-sm text-ink-900">{t('editor.adminContentNote')}</p>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-600">
+        {(['module', 'chapter', 'course'] as Kind[]).map((k) => (
+          <li key={k} className="flex items-center gap-1.5"><TypeIcon kind={k} size="sm" /> {t(KINDS[k].label as never)}</li>
+        ))}
+        <li className="flex items-center gap-1.5"><PlayCircle className="size-[18px] text-emerald-600" aria-hidden /> {t('editor.legendPublished')}</li>
+        <li className="flex items-center gap-1.5"><PlayCircle className="size-[18px] text-slate-400" aria-hidden /> {t('editor.legendNotPublished')}</li>
+        <li className="flex items-center gap-1.5"><TypeIcon kind="control" size="sm" /> {t('common:outline.controls')}</li>
+      </ul>
+    </div>
+  );
+}
+
+/** A line of the tree: the icon of its kind, the title, and one « ⋯ » menu holding every action. */
+function NodeRow({ kind, title, titleClassName, active, className, ...actions }: {
+  kind?: Kind; title: ReactNode; titleClassName?: string; active: boolean; className?: string;
+} & ActionProps) {
+  const { t } = useTranslation(['admin', 'common']);
+  return (
+    <div className={cn('flex items-center gap-2', className)}>
+      {kind && <TypeIcon kind={kind} />}
+      {typeof title === 'string' ? <h3 dir="auto" className={cn('min-w-0 flex-1 truncate', titleClassName)}>{title}</h3> : title}
       {!active && <Badge variant="slate">{t('editor.inactive')}</Badge>}
-      <Toolbar onUp={onUp} onDown={onDown} onToggle={onToggle} active={active} onEdit={onEdit} onDelete={onDelete}>{extra}</Toolbar>
+      <ActionsMenu active={active} {...actions} />
     </div>
   );
 }
 
-function Toolbar({ onUp, onDown, onToggle, active, onEdit, onDelete, children }: {
-  onUp?: () => void; onDown?: () => void; onToggle: () => void; active: boolean; onEdit: () => void; onDelete: () => void; children?: ReactNode;
-}) {
-  const { t } = useTranslation(['admin', 'common']);
-  return (
-    <div className="ms-auto flex items-center gap-1">
-      {children}
-      <Button variant="ghost" className="p-1.5" disabled={!onUp} onClick={onUp} aria-label={t('common:buttons.moveUp')}><ArrowUp className="size-4" /></Button>
-      <Button variant="ghost" className="p-1.5" disabled={!onDown} onClick={onDown} aria-label={t('common:buttons.moveDown')}><ArrowDown className="size-4" /></Button>
-      <Button variant="ghost" className="p-1.5" onClick={onToggle} aria-label={active ? t('editor.deactivate') : t('editor.activate')} title={active ? t('editor.deactivate') : t('editor.activate')}>
-        {active ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
-      </Button>
-      <Button variant="ghost" className="p-1.5" onClick={onEdit} aria-label={t('common:buttons.edit')}><Pencil className="size-4" /></Button>
-      <Button variant="ghost" className="p-1.5 text-red-600 hover:bg-red-50" onClick={onDelete} aria-label={t('common:buttons.delete')}><Trash2 className="size-4" /></Button>
-    </div>
-  );
-}
-
-function LessonRow({ lesson: l, onUp, onDown, onToggle, onEdit, onDelete }: {
-  lesson: LessonNode;
+type ActionProps = {
   onUp?: () => void; onDown?: () => void; onToggle: () => void; onEdit: () => void; onDelete: () => void;
-}) {
+  moveTargets?: { label: string; options: { id: number; label: string }[]; onPick: (id: number) => void };
+  /** Lessons: the page where its content is written. */
+  contentLink?: string;
+};
+
+function ActionsMenu({ active, onUp, onDown, onToggle, onEdit, onDelete, moveTargets, contentLink }: ActionProps & { active: boolean }) {
   const { t } = useTranslation(['admin', 'common']);
   return (
-    <li className={cn('flex flex-wrap items-center gap-3 py-2', !l.active && 'opacity-60')}>
-      <div className="min-w-0 flex-1">
-        <p dir="auto" className="truncate text-sm font-medium">{l.title}</p>
-        <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-          {l.estimatedMinutes} min
-          {l.available ? <Badge variant="green">{t('editor.publishedContent')}</Badge> : <Badge variant="slate">{t('editor.noPublishedContent')}</Badge>}
-          {l.workingStatus && <ContentStatusBadge status={l.workingStatus} />}
-          {!l.active && <Badge variant="slate">{t('editor.inactiveLesson')}</Badge>}
-        </p>
-      </div>
-      <Toolbar onUp={onUp} onDown={onDown} onToggle={onToggle} active={l.active} onEdit={onEdit} onDelete={onDelete} />
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="ms-auto size-8 shrink-0 p-0" aria-label={t('editor.more')} title={t('editor.more')}>
+          <MoreHorizontal className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-52">
+        {contentLink && (
+          <DropdownMenuItem asChild className="font-semibold text-brand-800"><Link to={contentLink}><NotebookPen /> {t('editor.writeContent')}</Link></DropdownMenuItem>
+        )}
+        <DropdownMenuItem onSelect={onEdit}><Pencil /> {contentLink ? t('editor.rename') : t('common:buttons.edit')}</DropdownMenuItem>
+        <DropdownMenuItem disabled={!onUp} onSelect={onUp}><ArrowUp /> {t('common:buttons.moveUp')}</DropdownMenuItem>
+        <DropdownMenuItem disabled={!onDown} onSelect={onDown}><ArrowDown /> {t('common:buttons.moveDown')}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={onToggle}>{active ? <EyeOff /> : <Eye />} {active ? t('editor.deactivate') : t('editor.activate')}</DropdownMenuItem>
+        {moveTargets && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>{moveTargets.label}</DropdownMenuLabel>
+            {moveTargets.options.map((o) => (
+              <DropdownMenuItem key={o.id} onSelect={() => moveTargets.onPick(o.id)}><FolderInput /> {o.label}</DropdownMenuItem>
+            ))}
+          </>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem className="text-red-600 data-[highlighted]:bg-red-50 data-[highlighted]:text-red-700" onSelect={onDelete}>
+          <Trash2 /> {t('common:buttons.delete')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function LessonRow({ lesson: l, ...actions }: { lesson: LessonNode } & ActionProps) {
+  const { t } = useTranslation(['admin', 'common']);
+  return (
+    <li className={cn('flex items-center gap-2 py-1', !l.active && 'opacity-60')}>
+      <PlayCircle className={cn('size-[18px] shrink-0', l.available ? 'text-emerald-600' : 'text-slate-400')}
+        aria-label={l.available ? t('editor.publishedContent') : t('editor.noPublishedContent')} />
+      <span dir="auto" className="min-w-0 flex-1 truncate text-sm">{l.title}</span>
+      {l.workingStatus && <ContentStatusBadge status={l.workingStatus} />}
+      {!l.active && <Badge variant="slate">{t('editor.inactiveLesson')}</Badge>}
+      <span className="shrink-0 text-xs text-slate-400">{l.estimatedMinutes} min</span>
+      <Link to={`/teacher/lessons/${l.id}`} title={t('editor.writeContent')}
+        className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-2.5 text-xs font-semibold text-brand-800 hover:bg-brand-100">
+        <NotebookPen className="size-3.5" aria-hidden /><span className="hidden sm:inline">{t('editor.writeContent')}</span>
+      </Link>
+      <ActionsMenu active={l.active} contentLink={`/teacher/lessons/${l.id}`} {...actions} />
     </li>
   );
 }

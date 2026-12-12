@@ -101,7 +101,17 @@
     "addModuleTitle": "Nouveau module",
     "editModuleTitle": "Modifier le module",
     "noModules": "Aucun module dans ce semestre. Ajoutez-en un (ex. Analyse, Algèbre), puis ses chapitres.",
-    "moveToModule": "Déplacer vers un autre module"
+    "moveToModule": "Déplacer vers un autre module",
+    "more": "Plus d'actions",
+    "semesters": "Semestres",
+    "emptySemester": "vide",
+    "writeContent": "Écrire le contenu",
+    "rename": "Renommer",
+    "manageContent": "Gérer le contenu",
+    "chapterContentHint": "Quiz, exercices, séries et astuces du chapitre",
+    "adminContentNote": "Vous pouvez écrire le contenu vous-même : « Écrire le contenu » sur une leçon, « Gérer le contenu » sur un chapitre. Ce que vous publiez est visible tout de suite par les élèves.",
+    "legendPublished": "Leçon publiée",
+    "legendNotPublished": "Leçon sans contenu publié"
   },
   "reviews": {
     "title": "Validations",
